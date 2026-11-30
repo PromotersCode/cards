@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>תודה על ההזמנה</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header><a href="/">← חזרה לחנות</a></header>
+<main><div class="card" id="box">טוען...</div></main>
+<script src="/common.js"></script>
+<script>
+// אישור התשלום מגיע מ-Grow לשרת ישירות, לפעמים כמה שניות אחרי שהלקוח מגיע לכאן — לכן בודקים שוב
+const token = new URLSearchParams(location.search).get('t');
+let tries = 0;
+async function check() {
+  try {
+    const o = await api('/api/orders/' + encodeURIComponent(token));
+    if (o.status === 'paid' || o.status === 'shipped') {
+      Cart.clear();
+      box.innerHTML = `<h2>תודה! ההזמנה התקבלה ✓</h2><p>מספר הזמנה: <b>${o.id}</b></p>
+        <ul>${o.items.map(i => `<li>${esc(i.name)} × ${i.qty}</li>`).join('')}</ul>
+        <p>סה"כ שולם: <b>${money(o.total)}</b></p>`;
+    } else if (o.status === 'pending' && tries++ < 15) {
+      box.innerHTML = '<p>מאמתים את התשלום...</p>'; setTimeout(check, 2000);
+    } else if (o.status === 'pending') {
+      box.innerHTML = '<p>התשלום עדיין בבדיקה. אם חויבת, ההזמנה תאושר בקרוב ונחזור אליך.</p>';
+    } else {
+      box.innerHTML = '<p class="error">ההזמנה בוטלה.</p>';
+    }
+  } catch (e) { box.innerHTML = `<p class="error">${esc(e.message)}</p>`; }
+}
+check();
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+/* עיצוב בסיסי זמני — העיצוב האמיתי יבוא בשלב הבא */
+* { box-sizing: border-box; }
+body { font-family: system-ui, Arial, sans-serif; margin: 0; background: #f6f6f6; color: #222; }
+header { background: #222; color: #fff; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; }
+header a { color: #fff; text-decoration: none; }
+main { max-width: 1100px; margin: 20px auto; padding: 0 16px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+.card { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 12px; }
+.card img { width: 100%; aspect-ratio: 1; object-fit: cover; background: #eee; border-radius: 4px; }
+.old { text-decoration: line-through; color: #888; margin-inline-start: 6px; }
+.sale { color: #c00; font-weight: bold; }
+button { padding: 8px 14px; cursor: pointer; border: 1px solid #333; background: #333; color: #fff; border-radius: 4px; }
+button.secondary { background: #fff; color: #333; }
+button:disabled { opacity: .5; cursor: default; }
+input, select, textarea { padding: 7px; border: 1px solid #bbb; border-radius: 4px; font: inherit; width: 100%; }
+label { display: block; margin: 8px 0 3px; font-size: 14px; }
+table { width: 100%; border-collapse: collapse; background: #fff; }
+th, td { border-bottom: 1px solid #ddd; padding: 8px; text-align: start; vertical-align: top; }
+.error { color: #c00; } .ok { color: #070; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; } .row > * { flex: 1; min-width: 140px; }
+.muted { color: #777; font-size: 13px; }

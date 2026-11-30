@@ -1,0 +1,38 @@
+# רץ אוטומטית בכל push ל-main (דרך Cloud Build Trigger): בונה את האתר ומעלה ל-Cloud Run.
+# הגדרות כמו BASE_URL ו-GROW_MODE נשמרות בשירות עצמו ולא נדרסות בהעלאה.
+substitutions:
+  _REGION: me-west1
+  _SERVICE: cards-shop
+  _REPO: shop
+
+steps:
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    args: ['build', '-t', '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$BUILD_ID', '.']
+
+  - id: push
+    name: gcr.io/cloud-builders/docker
+    args: ['push', '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$BUILD_ID']
+
+  - id: deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICE}
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$BUILD_ID
+      - --region=${_REGION}
+      - --service-account=shop-runtime@$PROJECT_ID.iam.gserviceaccount.com
+      - --allow-unauthenticated
+      - --memory=512Mi
+      - --min-instances=0
+      - --max-instances=3
+      - --update-secrets=ADMIN_PASSWORD=shop-admin-password:latest,SESSION_SECRET=shop-session-secret:latest,GROW_API_KEY=shop-grow-api-key:latest
+      - --update-env-vars=GCS_BUCKET=$PROJECT_ID-shop-images,GOOGLE_CLOUD_PROJECT=$PROJECT_ID
+
+images:
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPO}/${_SERVICE}:$BUILD_ID
+
+options:
+  logging: CLOUD_LOGGING_ONLY

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>סל קניות</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header><a href="/">← חזרה לחנות</a><span>🛒 סל (<span id="cart-count">0</span>)</span></header>
+<main>
+  <p id="cancelled" class="error" hidden>התשלום בוטל. הסל שלך נשמר, אפשר לנסות שוב.</p>
+  <h2>סל קניות</h2>
+  <table><thead><tr><th>מוצר</th><th>מחיר</th><th>כמות</th><th>סה"כ</th></tr></thead><tbody id="lines"></tbody></table>
+  <p id="err" class="error"></p>
+
+  <div class="row" style="margin:12px 0">
+    <div><label>קוד קופון</label><input id="coupon"></div>
+    <div style="flex:0"><button class="secondary" onclick="refresh()">החלה</button></div>
+  </div>
+  <p id="couponMsg"></p>
+  <div class="card" id="totals"></div>
+
+  <h2>פרטים למשלוח</h2>
+  <div class="card">
+    <label>שם מלא *</label><input id="fullName" autocomplete="name">
+    <label>טלפון נייד *</label><input id="phone" inputmode="tel" autocomplete="tel" placeholder="05XXXXXXXX">
+    <label>אימייל</label><input id="email" type="email" autocomplete="email">
+    <label>כתובת למשלוח *</label><input id="address" autocomplete="street-address">
+    <label>הערות</label><textarea id="notes" rows="2"></textarea>
+    <label>אמצעי תשלום</label>
+    <div id="methods"></div>
+    <p><button id="payBtn" onclick="checkout()">מעבר לתשלום</button></p>
+    <p id="payErr" class="error"></p>
+  </div>
+</main>
+<script src="/common.js"></script>
+<script>
+if (new URLSearchParams(location.search).has('cancelled')) document.getElementById('cancelled').hidden = false;
+const names = {};
+
+async function refresh() {
+  const items = Cart.get();
+  err.textContent = ''; couponMsg.textContent = '';
+  if (!items.length) { lines.innerHTML = '<tr><td colspan="4">הסל ריק</td></tr>'; totals.innerHTML = ''; payBtn.disabled = true; return; }
+  try {
+    const q = await api('/api/cart/quote', { method: 'POST', body: { items, couponCode: coupon.value } });
+    lines.innerHTML = q.lines.map(l => `<tr>
+      <td>${esc(l.name)}</td>
+      <td>${money(l.unitPrice)}${l.onSale ? ` <span class="old">${money(l.regularPrice)}</span>` : ''}</td>
+      <td><input type="number" min="0" max="99" value="${l.qty}" style="width:70px" onchange="Cart.setQty('${l.productId}', +this.value); refresh()"></td>
+      <td>${money(l.lineTotal)}</td></tr>`).join('');
+    totals.innerHTML = `
+      <div>סכום ביניים: ${money(q.subtotal)}</div>
+      ${q.discount ? `<div class="ok">הנחת קופון (${esc(q.coupon.code)}): −${money(q.discount)}</div>` : ''}
+      <div>משלוח: ${q.shipping ? money(q.shipping) : 'חינם'}</div>
+      <h3>לתשלום: ${money(q.total)}</h3>`;
+    if (q.couponError) { couponMsg.className = 'error'; couponMsg.textContent = q.couponError; }
+    else if (q.coupon) { couponMsg.className = 'ok'; couponMsg.textContent = 'הקופון הוחל ✓'; }
+    payBtn.disabled = false;
+  } catch (e) { err.textContent = e.message; payBtn.disabled = true; }
+}
+
+async function checkout() {
+  payErr.textContent = ''; payBtn.disabled = true;
+  try {
+    const method = document.querySelector('input[name=method]:checked')?.value;
+    const r = await api('/api/checkout', { method: 'POST', body: {
+      items: Cart.get(), couponCode: coupon.value, method,
+      customer: { fullName: fullName.value, phone: phone.value, email: email.value, address: address.value, notes: notes.value },
+    }});
+    location.href = r.paymentUrl;
+  } catch (e) { payErr.textContent = e.message; payBtn.disabled = false; }
+}
+
+(async () => {
+  const cfg = await api('/api/config');
+  const label = { card: 'כרטיס אשראי', bit: 'ביט (bit)' };
+  methods.innerHTML = cfg.paymentMethods.map((m, i) =>
+    `<label><input type="radio" name="method" value="${m}" ${i === 0 ? 'checked' : ''} style="width:auto"> ${label[m] || m}</label>`).join('');
+  if (cfg.mode === 'mock') methods.insertAdjacentHTML('beforeend', '<p class="muted">מצב בדיקה: לא יבוצע חיוב אמיתי</p>');
+  refresh();
+})();
+</script>
+</body>
+</html>

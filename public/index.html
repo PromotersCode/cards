@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>חנות קלפים</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header><a href="/" id="store-name">חנות קלפים</a><a href="/cart.html">🛒 סל (<span id="cart-count">0</span>)</a></header>
+<main>
+  <div class="row" style="margin-bottom:16px">
+    <input id="q" placeholder="חיפוש...">
+    <select id="cat"><option value="">כל הקטגוריות</option></select>
+  </div>
+  <div class="grid" id="products"></div>
+  <p id="msg"></p>
+</main>
+<script src="/common.js"></script>
+<script>
+async function load() {
+  const params = new URLSearchParams();
+  if (q.value) params.set('q', q.value);
+  if (cat.value) params.set('category', cat.value);
+  const list = await api('/api/products?' + params);
+  products.innerHTML = list.map(p => `
+    <div class="card">
+      ${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.name)}">` : '<img alt="">'}
+      <h3>${esc(p.name)}</h3>
+      <div>${p.salePrice != null
+        ? `<span class="sale">${money(p.salePrice)}</span><span class="old">${money(p.price)}</span>`
+        : money(p.price)}</div>
+      <p class="muted">${esc(p.description).slice(0, 120)}</p>
+      <button ${p.inStock ? '' : 'disabled'} onclick="add('${p.id}')">${p.inStock ? 'הוספה לסל' : 'אזל מהמלאי'}</button>
+    </div>`).join('') || '<p>אין מוצרים להצגה</p>';
+}
+function add(id) { Cart.add(id); msg.textContent = 'נוסף לסל ✓'; setTimeout(() => msg.textContent = '', 1500); }
+
+(async () => {
+  const cfg = await api('/api/config'); document.title = cfg.storeName; document.getElementById('store-name').textContent = cfg.storeName;
+  (await api('/api/categories')).forEach(c => cat.insertAdjacentHTML('beforeend', `<option>${esc(c)}</option>`));
+  load();
+})();
+let t; q.oninput = () => { clearTimeout(t); t = setTimeout(load, 250); };
+cat.onchange = load;
+</script>
+</body>
+</html>

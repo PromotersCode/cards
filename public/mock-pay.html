@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>דף תשלום מדומה</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+  <div class="card">
+    <h2>דף תשלום מדומה (מצב בדיקה)</h2>
+    <p>כאן יופיע דף התשלום של Grow (אשראי או ביט) כשהחשבון יחובר. שום כרטיס לא מחויב.</p>
+    <div id="sum"></div>
+    <p><button onclick="done('success')">✓ תשלום הצליח</button> <button class="secondary" onclick="done('cancel')">ביטול</button></p>
+  </div>
+</main>
+<script src="/common.js"></script>
+<script>
+const token = new URLSearchParams(location.search).get('t');
+api('/api/orders/' + token).then(o => sum.innerHTML = `<p>הזמנה ${o.id} — לתשלום: <b>${money(o.total)}</b></p>`);
+async function done(result) {
+  const r = await api('/api/mock/complete', { method: 'POST', body: { token, result } });
+  location.href = r.redirect;
+}
+</script>
+</body>
+</html>
