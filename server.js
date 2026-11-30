@@ -290,6 +290,6 @@ app.use((err, req, res, next) => {
 
 const PORT = Number(process.env.PORT || 3000);
 if (require.main === module) {
-  app.listen(PORT, async () => console.log(`החנות רצה על פורט ${PORT} | ניהול: /admin | נתונים: ${store.kind} | תמונות: ${images.storage} | סליקה: ${await grow.mode()} | מיילים: ${mailer.enabled ? 'פעיל' : 'כבוי'}`));
+  app.listen(PORT, async () => console.log(`החנות רצה על פורט ${PORT} | ניהול: /admin | נתונים: ${store.kind} | תמונות: ${images.storage} | סליקה: ${await grow.mode()} | מיילים: ${mailer.via}`));
 }
 module.exports = app;

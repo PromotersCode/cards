@@ -69,6 +69,7 @@ fi
 put_secret shop-session-secret "$(openssl rand -hex 32)" keep
 put_secret shop-grow-api-key "none" keep
 put_secret shop-smtp-password "none" keep
+put_secret shop-resend-api-key "none" keep
 
 echo "▶ בנייה והעלאה ראשונה (3-5 דקות)..."
 gcloud builds submit --config cloudbuild.yaml \
