@@ -2,60 +2,120 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>סל קניות</title>
-<link rel="stylesheet" href="/style.css">
+<title>סל הקניות</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
 </head>
 <body>
-<header><a href="/">← חזרה לחנות</a><span>🛒 סל (<span id="cart-count">0</span>)</span></header>
-<main>
-  <p id="cancelled" class="error" hidden>התשלום בוטל. הסל שלך נשמר, אפשר לנסות שוב.</p>
-  <h2>סל קניות</h2>
-  <table><thead><tr><th>מוצר</th><th>מחיר</th><th>כמות</th><th>סה"כ</th></tr></thead><tbody id="lines"></tbody></table>
-  <p id="err" class="error"></p>
 
-  <div class="row" style="margin:12px 0">
-    <div><label>קוד קופון</label><input id="coupon"></div>
-    <div style="flex:0"><button class="secondary" onclick="refresh()">החלה</button></div>
+<header class="topbar">
+  <div class="wrap">
+    <a href="/" class="logo"><span class="logo-mark"></span><span data-store-name>חנות קלפים</span></a>
+    <nav class="nav"><a href="/#shop">← להמשך קניות</a></nav>
+    <span class="btn cart-btn" aria-label="פריטים בסל">🛒 <span class="cart-count" id="cart-count">0</span></span>
   </div>
-  <p id="couponMsg"></p>
-  <div class="card" id="totals"></div>
+</header>
 
-  <h2>פרטים למשלוח</h2>
-  <div class="card">
-    <label>שם מלא *</label><input id="fullName" autocomplete="name">
-    <label>טלפון נייד *</label><input id="phone" inputmode="tel" autocomplete="tel" placeholder="05XXXXXXXX">
-    <label>אימייל</label><input id="email" type="email" autocomplete="email">
-    <label>כתובת למשלוח *</label><input id="address" autocomplete="street-address">
-    <label>הערות</label><textarea id="notes" rows="2"></textarea>
-    <label>אמצעי תשלום</label>
-    <div id="methods"></div>
-    <p><button id="payBtn" onclick="checkout()">מעבר לתשלום</button></p>
-    <p id="payErr" class="error"></p>
+<section class="page-head">
+  <div class="wrap"><h1>🛒 סל הקניות</h1><p style="margin:6px 0 0;opacity:.9">עוד רגע המשחקים בדרך אליכם</p></div>
+  <svg class="wave" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0,40 C240,80 480,0 720,30 C960,60 1200,10 1440,40 L1440,70 L0,70 Z" fill="#fffbf2"/></svg>
+</section>
+
+<main class="page-body">
+  <div class="wrap">
+    <p class="notice" id="cancelled" hidden>התשלום בוטל. הסל שלכם נשמר, אפשר לנסות שוב.</p>
+
+    <div id="emptyBox" class="panel empty" hidden>
+      <div class="big">🎲</div><h2>הסל עדיין ריק</h2>
+      <p class="muted">יש לנו המון משחקים שמחכים לערב המשחקים הבא שלכם.</p>
+      <a href="/#shop" class="btn">למשחקים ←</a>
+    </div>
+
+    <div class="checkout" id="checkoutBox" hidden>
+      <div>
+        <div class="panel">
+          <h2><span class="num">1</span> המשחקים שבחרתם</h2>
+          <div id="lines"></div>
+          <p id="err" class="error"></p>
+          <div class="coupon-row">
+            <input class="field" id="coupon" placeholder="יש לכם קוד קופון?" aria-label="קוד קופון">
+            <button class="btn-ghost btn-sm" onclick="refresh()">החלה</button>
+          </div>
+          <p id="couponMsg" class="form-msg"></p>
+        </div>
+
+        <div class="panel">
+          <h2><span class="num">2</span> לאן לשלוח?</h2>
+          <div class="form-grid">
+            <div><label class="lbl" for="fullName">שם מלא *</label><input class="field" id="fullName" autocomplete="name"></div>
+            <div><label class="lbl" for="phone">טלפון נייד *</label><input class="field" id="phone" inputmode="tel" autocomplete="tel" placeholder="05XXXXXXXX"></div>
+            <div class="full"><label class="lbl" for="address">כתובת למשלוח *</label><input class="field" id="address" autocomplete="street-address" placeholder="רחוב, מספר, עיר"></div>
+            <div class="full"><label class="lbl" for="email">אימייל (לקבלת אישור הזמנה)</label><input class="field" id="email" type="email" autocomplete="email"></div>
+            <div class="full"><label class="lbl" for="notes">הערות</label><textarea class="field" id="notes" rows="2" style="min-height:70px" placeholder="קומה, קוד לבניין, ברכה למתנה..."></textarea></div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="panel summary">
+        <h2><span class="num">3</span> תשלום</h2>
+        <div id="totals"></div>
+        <h3 style="margin-top:20px;font-size:1.05rem">איך תרצו לשלם?</h3>
+        <div class="methods" id="methods"></div>
+        <p id="mockNote" class="muted" hidden style="margin-top:10px">🧪 מצב בדיקה: לא יבוצע חיוב אמיתי</p>
+        <button class="pay-btn" id="payBtn" onclick="checkout()">לתשלום מאובטח ←</button>
+        <p id="payErr" class="error form-msg"></p>
+        <p class="secure">🔒 התשלום מתבצע בדף מאובטח של Grow</p>
+      </aside>
+    </div>
   </div>
 </main>
+
+<footer class="footer">
+  <div class="wrap">
+    <a href="/" class="logo"><span class="logo-mark"></span><span data-store-name>חנות קלפים</span></a>
+    <div><a href="/#shop">המשחקים</a><a href="/#contact">צור קשר</a></div>
+    <div class="copy">© <span data-year></span> <span data-store-name>חנות קלפים</span></div>
+  </div>
+</footer>
+
 <script src="/common.js"></script>
 <script>
 if (new URLSearchParams(location.search).has('cancelled')) document.getElementById('cancelled').hidden = false;
-const names = {};
+const imgs = {};
+
+function setQty(id, qty) { Cart.setQty(id, Math.max(0, Math.min(99, qty))); refresh(); }
 
 async function refresh() {
   const items = Cart.get();
   err.textContent = ''; couponMsg.textContent = '';
-  if (!items.length) { lines.innerHTML = '<tr><td colspan="4">הסל ריק</td></tr>'; totals.innerHTML = ''; payBtn.disabled = true; return; }
+  emptyBox.hidden = !!items.length; checkoutBox.hidden = !items.length;
+  if (!items.length) return;
   try {
     const q = await api('/api/cart/quote', { method: 'POST', body: { items, couponCode: coupon.value } });
-    lines.innerHTML = q.lines.map(l => `<tr>
-      <td>${esc(l.name)}</td>
-      <td>${money(l.unitPrice)}${l.onSale ? ` <span class="old">${money(l.regularPrice)}</span>` : ''}</td>
-      <td><input type="number" min="0" max="99" value="${l.qty}" style="width:70px" onchange="Cart.setQty('${l.productId}', +this.value); refresh()"></td>
-      <td>${money(l.lineTotal)}</td></tr>`).join('');
+    lines.innerHTML = q.lines.map(l => {
+      const qtyNow = Cart.get().find(i => i.productId === l.productId)?.qty || l.qty;
+      return `<div class="line">
+        <div class="pic">${imgs[l.productId] || `<span aria-hidden="true">${placeholder(l.productId)}</span>`}</div>
+        <div><div class="name">${esc(l.name)}</div>
+          <div class="unit">${money(l.unitPrice)} ליחידה${l.onSale ? `<span class="old">${money(l.regularPrice)}</span>` : ''}</div></div>
+        <div class="end">
+          <span class="total">${money(l.lineTotal)}</span>
+          <span class="qty">
+            <button aria-label="הוספה" onclick="setQty('${l.productId}', ${qtyNow + 1})">+</button>
+            <span>${l.qty}</span>
+            <button aria-label="הפחתה" onclick="setQty('${l.productId}', ${qtyNow - 1})">${qtyNow > 1 ? '−' : '🗑'}</button>
+          </span>
+        </div></div>`;
+    }).join('');
     totals.innerHTML = `
-      <div>סכום ביניים: ${money(q.subtotal)}</div>
-      ${q.discount ? `<div class="ok">הנחת קופון (${esc(q.coupon.code)}): −${money(q.discount)}</div>` : ''}
-      <div>משלוח: ${q.shipping ? money(q.shipping) : 'חינם'}</div>
-      <h3>לתשלום: ${money(q.total)}</h3>`;
-    if (q.couponError) { couponMsg.className = 'error'; couponMsg.textContent = q.couponError; }
-    else if (q.coupon) { couponMsg.className = 'ok'; couponMsg.textContent = 'הקופון הוחל ✓'; }
+      <div class="row"><span>סכום ביניים</span><span>${money(q.subtotal)}</span></div>
+      ${q.discount ? `<div class="row ok"><span>קופון ${esc(q.coupon.code)}</span><span>−${money(q.discount)}</span></div>` : ''}
+      <div class="row"><span>משלוח</span><span>${q.shipping ? money(q.shipping) : '<b class="ok">חינם 🎉</b>'}</span></div>
+      <div class="row grand"><span>לתשלום</span><span>${money(q.total)}</span></div>`;
+    if (q.couponError) { couponMsg.className = 'form-msg error'; couponMsg.textContent = q.couponError; }
+    else if (q.coupon) { couponMsg.className = 'form-msg ok'; couponMsg.textContent = '✓ הקופון הוחל'; }
     payBtn.disabled = false;
   } catch (e) { err.textContent = e.message; payBtn.disabled = true; }
 }
@@ -73,11 +133,21 @@ async function checkout() {
 }
 
 (async () => {
-  const cfg = await api('/api/config');
-  const label = { card: 'כרטיס אשראי', bit: 'ביט (bit)' };
-  methods.innerHTML = cfg.paymentMethods.map((m, i) =>
-    `<label><input type="radio" name="method" value="${m}" ${i === 0 ? 'checked' : ''} style="width:auto"> ${label[m] || m}</label>`).join('');
-  if (cfg.mode === 'mock') methods.insertAdjacentHTML('beforeend', '<p class="muted">מצב בדיקה: לא יבוצע חיוב אמיתי</p>');
+  const cfg = await storeConfig();
+  const info = {
+    bit: ['<span class="logo-pay bit">bit</span>', 'ביט', 'תשלום מהיר מהנייד'],
+    card: ['<span class="logo-pay cc">💳</span>', 'כרטיס אשראי', 'ויזה, מאסטרקארד ועוד'],
+  };
+  // ביט ראשון כשהוא זמין
+  const order = [...cfg.paymentMethods].sort((a, b) => (b === 'bit') - (a === 'bit'));
+  methods.innerHTML = order.map((m, i) => {
+    const [logo, name, sub] = info[m] || ['', m, ''];
+    return `<label class="method"><input type="radio" name="method" value="${m}" ${i === 0 ? 'checked' : ''}>
+      <span class="box">${logo}<span>${name}<small>${sub}</small></span></span></label>`;
+  }).join('') || '<p class="error">אין כרגע אמצעי תשלום זמין</p>';
+  mockNote.hidden = cfg.mode !== 'mock';
+  // תמונות המוצרים לתצוגה בסל
+  try { (await api('/api/products')).forEach(p => { if (p.image) imgs[p.id] = productImg(p); }); } catch {}
   refresh();
 })();
 </script>

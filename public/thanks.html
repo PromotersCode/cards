@@ -2,33 +2,65 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>תודה על ההזמנה</title>
-<link rel="stylesheet" href="/style.css">
+<title>תודה על ההזמנה!</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
 </head>
 <body>
-<header><a href="/">← חזרה לחנות</a></header>
-<main><div class="card" id="box">טוען...</div></main>
+
+<header class="topbar">
+  <div class="wrap">
+    <a href="/" class="logo"><span class="logo-mark"></span><span data-store-name>חנות קלפים</span></a>
+    <a href="/cart.html" class="btn cart-btn" aria-label="סל הקניות">🛒 <span class="cart-count" id="cart-count">0</span></a>
+  </div>
+</header>
+
+<section class="page-head">
+  <div class="wrap"><h1>🎉 כמעט סיימנו</h1></div>
+  <svg class="wave" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0,40 C240,80 480,0 720,30 C960,60 1200,10 1440,40 L1440,70 L0,70 Z" fill="#fffbf2"/></svg>
+</section>
+
+<main class="page-body">
+  <div class="wrap"><div class="panel thanks-box" id="box"><div class="spinner"></div><p>טוען...</p></div></div>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <a href="/" class="logo"><span class="logo-mark"></span><span data-store-name>חנות קלפים</span></a>
+    <div><a href="/#shop">המשחקים</a><a href="/#contact">צור קשר</a></div>
+    <div class="copy">© <span data-year></span> <span data-store-name>חנות קלפים</span></div>
+  </div>
+</footer>
+
 <script src="/common.js"></script>
 <script>
+storeConfig();
 // אישור התשלום מגיע מ-Grow לשרת ישירות, לפעמים כמה שניות אחרי שהלקוח מגיע לכאן — לכן בודקים שוב
 const token = new URLSearchParams(location.search).get('t');
+const h1 = document.querySelector('.page-head h1');
 let tries = 0;
 async function check() {
   try {
     const o = await api('/api/orders/' + encodeURIComponent(token));
     if (o.status === 'paid' || o.status === 'shipped') {
-      Cart.clear();
-      box.innerHTML = `<h2>תודה! ההזמנה התקבלה ✓</h2><p>מספר הזמנה: <b>${o.id}</b></p>
+      Cart.clear(); h1.textContent = '🎉 תודה רבה!';
+      box.innerHTML = `<div class="big">🎲</div><h2>ההזמנה התקבלה!</h2>
+        <p class="muted">מספר הזמנה <b>${o.id}</b>. אנחנו כבר אורזים, ובקרוב המשחקים יגיעו אליכם.</p>
         <ul>${o.items.map(i => `<li>${esc(i.name)} × ${i.qty}</li>`).join('')}</ul>
-        <p>סה"כ שולם: <b>${money(o.total)}</b></p>`;
+        <p>סה"כ שולם: <b>${money(o.total)}</b></p>
+        <p class="muted">שיהיה ערב משחקים שמח! 🃏</p>
+        <a href="/" class="btn">חזרה לחנות</a>`;
     } else if (o.status === 'pending' && tries++ < 15) {
-      box.innerHTML = '<p>מאמתים את התשלום...</p>'; setTimeout(check, 2000);
+      box.innerHTML = '<div class="spinner"></div><p>מאמתים את התשלום...</p>'; setTimeout(check, 2000);
     } else if (o.status === 'pending') {
-      box.innerHTML = '<p>התשלום עדיין בבדיקה. אם חויבת, ההזמנה תאושר בקרוב ונחזור אליך.</p>';
+      box.innerHTML = '<div class="big">⏳</div><h2>התשלום עדיין בבדיקה</h2><p class="muted">אם חויבתם, ההזמנה תאושר בקרוב ונחזור אליכם.</p><a href="/" class="btn">חזרה לחנות</a>';
     } else {
-      box.innerHTML = '<p class="error">ההזמנה בוטלה.</p>';
+      h1.textContent = 'ההזמנה בוטלה';
+      box.innerHTML = '<div class="big">😕</div><h2>ההזמנה בוטלה</h2><p class="muted">לא בוצע חיוב. אפשר לנסות שוב מהסל.</p><a href="/cart.html" class="btn">חזרה לסל</a>';
     }
-  } catch (e) { box.innerHTML = `<p class="error">${esc(e.message)}</p>`; }
+  } catch (e) { box.innerHTML = `<p class="error">${esc(e.message)}</p><a href="/" class="btn">חזרה לחנות</a>`; }
 }
 check();
 </script>

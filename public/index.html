@@ -2,46 +2,267 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>חנות קלפים</title>
-<link rel="stylesheet" href="/style.css">
+<title>חנות קלפים | משחקים שמחברים את המשפחה</title>
+<meta name="description" content="קלפים ומשחקי קופסה לכל המשפחה. מניחים את הטלפון, פותחים קופסה, וצוחקים ביחד.">
+<meta name="theme-color" content="#2f80ed">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
 </head>
 <body>
-<header><a href="/" id="store-name">חנות קלפים</a><a href="/cart.html">🛒 סל (<span id="cart-count">0</span>)</a></header>
-<main>
-  <div class="row" style="margin-bottom:16px">
-    <input id="q" placeholder="חיפוש...">
-    <select id="cat"><option value="">כל הקטגוריות</option></select>
+
+<header class="topbar">
+  <div class="wrap">
+    <a href="/" class="logo"><span class="logo-mark"></span><span data-store-name>חנות קלפים</span></a>
+    <nav class="nav" aria-label="ניווט ראשי">
+      <a href="#why">למה לשחק?</a>
+      <a href="#game-night">ערב משחקים</a>
+      <a href="#shop">המשחקים</a>
+      <a href="#contact">צור קשר</a>
+    </nav>
+    <a href="/cart.html" class="btn cart-btn" aria-label="סל הקניות">🛒 <span class="cart-count" id="cart-count">0</span></a>
   </div>
-  <div class="grid" id="products"></div>
-  <p id="msg"></p>
-</main>
+</header>
+
+<!-- פתיח -->
+<section class="hero">
+  <div class="confetti" aria-hidden="true">
+    <span style="top:12%;right:8%">♥</span><span style="top:70%;right:40%;animation-delay:-3s">♣</span>
+    <span style="top:22%;right:55%;animation-delay:-1s">♦</span><span style="top:80%;right:12%;animation-delay:-4s">♠</span>
+  </div>
+  <div class="wrap">
+    <div>
+      <span class="tag">🎲 קלפים ומשחקי קופסה לכל המשפחה</span>
+      <h1>הכיף האמיתי קורה <span class="hl">סביב השולחן</span></h1>
+      <p class="lead">מניחים את הטלפונים בצד, פותחים קופסה, ופתאום כולם צוחקים. אצלנו תמצאו משחקים שמחזירים את המשפחה לשולחן, בשביל ערבים שזוכרים הרבה זמן.</p>
+      <div class="ctas">
+        <a href="#shop" class="btn btn-white">לכל המשחקים ←</a>
+        <a href="#why" class="btn btn-ghost" style="color:#fff;box-shadow:inset 0 0 0 2px #fff">למה דווקא לשחק?</a>
+      </div>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="pcard red" data-c="♥">♥</div>
+      <div class="pcard dark" data-c="♠">♠</div>
+      <div class="pcard red" data-c="♦">♦</div>
+      <div class="pcard dark" data-c="♣">♣</div>
+      <div class="die d1" id="die1"></div>
+      <div class="die d2" id="die2"></div>
+    </div>
+  </div>
+  <svg class="wave" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0,40 C240,80 480,0 720,30 C960,60 1200,10 1440,40 L1440,70 L0,70 Z" fill="#fffbf2"/></svg>
+</section>
+
+<!-- למה לשחק -->
+<section class="section" id="why">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">למה לשחק?</span>
+      <h2>יותר ממשחק. זמן ביחד</h2>
+      <p class="muted">שעה של משחק עושה דברים שקשה לעשות אחרת: מצחיקה, מקרבת, ומלמדת בלי שאף אחד שם לב.</p>
+    </div>
+    <div class="reasons">
+      <div class="reason c-green reveal"><div class="ico">👨‍👩‍👧‍👦</div><h3>זמן משפחה אמיתי</h3><p>כולם סביב אותו שולחן, מסתכלים אחד על השני ולא על מסך. ככה נבנים זיכרונות.</p></div>
+      <div class="reason c-sun reveal"><div class="ico">😂</div><h3>צחוק מכל הלב</h3><p>בלוף שנחשף, קלף שמשנה את כל המשחק, ריקוד ניצחון. הצחוקים האלה הם הסיבה שחוזרים לשחק.</p></div>
+      <div class="reason c-blue reveal"><div class="ico">💬</div><h3>להכיר את הילדים מחדש</h3><p>תוך כדי משחק הילדים נפתחים, מספרים ומפתיעים. הזדמנות לראות איך הם חושבים ומה מצחיק אותם.</p></div>
+      <div class="reason c-coral reveal"><div class="ico">📵</div><h3>הפסקה מהמסכים</h3><p>ערב אחד בשבוע בלי התראות ובלי גלילה. רק אנשים, קלפים, וקצת תחרות בריאה.</p></div>
+      <div class="reason c-grape reveal"><div class="ico">🧠</div><h3>חשיבה, בלי שמרגישים</h3><p>אסטרטגיה, זיכרון, חשבון וסבלנות. הילדים לומדים לנצח, וחשוב לא פחות, גם להפסיד בכבוד.</p></div>
+      <div class="reason c-green reveal"><div class="ico">🎈</div><h3>מתאים לכל גיל</h3><p>מסבתא ועד הקטנה בבית. משחק טוב יודע להכניס את כולם לאותו סיבוב.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- מוצר בזרקור 1 -->
+<section class="spotlight" id="spot1" hidden>
+  <div class="wrap"><div class="spot sun reveal" data-spot></div></div>
+</section>
+
+<!-- ערב משחקים -->
+<section class="section band-green" id="game-night">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">איך עושים את זה?</span>
+      <h2>ערב משחקים ב-4 צעדים</h2>
+      <p>לא צריך תכנון גדול. צריך שולחן, קצת נשנושים, ומשחק אחד טוב.</p>
+    </div>
+    <div class="steps">
+      <div class="step reveal"><h3>קובעים ערב קבוע</h3><p>יום אחד בשבוע שהוא "ערב משחקים". הילדים יתחילו לחכות לו.</p></div>
+      <div class="step reveal"><h3>מכינים נשנושים</h3><p>פופקורן, פירות חתוכים, משהו מתוק. ערב משחקים בלי נשנושים זה לא אותו דבר.</p></div>
+      <div class="step reveal"><h3>כל פעם מישהו אחר בוחר</h3><p>כל אחד במשפחה מקבל תור לבחור את המשחק. ככה כולם מרגישים שזה הערב שלהם.</p></div>
+      <div class="step reveal"><h3>מכריזים על אלוף</h3><p>גביע מפלסטיק, כתר מנייר, או סתם זכות להתרברב עד השבוע הבא 👑</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- רגעים -->
+<section class="section">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">לכל רגע יש משחק</span>
+      <h2>מתי הכי כיף לשחק?</h2>
+    </div>
+    <div class="moments">
+      <div class="moment m1 reveal"><span class="big" aria-hidden="true">🌧️</span><h3>ביום גשום בבית</h3><p>כשבחוץ סוער ובפנים חם, משחק קופסה הופך יום משעמם להרפתקה.</p></div>
+      <div class="moment m2 reveal"><span class="big" aria-hidden="true">🕯️</span><h3>בחגים ובשבתות</h3><p>אחרי הארוחה, כשכל המשפחה המורחבת כבר יושבת יחד. אין זמן טוב יותר.</p></div>
+      <div class="moment m3 reveal"><span class="big" aria-hidden="true">🏕️</span><h3>בטיולים ובחופשות</h3><p>חפיסת קלפים נכנסת לכל תיק, ומחזיקה ערבים שלמים בצימר או באוהל.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- מוצר בזרקור 2 -->
+<section class="spotlight" id="spot2" hidden>
+  <div class="wrap"><div class="spot coral reveal" data-spot></div></div>
+</section>
+
+<!-- קטלוג -->
+<section class="section" id="shop">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">החנות</span>
+      <h2>המשחקים שלנו</h2>
+      <p class="muted">בחרו משחק, הוסיפו לסל, ותוך כמה ימים הוא אצלכם על השולחן.</p>
+    </div>
+    <div class="filters">
+      <input id="q" class="search" type="search" placeholder="🔍 חיפוש משחק..." aria-label="חיפוש משחק">
+      <div class="chips" id="cats"></div>
+    </div>
+    <div class="grid" id="products"></div>
+  </div>
+</section>
+
+<!-- ציטוט -->
+<section class="quote-band">
+  <div class="wrap">
+    <blockquote>"משפחה שמשחקת ביחד, צוחקת ביחד"</blockquote>
+    <div class="suits" aria-hidden="true">♠♥♦♣</div>
+  </div>
+</section>
+
+<!-- צור קשר -->
+<section class="section contact" id="contact">
+  <div class="wrap contact-box">
+    <div class="contact-info reveal">
+      <span class="eyebrow">צור קשר</span>
+      <h2>יש שאלה? בואו נדבר!</h2>
+      <p class="muted">מחפשים משחק לגיל מסוים? רוצים המלצה למתנה? כתבו לנו ונחזור אליכם בהקדם.</p>
+      <div id="contactLinks"></div>
+    </div>
+    <form class="panel reveal" id="contactForm" novalidate>
+      <div class="form-grid">
+        <div><label class="lbl" for="cName">שם *</label><input class="field" id="cName" autocomplete="name" required></div>
+        <div><label class="lbl" for="cPhone">טלפון</label><input class="field" id="cPhone" inputmode="tel" autocomplete="tel"></div>
+        <div class="full"><label class="lbl" for="cEmail">אימייל</label><input class="field" id="cEmail" type="email" autocomplete="email"></div>
+        <div class="full"><label class="lbl" for="cMsg">מה תרצו לשאול? *</label><textarea class="field" id="cMsg" required></textarea></div>
+        <div class="hp" aria-hidden="true"><label>אתר <input id="cWebsite" tabindex="-1" autocomplete="off"></label></div>
+      </div>
+      <button class="btn-blue" style="margin-top:18px" id="cBtn">שליחה ✉️</button>
+      <p class="form-msg" id="cMsgOut" role="status"></p>
+    </form>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="wrap">
+    <a href="/" class="logo"><span class="logo-mark"></span><span data-store-name>חנות קלפים</span></a>
+    <div><a href="#why">למה לשחק?</a><a href="#shop">המשחקים</a><a href="#contact">צור קשר</a><a href="/cart.html">סל הקניות</a></div>
+    <div class="copy">© <span data-year></span> <span data-store-name>חנות קלפים</span> · משחקים שמחברים את המשפחה</div>
+  </div>
+</footer>
+
 <script src="/common.js"></script>
 <script>
-async function load() {
-  const params = new URLSearchParams();
-  if (q.value) params.set('q', q.value);
-  if (cat.value) params.set('category', cat.value);
-  const list = await api('/api/products?' + params);
-  products.innerHTML = list.map(p => `
-    <div class="card">
-      ${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.name)}">` : '<img alt="">'}
+document.getElementById('die1').innerHTML = DIE_SVG('#ff6b6b');
+document.getElementById('die2').innerHTML = DIE_SVG('#2f80ed');
+
+let all = [], cat = '';
+const byId = id => all.find(p => p.id === id);
+const add = id => addToCart(id, byId(id)?.name);
+
+function card(p) {
+  const ribbon = !p.inStock ? '<span class="ribbon out">אזל</span>' : p.salePrice != null ? '<span class="ribbon">מבצע!</span>' : '';
+  return `<article class="product">
+    <div class="thumb">${productImg(p)}${ribbon}</div>
+    <div class="body">
+      ${p.category ? `<span class="cat">${esc(p.category)}</span>` : ''}
       <h3>${esc(p.name)}</h3>
-      <div>${p.salePrice != null
-        ? `<span class="sale">${money(p.salePrice)}</span><span class="old">${money(p.price)}</span>`
-        : money(p.price)}</div>
-      <p class="muted">${esc(p.description).slice(0, 120)}</p>
-      <button ${p.inStock ? '' : 'disabled'} onclick="add('${p.id}')">${p.inStock ? 'הוספה לסל' : 'אזל מהמלאי'}</button>
-    </div>`).join('') || '<p>אין מוצרים להצגה</p>';
+      <p class="desc">${esc(p.description).slice(0, 110)}${p.description?.length > 110 ? '…' : ''}</p>
+      <div class="foot">
+        <span class="price">${priceHtml(p)}</span>
+        <button class="btn-sm" ${p.inStock ? '' : 'disabled'} onclick="add('${p.id}')">${p.inStock ? 'לסל +' : 'אזל'}</button>
+      </div>
+    </div></article>`;
 }
-function add(id) { Cart.add(id); msg.textContent = 'נוסף לסל ✓'; setTimeout(() => msg.textContent = '', 1500); }
+
+function render() {
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  const list = all.filter(p => (!cat || p.category === cat) && (!q || (p.name + ' ' + p.description).toLowerCase().includes(q)));
+  document.getElementById('products').innerHTML = list.map(card).join('') ||
+    `<div class="empty" style="grid-column:1/-1"><div class="big">${all.length ? '🔍' : '🎁'}</div>
+      <h3>${all.length ? 'לא מצאנו משחק כזה' : 'המשחקים בדרך!'}</h3>
+      <p class="muted">${all.length ? 'נסו חיפוש אחר, או כתבו לנו ונעזור למצוא.' : 'אנחנו מסדרים את המדפים. בינתיים אפשר לכתוב לנו ולשאול על כל משחק.'}</p></div>`;
+}
+
+function renderCats() {
+  const cats = [...new Set(all.map(p => p.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'he'));
+  const el = document.getElementById('cats');
+  if (!cats.length) { el.innerHTML = ''; return; }
+  el.innerHTML = ['', ...cats].map(c => `<button class="chip ${c === cat ? 'on' : ''}" data-c="${esc(c)}">${c ? esc(c) : 'הכול'}</button>`).join('');
+  el.querySelectorAll('.chip').forEach(b => b.onclick = () => { cat = b.dataset.c; renderCats(); render(); });
+}
+
+// מוצרים בזרקור: נבחרים באקראי מכל טעינה, עדיפות למוצרים במבצע
+function spotlights() {
+  const pool = all.filter(p => p.inStock);
+  if (!pool.length) return;
+  const sale = pool.filter(p => p.salePrice != null).sort(() => Math.random() - .5);
+  const rest = pool.filter(p => p.salePrice == null).sort(() => Math.random() - .5);
+  const picks = [...sale, ...rest].slice(0, 2);
+  const labels = [['⭐ המשחק של השבוע', 'אהבנו במיוחד'], ['🔥 שווה להכיר', 'עוד משחק שכדאי שיהיה בבית']];
+  picks.forEach((p, i) => {
+    const sec = document.getElementById('spot' + (i + 1));
+    sec.querySelector('[data-spot]').innerHTML = `
+      <div class="img">${productImg(p)}</div>
+      <div>
+        <span class="badge">${p.salePrice != null ? '🏷️ במבצע עכשיו' : labels[i][0]}</span>
+        <h2>${esc(p.name)}</h2>
+        <p class="muted">${esc(p.description).slice(0, 220) || labels[i][1]}</p>
+        <div class="price">${p.salePrice != null ? `${money(p.salePrice)} <span class="old">${money(p.price)}</span>` : money(p.price)}</div>
+        <div class="actions">
+          <button class="${i ? 'btn-white' : 'btn-blue'}" onclick="add('${p.id}')">🛒 הוספה לסל</button>
+          <a class="btn btn-ghost" href="#shop" ${i ? 'style="color:#fff;box-shadow:inset 0 0 0 2px #fff"' : ''}>עוד משחקים</a>
+        </div>
+      </div>
+      <span class="sparkle" aria-hidden="true">${i ? '♥' : '★'}</span>`;
+    sec.hidden = false;
+  });
+}
+
+let t; document.getElementById('q').oninput = () => { clearTimeout(t); t = setTimeout(render, 200); };
 
 (async () => {
-  const cfg = await api('/api/config'); document.title = cfg.storeName; document.getElementById('store-name').textContent = cfg.storeName;
-  (await api('/api/categories')).forEach(c => cat.insertAdjacentHTML('beforeend', `<option>${esc(c)}</option>`));
-  load();
+  const cfg = await storeConfig();
+  const c = cfg.contact || {};
+  const links = [];
+  if (c.phone) links.push(`<div class="item"><span class="ico">📞</span><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a></div>`);
+  if (c.whatsapp) links.push(`<div class="item"><span class="ico">💬</span><a href="https://wa.me/${esc(c.whatsapp)}" target="_blank" rel="noopener">שלחו לנו וואטסאפ</a></div>`);
+  if (c.email) links.push(`<div class="item"><span class="ico">✉️</span><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></div>`);
+  links.push('<div class="item"><span class="ico">🚚</span><span>משלוחים לכל הארץ</span></div>');
+  document.getElementById('contactLinks').innerHTML = links.join('');
+  try { all = await api('/api/products'); } catch { all = []; }
+  renderCats(); render(); spotlights();
+  document.querySelectorAll('.spotlight .reveal').forEach(e => e.classList.add('in'));
 })();
-let t; q.oninput = () => { clearTimeout(t); t = setTimeout(load, 250); };
-cat.onchange = load;
+
+document.getElementById('contactForm').onsubmit = async e => {
+  e.preventDefault();
+  const out = document.getElementById('cMsgOut'), btn = document.getElementById('cBtn');
+  out.className = 'form-msg'; out.textContent = ''; btn.disabled = true;
+  try {
+    await api('/api/contact', { method: 'POST', body: {
+      name: cName.value, phone: cPhone.value, email: cEmail.value, message: cMsg.value, website: cWebsite.value } });
+    e.target.reset(); out.className = 'form-msg ok'; out.textContent = '✓ תודה! קיבלנו את ההודעה ונחזור אליכם בקרוב.';
+  } catch (err) { out.className = 'form-msg error'; out.textContent = err.message; }
+  btn.disabled = false;
+};
 </script>
 </body>
 </html>

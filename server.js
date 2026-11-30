@@ -31,7 +31,32 @@ const baseUrl = req => (process.env.BASE_URL || `${req.protocol}://${req.get('ho
 // ───────────────────────── חנות (ציבורי) ─────────────────────────
 
 app.get('/api/config', (req, res) => {
-  res.json({ paymentMethods: grow.enabledMethods(), mode: grow.MODE, storeName: process.env.STORE_NAME || 'חנות קלפים' });
+  res.json({
+    paymentMethods: grow.enabledMethods(), mode: grow.MODE, storeName: process.env.STORE_NAME || 'חנות קלפים',
+    contact: { phone: process.env.CONTACT_PHONE || '', email: process.env.CONTACT_EMAIL || '', whatsapp: (process.env.CONTACT_WHATSAPP || '').replace(/\D/g, '') },
+  });
+});
+
+// טופס צור קשר. הגבלה פשוטה: עד 5 הודעות ל-10 דקות מכל כתובת
+const contactHits = new Map();
+app.post('/api/contact', async (req, res) => {
+  const b = req.body;
+  if (b.website) return res.json({ ok: true }); // מלכודת לבוטים: שדה מוסתר שאדם לא ממלא
+  const now = Date.now(), ip = req.ip || '';
+  const hits = (contactHits.get(ip) || []).filter(t => now - t < 10 * 60 * 1000);
+  if (hits.length >= 5) throw userError('שלחתם כמה הודעות ברצף. נסו שוב בעוד כמה דקות.');
+  if (contactHits.size > 5000) contactHits.clear();
+  const name = String(b.name || '').trim().slice(0, 100);
+  const phone = String(b.phone || '').replace(/[^\d+]/g, '').slice(0, 20);
+  const email = String(b.email || '').trim().slice(0, 200);
+  const message = String(b.message || '').trim().slice(0, 3000);
+  if (!name) throw userError('נשמח לדעת איך קוראים לכם');
+  if (!message) throw userError('כתבו לנו מה תרצו לשאול');
+  if (!phone && !email) throw userError('השאירו טלפון או אימייל כדי שנוכל לחזור אליכם');
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw userError('כתובת אימייל לא תקינה');
+  hits.push(now); contactHits.set(ip, hits);
+  await store.createMessage({ name, phone, email, message });
+  res.json({ ok: true });
 });
 
 app.get('/api/products', async (req, res) => {
@@ -233,9 +258,15 @@ app.get('/api/admin/stats', async (req, res) => {
     paidOrders: paid.length, revenue: paid.reduce((s, o) => s + o.total, 0),
     toShip: orders.filter(o => o.status === 'paid').length,
     lowStock: products.filter(p => p.stock <= 2).length,
+    newMessages: (await store.listMessages()).filter(m => !m.handled).length,
     paymentMode: grow.MODE,
   });
 });
+
+// ── פניות מצור קשר ──
+app.get('/api/admin/messages', async (req, res) => res.json(await store.listMessages()));
+app.put('/api/admin/messages/:id', async (req, res) => { await store.updateMessage(req.params.id, { handled: !!req.body.handled }); res.json({ ok: true }); });
+app.delete('/api/admin/messages/:id', async (req, res) => { await store.deleteMessage(req.params.id); res.json({ ok: true }); });
 
 // ── שגיאות ──
 app.use('/api', (req, res) => res.status(404).json({ error: 'לא נמצא' }));
