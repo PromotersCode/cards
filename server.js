@@ -1,0 +1,253 @@
+const express = require('express');
+const path = require('path');
+const crypto = require('crypto');
+const multer = require('multer');
+
+const store = require('./lib/store');
+const images = require('./lib/images');
+const { quote, publicProduct, toAgorot, isOnSale, userError } = require('./lib/pricing');
+const grow = require('./lib/grow');
+const auth = require('./lib/auth');
+
+const app = express();
+app.set('trust proxy', true); // Cloud Run יושב מאחורי פרוקסי של גוגל
+app.disable('x-powered-by');
+app.use(express.json({ limit: '200kb' }));
+app.use(express.urlencoded({ extended: true, limit: '200kb' }));
+app.use((req, res, next) => {
+  req.body ??= {};
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
+
+app.get('/healthz', (req, res) => res.send('ok'));
+app.get('/uploads/:name', images.serveImage);
+app.use(express.static(path.join(__dirname, 'public')));
+
+const baseUrl = req => (process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+
+// ───────────────────────── חנות (ציבורי) ─────────────────────────
+
+app.get('/api/config', (req, res) => {
+  res.json({ paymentMethods: grow.enabledMethods(), mode: grow.MODE, storeName: process.env.STORE_NAME || 'חנות קלפים' });
+});
+
+app.get('/api/products', async (req, res) => {
+  const category = req.query.category ? String(req.query.category) : '';
+  const q = req.query.q ? String(req.query.q).toLowerCase() : '';
+  const list = (await store.listProducts({ activeOnly: true }))
+    .filter(p => !category || p.category === category)
+    .filter(p => !q || (p.name + ' ' + p.description).toLowerCase().includes(q));
+  res.json(list.map(publicProduct));
+});
+
+app.get('/api/categories', async (req, res) => {
+  const cats = new Set((await store.listProducts({ activeOnly: true })).map(p => p.category).filter(Boolean));
+  res.json([...cats].sort((a, b) => a.localeCompare(b, 'he')));
+});
+
+app.get('/api/products/:id', async (req, res) => {
+  const p = await store.getProduct(req.params.id);
+  if (!p || !p.active) return res.status(404).json({ error: 'המוצר לא נמצא' });
+  res.json(publicProduct(p));
+});
+
+app.post('/api/cart/quote', async (req, res) => {
+  res.json(await quote(req.body.items, req.body.couponCode));
+});
+
+app.post('/api/checkout', async (req, res) => {
+  const { items, couponCode, method, customer = {} } = req.body;
+  if (!grow.enabledMethods().includes(method)) throw userError('אמצעי תשלום לא זמין');
+
+  const fullName = String(customer.fullName || '').trim().replace(/\s+/g, ' ').slice(0, 100);
+  const phone = String(customer.phone || '').replace(/[\s-]/g, '');
+  const email = String(customer.email || '').trim().slice(0, 200);
+  const address = String(customer.address || '').trim().slice(0, 300);
+  const notes = String(customer.notes || '').trim().slice(0, 500);
+  if (fullName.split(' ').length < 2) throw userError('יש למלא שם מלא (שם פרטי ושם משפחה)');
+  if (!/^05\d{8}$/.test(phone)) throw userError('מספר נייד לא תקין');
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw userError('כתובת אימייל לא תקינה');
+  if (!address) throw userError('יש למלא כתובת למשלוח');
+
+  const q = await quote(items, couponCode);
+  if (q.couponError) throw userError(q.couponError);
+  if (q.total <= 0) throw userError('סכום ההזמנה לא תקין');
+
+  const token = crypto.randomBytes(16).toString('hex');
+  const number = await store.createOrder(token, {
+    customer_name: fullName, phone, email, address, notes,
+    subtotal: q.subtotal, discount: q.discount, shipping: q.shipping, total: q.total,
+    coupon_code: q.coupon?.code || null, payment_method: method,
+    items: q.lines.map(l => ({ product_id: l.productId, name: l.name, unit_price: l.unitPrice, qty: l.qty })),
+  });
+  const order = { ...(await store.getOrder(token)), public_token: token, id: number };
+
+  // Grow מצפה שסכום הפריטים יהיה שווה לסכום הכולל, אז כשיש הנחה או משלוח נשלח רק את הסכום הכולל
+  const sendItems = q.discount === 0 && q.shipping === 0 ? q.lines : [];
+  try {
+    const p = await grow.createPayment({ order, items: sendItems, method, baseUrl: baseUrl(req) });
+    await store.updateOrder(token, { grow_process_id: p.processId, grow_process_token: p.processToken });
+    res.json({ paymentUrl: p.url, orderToken: token });
+  } catch (e) {
+    await store.updateOrder(token, { status: 'cancelled' });
+    console.error('[checkout]', e.message);
+    throw userError('לא הצלחנו לפתוח את דף התשלום. נסו שוב בעוד רגע.');
+  }
+});
+
+// עמוד תודה: הלקוח רואה רק את הסטטוס והסיכום של ההזמנה שלו
+app.get('/api/orders/:token', async (req, res) => {
+  const o = await store.getOrder(req.params.token);
+  if (!o) return res.status(404).json({ error: 'ההזמנה לא נמצאה' });
+  res.json({ id: o.number, status: o.status, total: o.total, subtotal: o.subtotal, discount: o.discount, shipping: o.shipping,
+    items: o.items.map(({ name, unit_price, qty }) => ({ name, unit_price, qty })) });
+});
+
+// עדכון שרת-לשרת מ-Grow אחרי תשלום מוצלח
+app.post('/api/grow/notify', async (req, res) => {
+  const n = grow.parseNotification(req.body);
+  const o = (await store.findOrderByProcessId(n.processId)) || (n.orderToken ? await store.getOrder(n.orderToken) : null);
+
+  // אימות: processToken ידוע רק לשרת שלנו ול-Grow, והסכום חייב להתאים להזמנה
+  const tokenOk = o && o.grow_process_token && n.processToken === o.grow_process_token;
+  const sumOk = o && n.sum != null && Math.round(Number(n.sum) * 100) === o.total;
+  if (!tokenOk || !sumOk) {
+    console.warn('[grow notify] נדחה', { processId: n.processId, tokenOk: !!tokenOk, sumOk: !!sumOk });
+    return res.status(400).send('rejected');
+  }
+  await store.markPaid(o.id, n);
+  try { await grow.approveTransaction(req.body); } catch (e) { console.error('[grow approve]', e.message); }
+  res.send('ok');
+});
+
+// מצב בדיקה בלבד: דף תשלום מדומה
+app.post('/api/mock/complete', async (req, res) => {
+  if (!grow.isMock()) return res.status(404).end();
+  const o = await store.getOrder(req.body.token);
+  if (!o) return res.status(404).json({ error: 'לא נמצא' });
+  if (req.body.result === 'success') await store.markPaid(o.id, { transactionId: 'MOCK-' + o.number, asmachta: '000000' });
+  res.json({ redirect: req.body.result === 'success' ? `/thanks.html?t=${o.id}` : '/cart.html?cancelled=1' });
+});
+
+// ───────────────────────── ממשק ניהול ─────────────────────────
+
+app.post('/api/admin/login', auth.login);
+app.post('/api/admin/logout', auth.logout);
+app.get('/api/admin/me', (req, res) => res.json({ loggedIn: auth.isAdmin(req) }));
+app.use('/api/admin', auth.requireAdmin);
+
+// ── מוצרים ──
+function productFromBody(b) {
+  const name = String(b.name || '').trim().slice(0, 200);
+  if (!name) throw userError('שם המוצר חובה');
+  const price = toAgorot(b.price);
+  if (price <= 0) throw userError('מחיר רגיל חייב להיות גדול מ-0');
+  const salePrice = b.salePrice === '' || b.salePrice == null ? null : toAgorot(b.salePrice);
+  if (salePrice != null && salePrice >= price) throw userError('מחיר המבצע חייב להיות נמוך מהמחיר הרגיל');
+  const stock = Number(b.stock ?? 0);
+  if (!Number.isInteger(stock) || stock < 0) throw userError('מלאי חייב להיות מספר שלם');
+  const image = String(b.image || '').trim();
+  if (image && !/^(\/uploads\/[a-f0-9]{16}\.(jpg|png|webp)|https:\/\/\S+)$/.test(image)) throw userError('קישור לתמונה חייב להתחיל ב-https://');
+  return {
+    name, price, sale_price: salePrice, stock, image,
+    description: String(b.description || '').slice(0, 5000),
+    category: String(b.category || '').trim().slice(0, 80),
+    sale_ends_at: b.saleEndsAt ? new Date(b.saleEndsAt).toISOString() : null,
+    active: !(b.active === false || b.active === 0),
+  };
+}
+const adminProduct = p => ({ ...p, onSale: isOnSale(p) });
+
+app.get('/api/admin/products', async (req, res) => res.json((await store.listProducts()).map(adminProduct)));
+
+app.post('/api/admin/products', async (req, res) => res.json(adminProduct(await store.createProduct(productFromBody(req.body)))));
+
+app.put('/api/admin/products/:id', async (req, res) => {
+  const p = await store.updateProduct(req.params.id, productFromBody(req.body));
+  if (!p) return res.status(404).json({ error: 'לא נמצא' });
+  res.json(adminProduct(p));
+});
+
+app.delete('/api/admin/products/:id', async (req, res) => { await store.deleteProduct(req.params.id); res.json({ ok: true }); });
+
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
+app.post('/api/admin/upload', upload.single('image'), async (req, res) => {
+  if (!req.file) throw userError('לא נבחרה תמונה');
+  res.json({ url: await images.saveImage(req.file.buffer) });
+});
+
+// ── קופונים ──
+function couponFromBody(b) {
+  const code = String(b.code || '').trim().toUpperCase();
+  if (!/^[A-Z0-9_-]{3,30}$/.test(code)) throw userError('קוד קופון: 3-30 תווים, אותיות באנגלית, ספרות, מקף');
+  const type = b.type === 'fixed' ? 'fixed' : 'percent';
+  let value;
+  if (type === 'percent') {
+    value = Number(b.value);
+    if (!Number.isInteger(value) || value < 1 || value > 100) throw userError('אחוז הנחה: מספר שלם בין 1 ל-100');
+  } else {
+    value = toAgorot(b.value);
+    if (value <= 0) throw userError('סכום הנחה חייב להיות גדול מ-0');
+  }
+  const maxUses = b.maxUses === '' || b.maxUses == null ? null : Number(b.maxUses);
+  if (maxUses != null && (!Number.isInteger(maxUses) || maxUses < 1)) throw userError('מספר שימושים לא תקין');
+  return {
+    code, type, value, max_uses: maxUses,
+    min_order: b.minOrder ? toAgorot(b.minOrder) : 0,
+    starts_at: b.startsAt ? new Date(b.startsAt).toISOString() : null,
+    expires_at: b.expiresAt ? new Date(b.expiresAt).toISOString() : null,
+    exclude_sale_items: !!b.excludeSaleItems,
+    active: b.active !== false,
+  };
+}
+
+app.get('/api/admin/coupons', async (req, res) => res.json(await store.listCoupons()));
+app.post('/api/admin/coupons', async (req, res) => res.json(await store.saveCoupon(null, couponFromBody(req.body))));
+app.put('/api/admin/coupons/:code', async (req, res) => res.json(await store.saveCoupon(String(req.params.code).toUpperCase(), couponFromBody(req.body))));
+app.delete('/api/admin/coupons/:code', async (req, res) => { await store.deleteCoupon(String(req.params.code).toUpperCase()); res.json({ ok: true }); });
+
+// ── הזמנות ──
+const STATUSES = ['pending', 'paid', 'shipped', 'cancelled'];
+app.get('/api/admin/orders', async (req, res) => {
+  const status = STATUSES.includes(req.query.status) ? req.query.status : null;
+  res.json((await store.listOrders(status)).map(({ grow_process_token, ...o }) => ({ ...o, key: o.id, id: o.number })));
+});
+
+app.put('/api/admin/orders/:key/status', async (req, res) => {
+  const s = req.body.status;
+  if (!['paid', 'shipped', 'cancelled'].includes(s)) throw userError('סטטוס לא תקין');
+  const o = await store.getOrder(req.params.key);
+  if (!o) return res.status(404).json({ error: 'לא נמצא' });
+  if (o.status === 'pending' && s !== 'cancelled') throw userError('הזמנה שלא שולמה אפשר רק לבטל');
+  await store.updateOrder(o.id, { status: s });
+  res.json({ ok: true });
+});
+
+app.get('/api/admin/stats', async (req, res) => {
+  const [orders, products] = await Promise.all([store.listOrders(null, 100000), store.listProducts({ activeOnly: true })]);
+  const paid = orders.filter(o => o.status === 'paid' || o.status === 'shipped');
+  res.json({
+    paidOrders: paid.length, revenue: paid.reduce((s, o) => s + o.total, 0),
+    toShip: orders.filter(o => o.status === 'paid').length,
+    lowStock: products.filter(p => p.stock <= 2).length,
+    paymentMode: grow.MODE,
+  });
+});
+
+// ── שגיאות ──
+app.use('/api', (req, res) => res.status(404).json({ error: 'לא נמצא' }));
+app.use((err, req, res, next) => {
+  if (err.isUser) return res.status(err.status || 400).json({ error: err.message });
+  if (err instanceof multer.MulterError) return res.status(400).json({ error: 'התמונה גדולה מדי (עד 5MB)' });
+  console.error(err);
+  res.status(500).json({ error: 'שגיאת שרת' });
+});
+
+const PORT = Number(process.env.PORT || 3000);
+if (require.main === module) {
+  app.listen(PORT, () => console.log(`החנות רצה על פורט ${PORT} | ניהול: /admin | נתונים: ${store.kind} | תמונות: ${images.storage} | סליקה: ${grow.MODE}`));
+}
+module.exports = app;
