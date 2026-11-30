@@ -8,6 +8,7 @@ const images = require('./lib/images');
 const { quote, publicProduct, toAgorot, isOnSale, userError } = require('./lib/pricing');
 const grow = require('./lib/grow');
 const auth = require('./lib/auth');
+const mailer = require('./lib/mailer');
 
 const app = express();
 app.set('trust proxy', true); // Cloud Run יושב מאחורי פרוקסי של גוגל
@@ -56,6 +57,8 @@ app.post('/api/contact', async (req, res) => {
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw userError('כתובת אימייל לא תקינה');
   hits.push(now); contactHits.set(ip, hits);
   await store.createMessage({ name, phone, email, message });
+  // ההודעה כבר נשמרה, אז תקלה במייל לא מפילה את הטופס
+  try { await mailer.notifyContact({ name, phone, email, message }); } catch (e) { console.error('[contact mail]', e.message); }
   res.json({ ok: true });
 });
 
@@ -287,6 +290,6 @@ app.use((err, req, res, next) => {
 
 const PORT = Number(process.env.PORT || 3000);
 if (require.main === module) {
-  app.listen(PORT, async () => console.log(`החנות רצה על פורט ${PORT} | ניהול: /admin | נתונים: ${store.kind} | תמונות: ${images.storage} | סליקה: ${await grow.mode()}`));
+  app.listen(PORT, async () => console.log(`החנות רצה על פורט ${PORT} | ניהול: /admin | נתונים: ${store.kind} | תמונות: ${images.storage} | סליקה: ${await grow.mode()} | מיילים: ${mailer.enabled ? 'פעיל' : 'כבוי'}`));
 }
 module.exports = app;

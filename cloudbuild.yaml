@@ -28,7 +28,7 @@ steps:
       - --memory=512Mi
       - --min-instances=0
       - --max-instances=3
-      - --update-secrets=ADMIN_PASSWORD=shop-admin-password:latest,SESSION_SECRET=shop-session-secret:latest,GROW_API_KEY=shop-grow-api-key:latest
+      - --update-secrets=ADMIN_PASSWORD=shop-admin-password:latest,SESSION_SECRET=shop-session-secret:latest,GROW_API_KEY=shop-grow-api-key:latest,SMTP_PASS=shop-smtp-password:latest
       - --update-env-vars=GCS_BUCKET=$PROJECT_ID-shop-images,GOOGLE_CLOUD_PROJECT=$PROJECT_ID
 
 images:
