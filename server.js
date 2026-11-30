@@ -30,9 +30,9 @@ const baseUrl = req => (process.env.BASE_URL || `${req.protocol}://${req.get('ho
 
 // ───────────────────────── חנות (ציבורי) ─────────────────────────
 
-app.get('/api/config', (req, res) => {
+app.get('/api/config', async (req, res) => {
   res.json({
-    paymentMethods: grow.enabledMethods(), mode: grow.MODE, storeName: process.env.STORE_NAME || 'חנות קלפים',
+    paymentMethods: await grow.enabledMethods(), mode: await grow.mode(), storeName: process.env.STORE_NAME || 'חנות קלפים',
     contact: { phone: process.env.CONTACT_PHONE || '', email: process.env.CONTACT_EMAIL || '', whatsapp: (process.env.CONTACT_WHATSAPP || '').replace(/\D/g, '') },
   });
 });
@@ -85,7 +85,7 @@ app.post('/api/cart/quote', async (req, res) => {
 
 app.post('/api/checkout', async (req, res) => {
   const { items, couponCode, method, customer = {} } = req.body;
-  if (!grow.enabledMethods().includes(method)) throw userError('אמצעי תשלום לא זמין');
+  if (!(await grow.enabledMethods()).includes(method)) throw userError('אמצעי תשלום לא זמין');
 
   const fullName = String(customer.fullName || '').trim().replace(/\s+/g, ' ').slice(0, 100);
   const phone = String(customer.phone || '').replace(/[\s-]/g, '');
@@ -150,7 +150,7 @@ app.post('/api/grow/notify', async (req, res) => {
 
 // מצב בדיקה בלבד: דף תשלום מדומה
 app.post('/api/mock/complete', async (req, res) => {
-  if (!grow.isMock()) return res.status(404).end();
+  if (!(await grow.isMock())) return res.status(404).end();
   const o = await store.getOrder(req.body.token);
   if (!o) return res.status(404).json({ error: 'לא נמצא' });
   if (req.body.result === 'success') await store.markPaid(o.id, { transactionId: 'MOCK-' + o.number, asmachta: '000000' });
@@ -259,8 +259,16 @@ app.get('/api/admin/stats', async (req, res) => {
     toShip: orders.filter(o => o.status === 'paid').length,
     lowStock: products.filter(p => p.stock <= 2).length,
     newMessages: (await store.listMessages()).filter(m => !m.handled).length,
-    paymentMode: grow.MODE,
+    paymentMode: await grow.mode(),
   });
+});
+
+// ── הגדרות סליקה (Grow) ──
+app.get('/api/admin/grow', async (req, res) => res.json({ ...(await grow.publicSettings()), notifyUrl: baseUrl(req) + '/api/grow/notify' }));
+app.put('/api/admin/grow', async (req, res) => res.json(await grow.saveSettings(req.body)));
+app.post('/api/admin/grow/test', async (req, res) => {
+  try { res.json(await grow.testConnection(req.body.method === 'bit' ? 'bit' : 'card', baseUrl(req))); }
+  catch (e) { throw userError(e.message); }
 });
 
 // ── פניות מצור קשר ──
@@ -279,6 +287,6 @@ app.use((err, req, res, next) => {
 
 const PORT = Number(process.env.PORT || 3000);
 if (require.main === module) {
-  app.listen(PORT, () => console.log(`החנות רצה על פורט ${PORT} | ניהול: /admin | נתונים: ${store.kind} | תמונות: ${images.storage} | סליקה: ${grow.MODE}`));
+  app.listen(PORT, async () => console.log(`החנות רצה על פורט ${PORT} | ניהול: /admin | נתונים: ${store.kind} | תמונות: ${images.storage} | סליקה: ${await grow.mode()}`));
 }
 module.exports = app;

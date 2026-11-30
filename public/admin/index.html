@@ -30,6 +30,7 @@
       <button data-tab="coupons">קופונים</button>
       <button data-tab="orders">הזמנות</button>
       <button data-tab="messages">פניות <span id="msgBadge"></span></button>
+      <button data-tab="payments">סליקה (Grow)</button>
     </nav>
     <p id="flash"></p>
 
@@ -97,6 +98,44 @@
       <table><thead><tr><th>#</th><th>תאריך</th><th>לקוח</th><th>פריטים</th><th>סכום</th><th>תשלום</th><th>סטטוס</th></tr></thead><tbody id="oList"></tbody></table>
     </section>
 
+    <!-- סליקה -->
+    <section id="payments">
+      <div class="card" style="max-width:760px">
+        <h3>חיבור לסליקה של Grow</h3>
+        <p class="muted">את הפרטים מקבלים מ-Grow אחרי פתיחת חשבון ובקשת גישת API. העתיקו כל ערך בדיוק כפי שקיבלתם.</p>
+
+        <label>מצב סליקה</label>
+        <select id="gMode" onchange="growModeHint()">
+          <option value="mock">בדיקה: דף תשלום מדומה, בלי Grow ובלי חיוב</option>
+          <option value="sandbox">סביבת ניסיון של Grow (sandbox)</option>
+          <option value="live">חי: חיובים אמיתיים</option>
+        </select>
+        <p id="gModeHint" class="muted"></p>
+
+        <div class="row">
+          <div><label>User ID</label><input id="gUser" autocomplete="off" dir="ltr"></div>
+          <div><label>API Key</label><input id="gKey" type="password" autocomplete="new-password" dir="ltr"></div>
+        </div>
+        <p class="muted" id="gKeyHint"></p>
+        <div class="row">
+          <div><label>Page Code לאשראי</label><input id="gCard" autocomplete="off" dir="ltr" placeholder="ריק = אשראי לא יוצג"></div>
+          <div><label>Page Code לביט</label><input id="gBit" autocomplete="off" dir="ltr" placeholder="ריק = ביט לא יוצג"></div>
+          <div style="max-width:170px"><label>מקסימום תשלומים באשראי</label><input id="gMax" type="number" min="1" max="12" placeholder="ריק = תשלום אחד"></div>
+        </div>
+        <p><button onclick="saveGrow()">שמירה</button></p>
+        <p id="gMsg"></p>
+
+        <hr style="border:0;border-top:1px solid #ddd;margin:18px 0">
+        <h3>בדיקת חיבור</h3>
+        <p class="muted">בודק את הפרטים השמורים (קודם שומרים). פותח מול Grow תהליך תשלום של 1 ₪ בלי לחייב. אם הפרטים נכונים יתקבל קישור לדף התשלום. בסביבת הניסיון אפשר לשלם בו עם כרטיס הבדיקה 4580458045804580.</p>
+        <p><button class="secondary" onclick="testGrow('card')">בדיקה: אשראי</button> <button class="secondary" onclick="testGrow('bit')">בדיקה: ביט</button></p>
+        <p id="gTest"></p>
+
+        <hr style="border:0;border-top:1px solid #ddd;margin:18px 0">
+        <p class="muted">כתובת העדכונים (notifyUrl) שהאתר שולח ל-Grow אוטומטית. אם Grow מבקשים אותה, זו הכתובת:<br><code id="gNotify" dir="ltr"></code></p>
+      </div>
+    </section>
+
     <!-- פניות -->
     <section id="messages">
       <table><thead><tr><th>תאריך</th><th>שם</th><th>טלפון / אימייל</th><th>הודעה</th><th>טופל</th><th></th></tr></thead><tbody id="mList"></tbody></table>
@@ -130,7 +169,44 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   if (b.dataset.tab === 'dash') loadStats();
   if (b.dataset.tab === 'orders') loadOrders();
   if (b.dataset.tab === 'messages') loadMessages();
+  if (b.dataset.tab === 'payments') loadGrow();
 });
+
+// ── סליקה ──
+let growSaved = 'mock';
+function growModeHint() {
+  const m = gMode.value;
+  gModeHint.className = m === 'live' ? 'error' : 'muted';
+  gModeHint.textContent = {
+    mock: 'הלקוחות יראו דף תשלום מדומה. מתאים לבדיקת האתר בלבד.',
+    sandbox: 'קריאות אמיתיות לסביבת הניסיון של Grow. אשראי לא מחויב באמת. שימו לב: לביט אין סביבת ניסיון, ותשלום בביט מחייב כסף אמיתי.',
+    live: '⚠️ חיובים אמיתיים ללקוחות. עברו למצב הזה רק אחרי שבדקתם הכול בסביבת הניסיון, ועם הפרטים של סביבת הייצור.',
+  }[m];
+}
+async function loadGrow() {
+  const g = await api('/api/admin/grow');
+  growSaved = g.mode;
+  gMode.value = g.mode; gUser.value = g.userId; gCard.value = g.pageCodeCard; gBit.value = g.pageCodeBit; gMax.value = g.maxPayments;
+  gKey.value = ''; gKey.placeholder = g.apiKeySet ? '•••• ' + g.apiKeyHint : '';
+  gKeyHint.textContent = g.apiKeySet ? `מפתח שמור (מסתיים ב-${g.apiKeyHint}). השאירו ריק כדי לא לשנות.` : 'עדיין לא נשמר מפתח.';
+  gNotify.textContent = g.notifyUrl; gTest.textContent = ''; growModeHint();
+}
+async function saveGrow() {
+  if (gMode.value === 'live' && growSaved !== 'live' && !confirm('לעבור לסליקה חיה? מעכשיו הלקוחות יחויבו באמת.')) return;
+  gMsg.className = ''; gMsg.textContent = 'שומר...';
+  try {
+    await api('/api/admin/grow', { method: 'PUT', body: { mode: gMode.value, userId: gUser.value, apiKey: gKey.value, pageCodeCard: gCard.value, pageCodeBit: gBit.value, maxPayments: gMax.value } });
+    await loadGrow(); gMsg.className = 'ok'; gMsg.textContent = '✓ נשמר. השינוי ייכנס לתוקף באתר תוך כחצי דקה.';
+  } catch (e) { gMsg.className = 'error'; gMsg.textContent = e.message; }
+}
+async function testGrow(method) {
+  gTest.className = ''; gTest.textContent = 'בודק מול Grow...';
+  try {
+    const r = await api('/api/admin/grow/test', { method: 'POST', body: { method } });
+    gTest.className = 'ok';
+    gTest.innerHTML = '✓ החיבור עובד. ' + (r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">פתיחת דף התשלום ↗</a>` : '');
+  } catch (e) { gTest.className = 'error'; gTest.textContent = '✗ ' + e.message; }
+}
 
 // ── פניות ──
 async function loadMessages() {
