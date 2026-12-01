@@ -30,7 +30,7 @@
       <button data-tab="coupons">קופונים</button>
       <button data-tab="orders">הזמנות</button>
       <button data-tab="messages">פניות <span id="msgBadge"></span></button>
-      <button data-tab="payments">סליקה (Grow)</button>
+      <button data-tab="payments">סליקה</button>
     </nav>
     <p id="flash"></p>
 
@@ -100,13 +100,45 @@
 
     <!-- סליקה -->
     <section id="payments">
+      <div class="card" style="max-width:760px;margin-bottom:16px">
+        <h3>ספק הסליקה הפעיל באתר</h3>
+        <div class="row">
+          <div><select id="payProvider">
+            <option value="mock">בדיקה: דף תשלום מדומה, בלי חיוב</option>
+            <option value="hyp">Hyp</option>
+            <option value="grow">Grow</option>
+          </select></div>
+          <div style="flex:0"><button onclick="saveProvider()">החלה</button></div>
+        </div>
+        <p id="provMsg"></p>
+      </div>
+
+      <div class="card" style="max-width:760px;margin-bottom:16px">
+        <h3>Hyp</h3>
+        <p class="muted">את הפרטים מוצאים בפורטל של Hyp: הגדרות ← "דף תשלום ו-API" ← אזור "אימות". סיסמת ה-API (PassP) שונה מהסיסמה שאיתה נכנסים לפורטל.</p>
+        <div class="row">
+          <div><label>מספר מסוף (Masof)</label><input id="hMasof" inputmode="numeric" dir="ltr" autocomplete="off"></div>
+          <div><label>מפתח API (KEY)</label><input id="hKey" type="password" dir="ltr" autocomplete="new-password"></div>
+          <div><label>סיסמת API (PassP)</label><input id="hPass" type="password" dir="ltr" autocomplete="new-password"></div>
+        </div>
+        <p class="muted" id="hSecretsHint"></p>
+        <div class="row">
+          <div style="max-width:200px"><label>מקסימום תשלומים באשראי</label><input id="hMax" type="number" min="1" max="12" placeholder="ריק = תשלום אחד"></div>
+          <div><label><input id="hBit" type="checkbox" style="width:auto"> ביט הופעל במסוף אצל Hyp (להציג ללקוחות את האפשרות)</label></div>
+        </div>
+        <p><button onclick="saveHyp()">שמירה</button> <button class="secondary" onclick="testHyp()">בדיקת חיבור</button></p>
+        <p id="hMsg"></p>
+        <p class="muted">בפורטל של Hyp, באותו מסך, תחת "הפנייה לאחר עסקה" ← "עסקה שהצליחה", בוחרים "לינק מותאם אישית" ומדביקים את הכתובת הזו:<br>
+          <code id="hReturn" dir="ltr"></code><br>את "עסקה שנכשלה" משאירים על "הצגת השגיאה בדף התשלום". וודאו גם ש"אימות על ידי חתימה בעמודי התשלום" מסומן.</p>
+      </div>
+
       <div class="card" style="max-width:760px">
-        <h3>חיבור לסליקה של Grow</h3>
+        <h3>Grow</h3>
         <p class="muted">את הפרטים מקבלים מ-Grow אחרי פתיחת חשבון ובקשת גישת API. העתיקו כל ערך בדיוק כפי שקיבלתם.</p>
 
         <label>מצב סליקה</label>
         <select id="gMode" onchange="growModeHint()">
-          <option value="mock">בדיקה: דף תשלום מדומה, בלי Grow ובלי חיוב</option>
+          <option value="mock">לא מחובר / בדיקה</option>
           <option value="sandbox">סביבת ניסיון של Grow (sandbox)</option>
           <option value="live">חי: חיובים אמיתיים</option>
         </select>
@@ -169,8 +201,37 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   if (b.dataset.tab === 'dash') loadStats();
   if (b.dataset.tab === 'orders') loadOrders();
   if (b.dataset.tab === 'messages') loadMessages();
-  if (b.dataset.tab === 'payments') loadGrow();
+  if (b.dataset.tab === 'payments') { loadGrow(); loadHyp(); loadProvider(); }
 });
+
+// ── ספק פעיל ו-Hyp ──
+async function loadProvider() { const p = await api('/api/admin/payments'); payProvider.value = p.provider; provMsg.textContent = ''; }
+async function saveProvider() {
+  if (payProvider.value !== 'mock' && !confirm('להפעיל סליקה אמיתית? מעכשיו לקוחות יחויבו באמת.')) return;
+  try { await api('/api/admin/payments', { method: 'PUT', body: { provider: payProvider.value } }); provMsg.className = 'ok'; provMsg.textContent = '✓ עודכן. ייכנס לתוקף באתר תוך כחצי דקה.'; }
+  catch (e) { provMsg.className = 'error'; provMsg.textContent = e.message; loadProvider(); }
+}
+async function loadHyp() {
+  const h = await api('/api/admin/hyp');
+  hMasof.value = h.masof; hMax.value = h.maxPayments; hBit.checked = h.bitEnabled; hKey.value = ''; hPass.value = '';
+  hKey.placeholder = h.apiKeySet ? '•••• ' + h.apiKeyHint : ''; hPass.placeholder = h.passPSet ? '•••• שמורה' : '';
+  hSecretsHint.textContent = (h.apiKeySet || h.passPSet) ? 'מפתח וסיסמה שמורים לא מוצגים. השאירו ריק כדי לא לשנות.' : '';
+  hReturn.textContent = h.returnUrl;
+}
+async function saveHyp() {
+  hMsg.className = ''; hMsg.textContent = 'שומר...';
+  try {
+    await api('/api/admin/hyp', { method: 'PUT', body: { masof: hMasof.value, apiKey: hKey.value, passP: hPass.value, maxPayments: hMax.value, bitEnabled: hBit.checked } });
+    await loadHyp(); hMsg.className = 'ok'; hMsg.textContent = '✓ נשמר';
+  } catch (e) { hMsg.className = 'error'; hMsg.textContent = e.message; }
+}
+async function testHyp() {
+  hMsg.className = ''; hMsg.textContent = 'בודק מול Hyp...';
+  try {
+    const r = await api('/api/admin/hyp/test', { method: 'POST' });
+    hMsg.className = 'ok'; hMsg.innerHTML = `✓ החיבור עובד. <a href="${esc(r.url)}" target="_blank" rel="noopener">פתיחת דף תשלום לדוגמה (1 ₪) ↗</a> אין צורך לשלם בו.`;
+  } catch (e) { hMsg.className = 'error'; hMsg.textContent = '✗ ' + e.message; }
+}
 
 // ── סליקה ──
 let growSaved = 'mock';

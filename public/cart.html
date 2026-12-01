@@ -66,7 +66,7 @@
         <p id="mockNote" class="muted" hidden style="margin-top:10px">🧪 מצב בדיקה: לא יבוצע חיוב אמיתי</p>
         <button class="pay-btn" id="payBtn" onclick="checkout()">לתשלום מאובטח ←</button>
         <p id="payErr" class="error form-msg"></p>
-        <p class="secure">🔒 התשלום מתבצע בדף מאובטח של Grow</p>
+        <p class="secure" id="secureNote">🔒 התשלום מתבצע בדף תשלום מאובטח</p>
       </aside>
     </div>
   </div>
@@ -146,6 +146,8 @@ async function checkout() {
       <span class="box">${logo}<span>${name}<small>${sub}</small></span></span></label>`;
   }).join('') || '<p class="error">אין כרגע אמצעי תשלום זמין</p>';
   mockNote.hidden = cfg.mode !== 'mock';
+  const gw = { hyp: 'Hyp', grow: 'Grow' }[cfg.mode];
+  if (gw) secureNote.textContent = `🔒 התשלום מתבצע בדף מאובטח של ${gw}`;
   // תמונות המוצרים לתצוגה בסל
   try { (await api('/api/products')).forEach(p => { if (p.image) imgs[p.id] = productImg(p); }); } catch {}
   refresh();

@@ -7,6 +7,8 @@ const store = require('./lib/store');
 const images = require('./lib/images');
 const { quote, publicProduct, toAgorot, isOnSale, userError } = require('./lib/pricing');
 const grow = require('./lib/grow');
+const hyp = require('./lib/hyp');
+const payments = require('./lib/payments');
 const auth = require('./lib/auth');
 const mailer = require('./lib/mailer');
 
@@ -41,7 +43,7 @@ const baseUrl = req => (process.env.BASE_URL || `${req.protocol}://${req.get('ho
 
 app.get('/api/config', async (req, res) => {
   res.json({
-    paymentMethods: await grow.enabledMethods(), mode: await grow.mode(), storeName: process.env.STORE_NAME || 'חנות קלפים',
+    paymentMethods: await payments.enabledMethods(), mode: (await payments.isMock()) ? 'mock' : await payments.provider(), storeName: process.env.STORE_NAME || 'חנות קלפים',
     contact: { phone: process.env.CONTACT_PHONE || '', email: process.env.CONTACT_EMAIL || '', whatsapp: (process.env.CONTACT_WHATSAPP || '').replace(/\D/g, '') },
   });
 });
@@ -96,7 +98,7 @@ app.post('/api/cart/quote', async (req, res) => {
 
 app.post('/api/checkout', async (req, res) => {
   const { items, couponCode, method, customer = {} } = req.body;
-  if (!(await grow.enabledMethods()).includes(method)) throw userError('אמצעי תשלום לא זמין');
+  if (!(await payments.enabledMethods()).includes(method)) throw userError('אמצעי תשלום לא זמין');
 
   const fullName = String(customer.fullName || '').trim().replace(/\s+/g, ' ').slice(0, 100);
   const phone = String(customer.phone || '').replace(/[\s-]/g, '');
@@ -124,7 +126,7 @@ app.post('/api/checkout', async (req, res) => {
   // Grow מצפה שסכום הפריטים יהיה שווה לסכום הכולל, אז כשיש הנחה או משלוח נשלח רק את הסכום הכולל
   const sendItems = q.discount === 0 && q.shipping === 0 ? q.lines : [];
   try {
-    const p = await grow.createPayment({ order, items: sendItems, method, baseUrl: baseUrl(req) });
+    const p = await payments.createPayment({ order, items: sendItems, method, baseUrl: baseUrl(req) });
     await store.updateOrder(token, { grow_process_id: p.processId, grow_process_token: p.processToken });
     res.json({ paymentUrl: p.url, orderToken: token });
   } catch (e) {
@@ -160,9 +162,27 @@ app.post('/api/grow/notify', async (req, res) => {
   res.send('ok');
 });
 
+// חזרה מדף התשלום של Hyp. הכתובת הזו מוגדרת בפורטל של Hyp כ"דף הצלחה"
+app.get('/api/hyp/return', async (req, res) => {
+  const raw = req.originalUrl.split('?')[1] || '';
+  let r;
+  try { r = await hyp.verifyReturn(raw); } catch (e) { console.error('[hyp return]', e.message); }
+  const o = r?.orderToken ? await store.getOrder(r.orderToken) : null;
+  if (!o) { console.warn('[hyp return] הזמנה לא נמצאה', { code: r?.code }); return res.redirect('/cart.html?cancelled=1'); }
+  const sumOk = r.amount != null && Math.round(Number(r.amount) * 100) === o.total;
+  if (r.ok && sumOk) {
+    if (await store.markPaid(o.id, { transactionId: r.transactionId, asmachta: r.asmachta })) await orderPaidEmail(o.id, req, false);
+    return res.redirect(`/thanks.html?t=${o.id}`);
+  }
+  // כבר סומנה כשולמה (למשל רענון של הדף) — מציגים תודה
+  if (o.status === 'paid' || o.status === 'shipped') return res.redirect(`/thanks.html?t=${o.id}`);
+  console.warn('[hyp return] לא אושר', { order: o.number, code: r.code, verify: r.verifyCode, sumOk });
+  res.redirect('/cart.html?cancelled=1');
+});
+
 // מצב בדיקה בלבד: דף תשלום מדומה
 app.post('/api/mock/complete', async (req, res) => {
-  if (!(await grow.isMock())) return res.status(404).end();
+  if (!(await payments.isMock())) return res.status(404).end();
   const o = await store.getOrder(req.body.token);
   if (!o) return res.status(404).json({ error: 'לא נמצא' });
   if (req.body.result === 'success' && await store.markPaid(o.id, { transactionId: 'MOCK-' + o.number, asmachta: '000000' }))
@@ -272,7 +292,7 @@ app.get('/api/admin/stats', async (req, res) => {
     toShip: orders.filter(o => o.status === 'paid').length,
     lowStock: products.filter(p => p.stock <= 2).length,
     newMessages: (await store.listMessages()).filter(m => !m.handled).length,
-    paymentMode: await grow.mode(),
+    paymentMode: await payments.describe(),
   });
 });
 
@@ -283,6 +303,15 @@ app.post('/api/admin/grow/test', async (req, res) => {
   try { res.json(await grow.testConnection(req.body.method === 'bit' ? 'bit' : 'card', baseUrl(req))); }
   catch (e) { throw userError(e.message); }
 });
+
+// ── Hyp וספק פעיל ──
+app.get('/api/admin/hyp', async (req, res) => res.json({ ...(await hyp.publicSettings()), returnUrl: baseUrl(req) + '/api/hyp/return' }));
+app.put('/api/admin/hyp', async (req, res) => res.json(await hyp.saveSettings(req.body)));
+app.post('/api/admin/hyp/test', async (req, res) => {
+  try { res.json(await hyp.testConnection()); } catch (e) { throw userError(e.message); }
+});
+app.get('/api/admin/payments', async (req, res) => res.json({ provider: await payments.provider(), describe: await payments.describe() }));
+app.put('/api/admin/payments', async (req, res) => res.json({ provider: await payments.setProvider(req.body.provider) }));
 
 // ── פניות מצור קשר ──
 app.get('/api/admin/messages', async (req, res) => res.json(await store.listMessages()));
@@ -300,6 +329,6 @@ app.use((err, req, res, next) => {
 
 const PORT = Number(process.env.PORT || 3000);
 if (require.main === module) {
-  app.listen(PORT, async () => console.log(`החנות רצה על פורט ${PORT} | ניהול: /admin | נתונים: ${store.kind} | תמונות: ${images.storage} | סליקה: ${await grow.mode()} | מיילים: ${mailer.via}`));
+  app.listen(PORT, async () => console.log(`החנות רצה על פורט ${PORT} | ניהול: /admin | נתונים: ${store.kind} | תמונות: ${images.storage} | סליקה: ${await payments.describe()} | מיילים: ${mailer.via}`));
 }
 module.exports = app;
