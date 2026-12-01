@@ -27,6 +27,14 @@ app.get('/healthz', (req, res) => res.send('ok'));
 app.get('/uploads/:name', images.serveImage);
 app.use(express.static(path.join(__dirname, 'public')));
 
+// מייל לבעלי החנות אחרי תשלום. לא מעכב ולא מפיל את התשובה ל-Grow
+async function orderPaidEmail(token, req, test) {
+  try {
+    const o = await store.getOrder(token);
+    if (o) await mailer.notifyOrder(o, { test, adminUrl: baseUrl(req) + '/admin' });
+  } catch (e) { console.error('[order mail]', e.message); }
+}
+
 const baseUrl = req => (process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
 
 // ───────────────────────── חנות (ציבורי) ─────────────────────────
@@ -146,7 +154,8 @@ app.post('/api/grow/notify', async (req, res) => {
     console.warn('[grow notify] נדחה', { processId: n.processId, tokenOk: !!tokenOk, sumOk: !!sumOk });
     return res.status(400).send('rejected');
   }
-  await store.markPaid(o.id, n);
+  // markPaid מחזיר true רק בפעם הראשונה, כך שעדכון כפול מ-Grow לא ישלח שני מיילים
+  if (await store.markPaid(o.id, n)) await orderPaidEmail(o.id, req, false);
   try { await grow.approveTransaction(req.body); } catch (e) { console.error('[grow approve]', e.message); }
   res.send('ok');
 });
@@ -156,7 +165,8 @@ app.post('/api/mock/complete', async (req, res) => {
   if (!(await grow.isMock())) return res.status(404).end();
   const o = await store.getOrder(req.body.token);
   if (!o) return res.status(404).json({ error: 'לא נמצא' });
-  if (req.body.result === 'success') await store.markPaid(o.id, { transactionId: 'MOCK-' + o.number, asmachta: '000000' });
+  if (req.body.result === 'success' && await store.markPaid(o.id, { transactionId: 'MOCK-' + o.number, asmachta: '000000' }))
+    await orderPaidEmail(o.id, req, true);
   res.json({ redirect: req.body.result === 'success' ? `/thanks.html?t=${o.id}` : '/cart.html?cancelled=1' });
 });
 
