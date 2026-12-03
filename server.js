@@ -30,10 +30,10 @@ app.get('/uploads/:name', images.serveImage);
 app.use(express.static(path.join(__dirname, 'public')));
 
 // מייל לבעלי החנות אחרי תשלום. לא מעכב ולא מפיל את התשובה ל-Grow
-async function orderPaidEmail(token, req, test) {
+async function orderPaidEmail(token, req, test, extra = {}) {
   try {
     const o = await store.getOrder(token);
-    if (o) await mailer.notifyOrder(o, { test, adminUrl: baseUrl(req) + '/admin' });
+    if (o) await mailer.notifyOrder(o, { test, adminUrl: baseUrl(req) + '/admin', ...extra });
   } catch (e) { console.error('[order mail]', e.message); }
 }
 
@@ -128,6 +128,8 @@ app.post('/api/checkout', async (req, res) => {
   try {
     const p = await payments.createPayment({ order, items: sendItems, method, baseUrl: baseUrl(req) });
     await store.updateOrder(token, { grow_process_id: p.processId, grow_process_token: p.processToken });
+    // ביט ידני: ההזמנה ממתינה לאישור שלכם, אז שולחים מייל כבר עכשיו
+    if (method === 'bitmanual') orderPaidEmail(token, req, false, { pendingBit: true });
     res.json({ paymentUrl: p.url, orderToken: token });
   } catch (e) {
     await store.updateOrder(token, { status: 'cancelled' });
@@ -140,8 +142,21 @@ app.post('/api/checkout', async (req, res) => {
 app.get('/api/orders/:token', async (req, res) => {
   const o = await store.getOrder(req.params.token);
   if (!o) return res.status(404).json({ error: 'ההזמנה לא נמצאה' });
-  res.json({ id: o.number, status: o.status, total: o.total, subtotal: o.subtotal, discount: o.discount, shipping: o.shipping,
-    items: o.items.map(({ name, unit_price, qty }) => ({ name, unit_price, qty })) });
+  const out = { id: o.number, status: o.status, total: o.total, subtotal: o.subtotal, discount: o.discount, shipping: o.shipping,
+    paymentMethod: o.payment_method, items: o.items.map(({ name, unit_price, qty }) => ({ name, unit_price, qty })) };
+  if (o.payment_method === 'bitmanual') {
+    const bm = await payments.bitManual();
+    out.bit = { phone: bm.phone, name: bm.name, reported: !!o.bit_reported_at };
+  }
+  res.json(out);
+});
+
+// הלקוח לוחץ "העברתי בביט" — רק סימון לבעל החנות, ההזמנה עדיין ממתינה לאישור
+app.post('/api/orders/:token/bit-reported', async (req, res) => {
+  const o = await store.getOrder(req.params.token);
+  if (!o || o.payment_method !== 'bitmanual') return res.status(404).json({ error: 'ההזמנה לא נמצאה' });
+  if (o.status === 'pending' && !o.bit_reported_at) await store.updateOrder(o.id, { bit_reported_at: new Date().toISOString() });
+  res.json({ ok: true });
 });
 
 // עדכון שרת-לשרת מ-Grow אחרי תשלום מוצלח
@@ -286,6 +301,11 @@ app.put('/api/admin/orders/:key/status', async (req, res) => {
   if (!['paid', 'shipped', 'cancelled'].includes(s)) throw userError('סטטוס לא תקין');
   const o = await store.getOrder(req.params.key);
   if (!o) return res.status(404).json({ error: 'לא נמצא' });
+  // ביט ידני: אחרי שראיתם את ההעברה מאשרים כאן, וזה מוריד מלאי ומעדכן קופון כמו תשלום רגיל
+  if (o.status === 'pending' && s === 'paid' && o.payment_method === 'bitmanual') {
+    await store.markPaid(o.id, { transactionId: 'BIT-MANUAL', asmachta: '' });
+    return res.json({ ok: true });
+  }
   if (o.status === 'pending' && s !== 'cancelled') throw userError('הזמנה שלא שולמה אפשר רק לבטל');
   await store.updateOrder(o.id, { status: s });
   res.json({ ok: true });
@@ -297,6 +317,7 @@ app.get('/api/admin/stats', async (req, res) => {
   res.json({
     paidOrders: paid.length, revenue: paid.reduce((s, o) => s + o.total, 0),
     toShip: orders.filter(o => o.status === 'paid').length,
+    bitPending: orders.filter(o => o.status === 'pending' && o.payment_method === 'bitmanual').length,
     lowStock: products.filter(p => p.stock <= 2).length,
     newMessages: (await store.listMessages()).filter(m => !m.handled).length,
     paymentMode: await payments.describe(),
@@ -317,6 +338,8 @@ app.put('/api/admin/hyp', async (req, res) => res.json(await hyp.saveSettings(re
 app.post('/api/admin/hyp/test', async (req, res) => {
   try { res.json(await hyp.testConnection()); } catch (e) { throw userError(e.message); }
 });
+app.get('/api/admin/bitmanual', async (req, res) => res.json(await payments.bitManual()));
+app.put('/api/admin/bitmanual', async (req, res) => res.json(await payments.saveBitManual(req.body)));
 app.get('/api/admin/payments', async (req, res) => res.json({ provider: await payments.provider(), describe: await payments.describe() }));
 app.put('/api/admin/payments', async (req, res) => res.json({ provider: await payments.setProvider(req.body.provider) }));
 

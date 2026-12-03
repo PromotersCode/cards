@@ -136,10 +136,12 @@ async function checkout() {
   const cfg = await storeConfig();
   const info = {
     bit: ['<span class="logo-pay bit">bit</span>', 'ביט', 'תשלום מהיר מהנייד'],
+    bitmanual: ['<span class="logo-pay bit">bit</span>', 'ביט', 'העברה בביט אחרי ביצוע ההזמנה'],
     card: ['<span class="logo-pay cc">💳</span>', 'כרטיס אשראי', 'ויזה, מאסטרקארד ועוד'],
   };
   // ביט ראשון כשהוא זמין
-  const order = [...cfg.paymentMethods].sort((a, b) => (b === 'bit') - (a === 'bit'));
+  const rank = m => (m === 'bit' ? 0 : m === 'bitmanual' ? 1 : 2);
+  const order = [...cfg.paymentMethods].sort((a, b) => rank(a) - rank(b));
   methods.innerHTML = order.map((m, i) => {
     const [logo, name, sub] = info[m] || ['', m, ''];
     return `<label class="method"><input type="radio" name="method" value="${m}" ${i === 0 ? 'checked' : ''}>
@@ -147,7 +149,14 @@ async function checkout() {
   }).join('') || '<p class="error">אין כרגע אמצעי תשלום זמין</p>';
   mockNote.hidden = cfg.mode !== 'mock';
   const gw = { hyp: 'Hyp', grow: 'Grow' }[cfg.mode];
-  if (gw) secureNote.textContent = `🔒 התשלום מתבצע בדף מאובטח של ${gw}`;
+  const secureText = gw ? `🔒 התשלום מתבצע בדף מאובטח של ${gw}` : secureNote.textContent;
+  // ביט ידני: אין מעבר לדף תשלום, ההזמנה נקלטת ואז מעבירים בביט
+  const syncBtn = () => {
+    const manual = document.querySelector('input[name=method]:checked')?.value === 'bitmanual';
+    payBtn.textContent = manual ? 'ביצוע ההזמנה ←' : 'לתשלום מאובטח ←';
+    secureNote.textContent = manual ? 'בשלב הבא תראו לאיזה מספר להעביר בביט' : secureText;
+  };
+  methods.addEventListener('change', syncBtn); syncBtn();
   // תמונות המוצרים לתצוגה בסל
   try { (await api('/api/products')).forEach(p => { if (p.image) imgs[p.id] = productImg(p); }); } catch {}
   refresh();

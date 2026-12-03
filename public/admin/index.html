@@ -107,7 +107,7 @@
       <div class="row" style="margin-bottom:10px"><div style="max-width:220px"><label>סינון</label>
         <select id="oFilter" onchange="loadOrders()">
           <option value="">הכול</option><option value="paid">שולם — ממתין למשלוח</option><option value="shipped">נשלח</option>
-          <option value="pending">ממתין לתשלום</option><option value="cancelled">בוטל</option>
+          <option value="pending">ממתין לתשלום (כולל ביט ידני)</option><option value="cancelled">בוטל</option>
         </select></div></div>
       <table><thead><tr><th>#</th><th>תאריך</th><th>לקוח</th><th>פריטים</th><th>סכום</th><th>תשלום</th><th>סטטוס</th></tr></thead><tbody id="oList"></tbody></table>
     </section>
@@ -125,6 +125,20 @@
           <div style="flex:0"><button onclick="saveProvider()">החלה</button></div>
         </div>
         <p id="provMsg"></p>
+      </div>
+
+      <div class="card" style="max-width:760px;margin-bottom:16px">
+        <h3>ביט בהעברה ידנית</h3>
+        <p class="muted">הלקוח ממלא את כל פרטי המשלוח כרגיל, ובסוף מקבל הוראה להעביר את הסכום בביט למספר שלכם עם מספר ההזמנה בהערה.
+          ההזמנה נשמרת כ"ממתינה" ונשלח אליכם מייל. כשההעברה מופיעה באפליקציה, לוחצים "שולם" בלשונית ההזמנות, ורק אז המלאי יורד.
+          אפשר להפעיל את זה לצד הסליקה הרגילה.</p>
+        <div class="row">
+          <div><label>מספר הנייד שמקבל את הביט</label><input id="bmPhone" inputmode="tel" dir="ltr" placeholder="05XXXXXXXX"></div>
+          <div><label>השם שהלקוח יראה בביט (לא חובה)</label><input id="bmName" placeholder="למשל: ישראל ישראלי"></div>
+        </div>
+        <p><label><input id="bmOn" type="checkbox" style="width:auto"> להציג ללקוחות את האפשרות "ביט"</label></p>
+        <p><button onclick="saveBitManual()">שמירה</button></p>
+        <p id="bmMsg"></p>
       </div>
 
       <div class="card" style="max-width:760px;margin-bottom:16px">
@@ -215,8 +229,17 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   if (b.dataset.tab === 'dash') loadStats();
   if (b.dataset.tab === 'orders') loadOrders();
   if (b.dataset.tab === 'messages') loadMessages();
-  if (b.dataset.tab === 'payments') { loadGrow(); loadHyp(); loadProvider(); }
+  if (b.dataset.tab === 'payments') { loadGrow(); loadHyp(); loadProvider(); loadBitManual(); }
 });
+
+// ── ביט ידני ──
+async function loadBitManual() { const b = await api('/api/admin/bitmanual'); bmPhone.value = b.phone; bmName.value = b.name; bmOn.checked = b.enabled; bmMsg.textContent = ''; }
+async function saveBitManual() {
+  try {
+    await api('/api/admin/bitmanual', { method: 'PUT', body: { phone: bmPhone.value, name: bmName.value, enabled: bmOn.checked } });
+    await loadBitManual(); bmMsg.className = 'ok'; bmMsg.textContent = '✓ נשמר. ייכנס לתוקף באתר תוך כחצי דקה.';
+  } catch (e) { bmMsg.className = 'error'; bmMsg.textContent = e.message; }
+}
 
 // ── ספק פעיל ו-Hyp ──
 async function loadProvider() { const p = await api('/api/admin/payments'); payProvider.value = p.provider; provMsg.textContent = ''; }
@@ -304,6 +327,7 @@ async function loadStats() {
   const modeName = { mock: 'בדיקה (ללא חיוב)', sandbox: 'סביבת ניסיון של Grow', live: 'חי — חיובים אמיתיים' };
   stats.innerHTML = `
     <div class="card"><b>${s.toShip}</b>הזמנות לשליחה</div>
+    ${s.bitPending ? `<div class="card" style="border-color:#0fb5ae"><b style="color:#0fb5ae">${s.bitPending}</b>ממתינות לאישור העברה בביט</div>` : ''}
     <div class="card"><b>${s.paidOrders}</b>הזמנות ששולמו</div>
     <div class="card"><b>${money(s.revenue)}</b>הכנסות</div>
     <div class="card"><b>${s.lowStock}</b>מוצרים במלאי נמוך (2 ומטה)</div>
@@ -439,8 +463,13 @@ async function loadOrders() {
     <td>${esc(o.customer_name)}<br><span class="muted">${esc(o.phone)} ${esc(o.email)}<br>${esc(o.address)}${o.notes ? '<br>הערה: ' + esc(o.notes) : ''}</span></td>
     <td>${o.items.map(i => `${esc(i.name)} × ${i.qty}`).join('<br>')}</td>
     <td>${money(o.total)}${o.discount ? `<div class="muted">קופון ${esc(o.coupon_code)}: −${money(o.discount)}</div>` : ''}</td>
-    <td>${o.payment_method === 'bit' ? 'ביט' : 'אשראי'}${o.asmachta ? `<div class="muted">אסמכתא ${esc(o.asmachta)}</div>` : ''}</td>
-    <td>${o.status === 'pending'
+    <td>${{ bit: 'ביט', bitmanual: 'ביט (העברה ידנית)' }[o.payment_method] || 'אשראי'}${o.asmachta ? `<div class="muted">אסמכתא ${esc(o.asmachta)}</div>` : ''}</td>
+    <td>${o.status === 'pending' && o.payment_method === 'bitmanual'
+      ? `<b>ממתין להעברה בביט</b>${o.bit_reported_at ? `<div class="ok">הלקוח דיווח שהעביר (${fmtDate(o.bit_reported_at)})</div>` : ''}
+         <div class="muted">בדקו בביט העברה של ${money(o.total)} עם "הזמנה ${o.id}"</div>
+         <button onclick="if(confirm('ראיתם בביט העברה של ${money(o.total)}? ההזמנה תסומן כשולמה והמלאי יירד.'))setStatus('${o.key}','paid')">✓ שולם</button>
+         <button class="secondary" onclick="setStatus('${o.key}','cancelled')">ביטול</button>`
+      : o.status === 'pending'
       ? `${statusName.pending}<br><button class="secondary" onclick="setStatus('${o.key}','cancelled')">ביטול</button>`
       : o.status === 'cancelled' ? statusName.cancelled
       : `<select onchange="setStatus('${o.key}', this.value)">${['paid', 'shipped', 'cancelled'].map(s => `<option value="${s}" ${s === o.status ? 'selected' : ''}>${statusName[s]}</option>`).join('')}</select>`}</td>
