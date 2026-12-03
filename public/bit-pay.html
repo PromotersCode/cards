@@ -58,6 +58,27 @@ async function copy(text, btn) {
   catch { btn.textContent = text; }
 }
 
+// פתיחת אפליקציית ביט בנייד. לביט אין קישור רשמי שממלא מספר וסכום,
+// אז מעתיקים את המספר ללוח ופותחים את האפליקציה (או את החנות אם היא לא מותקנת)
+const UA = navigator.userAgent;
+const isAndroid = /Android/i.test(UA);
+const isIOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const BIT_ANDROID = 'com.bnhp.payments.paymentsapp';
+const BIT_IOS_STORE = 'https://apps.apple.com/il/app/bit/id1182007739';
+function bitAppUrl() {
+  if (isAndroid) {
+    const fallback = encodeURIComponent(`https://play.google.com/store/apps/details?id=${BIT_ANDROID}`);
+    return `intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=${BIT_ANDROID};S.browser_fallback_url=${fallback};end`;
+  }
+  // ב-iPhone נפתח עמוד האפליקציה ב-App Store, ומשם "פתח" מעביר לביט
+  return BIT_IOS_STORE;
+}
+async function openBit(phone, btn) {
+  try { await navigator.clipboard.writeText(phone); } catch {}
+  btn.textContent = '✓ המספר הועתק, פותחים את ביט...';
+  location.href = bitAppUrl();
+}
+
 async function reported() {
   try { await api(`/api/orders/${encodeURIComponent(token)}/bit-reported`, { method: 'POST' }); } catch {}
   load();
@@ -88,6 +109,9 @@ async function load() {
       <h2 style="margin-top:14px">ההזמנה נקלטה! נשאר רק להעביר בביט</h2>
       <p class="muted" style="margin:0">הזמנה מספר <b>${o.id}</b></p>
       <div class="bit-amount">${money(o.total)}</div>
+      ${isAndroid || isIOS ? `
+        <button class="pay-btn" style="background:#0fb5ae;box-shadow:0 5px 0 #0b8f89;margin-top:10px" onclick="openBit('${esc(b.phone)}', this)">📲 פתיחת אפליקציית ביט</button>
+        <p class="muted" style="margin:8px 0 0">המספר <b dir="ltr">${esc(b.phone)}</b> יועתק אוטומטית. בביט בוחרים "העברת כסף" ומדביקים אותו.</p>` : ''}
       <ol class="bit-steps">
         <li>פותחים את אפליקציית ביט ובוחרים "העברת כסף"</li>
         <li>מעבירים <b>${money(o.total)}</b> למספר:<br>
@@ -97,7 +121,7 @@ async function load() {
           <span class="copy-row"><button class="btn-sm" onclick="copy('הזמנה ${o.id}', this)">העתקה</button></span></li>
         <li>לוחצים כאן למטה על "העברתי". אחרי שנראה את ההעברה נאשר את ההזמנה ונשלח אותה אליכם</li>
       </ol>
-      <button class="pay-btn" style="background:#0fb5ae;box-shadow:0 5px 0 #0b8f89" onclick="reported()">✓ העברתי בביט</button>
+      <button class="pay-btn ${isAndroid || isIOS ? 'btn-ghost' : ''}" style="${isAndroid || isIOS ? '' : 'background:#0fb5ae;box-shadow:0 5px 0 #0b8f89'}" onclick="reported()">✓ העברתי בביט</button>
       <p class="muted" style="margin-top:14px">שמרנו את פרטי המשלוח שמילאתם. המשחקים יישלחו אחרי אישור התשלום.</p>`;
   } catch (e) { box.innerHTML = `<p class="error">${esc(e.message)}</p><a href="/" class="btn">חזרה לחנות</a>`; }
 }
