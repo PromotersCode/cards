@@ -207,10 +207,17 @@ function productFromBody(b) {
   if (salePrice != null && salePrice >= price) throw userError('מחיר המבצע חייב להיות נמוך מהמחיר הרגיל');
   const stock = Number(b.stock ?? 0);
   if (!Number.isInteger(stock) || stock < 0) throw userError('מלאי חייב להיות מספר שלם');
-  const image = String(b.image || '').trim();
-  if (image && !/^(\/uploads\/[a-f0-9]{16}\.(jpg|png|webp)|https:\/\/\S+)$/.test(image)) throw userError('קישור לתמונה חייב להתחיל ב-https://');
+  // גלריה: רשימת תמונות + תמונה ראשית (image) שתמיד נמצאת ברשימה
+  const validImg = u => /^(\/uploads\/[a-f0-9]{16}\.(jpg|png|webp)|https:\/\/\S{1,1000})$/.test(u);
+  const main = String(b.image || '').trim();
+  let gallery = (Array.isArray(b.images) ? b.images : []).map(u => String(u || '').trim()).filter(Boolean);
+  if (main && !gallery.includes(main)) gallery.unshift(main);
+  gallery = [...new Set(gallery)];
+  if (gallery.some(u => !validImg(u))) throw userError('קישור לתמונה חייב להתחיל ב-https://');
+  if (gallery.length > 15) throw userError('אפשר עד 15 תמונות למוצר');
+  const image = main || gallery[0] || '';
   return {
-    name, price, sale_price: salePrice, stock, image,
+    name, price, sale_price: salePrice, stock, image, images: gallery,
     description: String(b.description || '').slice(0, 5000),
     category: String(b.category || '').trim().slice(0, 80),
     sale_ends_at: b.saleEndsAt ? new Date(b.saleEndsAt).toISOString() : null,
