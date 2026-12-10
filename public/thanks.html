@@ -47,7 +47,7 @@ async function check() {
     if (o.status === 'paid' || o.status === 'shipped') {
       Cart.clear(); h1.textContent = '🎉 תודה רבה!';
       box.innerHTML = `<div class="big">🎲</div><h2>ההזמנה התקבלה!</h2>
-        <p class="muted">מספר הזמנה <b>${o.id}</b>. אנחנו כבר אורזים, ובקרוב המשחקים יגיעו אליכם.</p>
+        <p class="muted">מספר הזמנה <b>${o.id}</b>. ${o.delivery === 'pickup' ? `בחרתם איסוף עצמי מ${esc(o.pickupLocation)}. ניצור איתכם קשר בקרוב לתיאום מועד האיסוף.` : 'אנחנו כבר אורזים, ובקרוב המשחקים יגיעו אליכם.'}</p>
         <ul>${o.items.map(i => `<li>${esc(i.name)} × ${i.qty}</li>`).join('')}</ul>
         <p>סה"כ שולם: <b>${money(o.total)}</b></p>
         <p class="muted">שיהיה ערב משחקים שמח! 🃏</p>

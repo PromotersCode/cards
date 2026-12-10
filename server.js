@@ -5,7 +5,7 @@ const multer = require('multer');
 
 const store = require('./lib/store');
 const images = require('./lib/images');
-const { quote, publicProduct, toAgorot, isOnSale, userError } = require('./lib/pricing');
+const { quote, publicProduct, toAgorot, isOnSale, userError, shippingInfo } = require('./lib/pricing');
 const grow = require('./lib/grow');
 const hyp = require('./lib/hyp');
 const payments = require('./lib/payments');
@@ -44,6 +44,8 @@ const baseUrl = req => (process.env.BASE_URL || `${req.protocol}://${req.get('ho
 app.get('/api/config', async (req, res) => {
   res.json({
     paymentMethods: await payments.enabledMethods(), mode: (await payments.isMock()) ? 'mock' : await payments.provider(), storeName: process.env.STORE_NAME || 'חנות קלפים',
+    shipping: { fee: shippingInfo().fee, freeOver: shippingInfo().freeOver },
+    pickup: process.env.PICKUP_DISABLED ? null : { location: process.env.PICKUP_LOCATION || 'רמת עמידר, רמת גן' },
     contact: { phone: process.env.CONTACT_PHONE || '', email: process.env.CONTACT_EMAIL || '', whatsapp: (process.env.CONTACT_WHATSAPP || '').replace(/\D/g, '') },
   });
 });
@@ -92,12 +94,17 @@ app.get('/api/products/:id', async (req, res) => {
   res.json(publicProduct(p));
 });
 
+// איסוף עצמי — רק אם לא כובה
+const pickupOk = d => (d === 'pickup' && !process.env.PICKUP_DISABLED ? 'pickup' : 'ship');
+const PICKUP_LOCATION = () => process.env.PICKUP_LOCATION || 'רמת עמידר, רמת גן';
+
 app.post('/api/cart/quote', async (req, res) => {
-  res.json(await quote(req.body.items, req.body.couponCode));
+  res.json(await quote(req.body.items, req.body.couponCode, pickupOk(req.body.delivery)));
 });
 
 app.post('/api/checkout', async (req, res) => {
   const { items, couponCode, method, customer = {} } = req.body;
+  const delivery = pickupOk(req.body.delivery);
   if (!(await payments.enabledMethods()).includes(method)) throw userError('אמצעי תשלום לא זמין');
 
   const fullName = String(customer.fullName || '').trim().replace(/\s+/g, ' ').slice(0, 100);
@@ -108,15 +115,16 @@ app.post('/api/checkout', async (req, res) => {
   if (fullName.split(' ').length < 2) throw userError('יש למלא שם מלא (שם פרטי ושם משפחה)');
   if (!/^05\d{8}$/.test(phone)) throw userError('מספר נייד לא תקין');
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw userError('כתובת אימייל לא תקינה');
-  if (!address) throw userError('יש למלא כתובת למשלוח');
+  if (delivery === 'ship' && !address) throw userError('יש למלא כתובת למשלוח');
 
-  const q = await quote(items, couponCode);
+  const q = await quote(items, couponCode, delivery);
   if (q.couponError) throw userError(q.couponError);
   if (q.total <= 0) throw userError('סכום ההזמנה לא תקין');
 
   const token = crypto.randomBytes(16).toString('hex');
   const number = await store.createOrder(token, {
-    customer_name: fullName, phone, email, address, notes,
+    customer_name: fullName, phone, email, notes, delivery,
+    address: delivery === 'pickup' ? `איסוף עצמי — ${PICKUP_LOCATION()}` : address,
     subtotal: q.subtotal, discount: q.discount, shipping: q.shipping, total: q.total,
     coupon_code: q.coupon?.code || null, payment_method: method,
     items: q.lines.map(l => ({ product_id: l.productId, name: l.name, unit_price: l.unitPrice, qty: l.qty })),
@@ -142,7 +150,7 @@ app.post('/api/checkout', async (req, res) => {
 app.get('/api/orders/:token', async (req, res) => {
   const o = await store.getOrder(req.params.token);
   if (!o) return res.status(404).json({ error: 'ההזמנה לא נמצאה' });
-  const out = { id: o.number, status: o.status, total: o.total, subtotal: o.subtotal, discount: o.discount, shipping: o.shipping,
+  const out = { id: o.number, status: o.status, delivery: o.delivery || 'ship', pickupLocation: o.delivery === 'pickup' ? PICKUP_LOCATION() : undefined, total: o.total, subtotal: o.subtotal, discount: o.discount, shipping: o.shipping,
     paymentMethod: o.payment_method, items: o.items.map(({ name, unit_price, qty }) => ({ name, unit_price, qty })) };
   if (o.payment_method === 'bitmanual') {
     const bm = await payments.bitManual();

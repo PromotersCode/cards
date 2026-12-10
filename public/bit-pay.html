@@ -122,7 +122,7 @@ async function load() {
         <li>לוחצים כאן למטה על "העברתי". אחרי שנראה את ההעברה נאשר את ההזמנה ונשלח אותה אליכם</li>
       </ol>
       <button class="pay-btn ${isAndroid || isIOS ? 'btn-ghost' : ''}" style="${isAndroid || isIOS ? '' : 'background:#0fb5ae;box-shadow:0 5px 0 #0b8f89'}" onclick="reported()">✓ העברתי בביט</button>
-      <p class="muted" style="margin-top:14px">שמרנו את פרטי המשלוח שמילאתם. המשחקים יישלחו אחרי אישור התשלום.</p>`;
+      <p class="muted" style="margin-top:14px">${o.delivery === 'pickup' ? `בחרתם איסוף עצמי מ${esc(o.pickupLocation)}. אחרי אישור התשלום ניצור איתכם קשר לתיאום האיסוף.` : 'שמרנו את פרטי המשלוח שמילאתם. המשחקים יישלחו אחרי אישור התשלום.'}</p>`;
   } catch (e) { box.innerHTML = `<p class="error">${esc(e.message)}</p><a href="/" class="btn">חזרה לחנות</a>`; }
 }
 load();

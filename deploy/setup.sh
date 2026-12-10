@@ -80,7 +80,7 @@ URL="$(gcloud run services describe "$SERVICE" --region="$REGION" --format='valu
 echo "▶ הגדרות האתר"
 # משתמשים ב-## כמפריד כדי שאפשר יהיה לכתוב שם חנות עם רווחים
 gcloud run services update "$SERVICE" --region="$REGION" --quiet \
-  --update-env-vars="^##^BASE_URL=$URL##GROW_MODE=${GROW_MODE:-mock}##STORE_NAME=${STORE_NAME:-חנות קלפים}##SHIPPING_FEE=${SHIPPING_FEE:-30}##FREE_SHIPPING_OVER=${FREE_SHIPPING_OVER:-300}" >/dev/null
+  --update-env-vars="^##^BASE_URL=$URL##GROW_MODE=${GROW_MODE:-mock}##STORE_NAME=${STORE_NAME:-חנות קלפים}##SHIPPING_FEE=${SHIPPING_FEE:-29}##FREE_SHIPPING_OVER=${FREE_SHIPPING_OVER:-350}" >/dev/null
 
 cat <<EOF
 

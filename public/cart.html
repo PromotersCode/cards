@@ -47,11 +47,17 @@
         </div>
 
         <div class="panel">
-          <h2><span class="num">2</span> לאן לשלוח?</h2>
-          <div class="form-grid">
+          <h2><span class="num">2</span> איך תרצו לקבל?</h2>
+          <div class="methods delivery" id="deliveryBox">
+            <label class="method"><input type="radio" name="delivery" value="ship" checked>
+              <span class="box"><span class="logo-pay cc">🚚</span><span>משלוח עד הבית<small id="shipSub">₪29 · חינם בקנייה מעל ₪350</small></span></span></label>
+            <label class="method" id="pickupOpt" hidden><input type="radio" name="delivery" value="pickup">
+              <span class="box"><span class="logo-pay cc">📍</span><span>איסוף עצמי — חינם<small id="pickupSub">רמת עמידר, רמת גן</small></span></span></label>
+          </div>
+          <div class="form-grid" style="margin-top:16px">
             <div><label class="lbl" for="fullName">שם מלא *</label><input class="field" id="fullName" autocomplete="name"></div>
             <div><label class="lbl" for="phone">טלפון נייד *</label><input class="field" id="phone" inputmode="tel" autocomplete="tel" placeholder="05XXXXXXXX"></div>
-            <div class="full"><label class="lbl" for="address">כתובת למשלוח *</label><input class="field" id="address" autocomplete="street-address" placeholder="רחוב, מספר, עיר"></div>
+            <div class="full" id="addressRow"><label class="lbl" for="address">כתובת למשלוח *</label><input class="field" id="address" autocomplete="street-address" placeholder="רחוב, מספר, עיר"></div>
             <div class="full"><label class="lbl" for="email">אימייל (לקבלת אישור הזמנה)</label><input class="field" id="email" type="email" autocomplete="email"></div>
             <div class="full"><label class="lbl" for="notes">הערות</label><textarea class="field" id="notes" rows="2" style="min-height:70px" placeholder="קומה, קוד לבניין, ברכה למתנה..."></textarea></div>
           </div>
@@ -85,6 +91,15 @@
 if (new URLSearchParams(location.search).has('cancelled')) document.getElementById('cancelled').hidden = false;
 const imgs = {};
 
+const delivery = () => document.querySelector('input[name=delivery]:checked')?.value || 'ship';
+function syncDelivery() {
+  const pick = delivery() === 'pickup';
+  addressRow.hidden = pick;
+  notes.placeholder = pick ? 'מתי נוח לכם לאסוף?' : 'קומה, קוד לבניין, ברכה למתנה...';
+  refresh();
+}
+document.getElementById('deliveryBox').addEventListener('change', syncDelivery);
+
 function setQty(id, qty) { Cart.setQty(id, Math.max(0, Math.min(99, qty))); refresh(); }
 
 async function refresh() {
@@ -93,7 +108,7 @@ async function refresh() {
   emptyBox.hidden = !!items.length; checkoutBox.hidden = !items.length;
   if (!items.length) return;
   try {
-    const q = await api('/api/cart/quote', { method: 'POST', body: { items, couponCode: coupon.value } });
+    const q = await api('/api/cart/quote', { method: 'POST', body: { items, couponCode: coupon.value, delivery: delivery() } });
     lines.innerHTML = q.lines.map(l => {
       const qtyNow = Cart.get().find(i => i.productId === l.productId)?.qty || l.qty;
       return `<div class="line">
@@ -112,7 +127,8 @@ async function refresh() {
     totals.innerHTML = `
       <div class="row"><span>סכום ביניים</span><span>${money(q.subtotal)}</span></div>
       ${q.discount ? `<div class="row ok"><span>קופון ${esc(q.coupon.code)}</span><span>−${money(q.discount)}</span></div>` : ''}
-      <div class="row"><span>משלוח</span><span>${q.shipping ? money(q.shipping) : '<b class="ok">חינם 🎉</b>'}</span></div>
+      <div class="row"><span>${q.delivery === 'pickup' ? 'איסוף עצמי' : 'משלוח'}</span><span>${q.shipping ? money(q.shipping) : '<b class="ok">חינם 🎉</b>'}</span></div>
+      ${q.delivery === 'ship' && q.shipping && q.freeShippingOver != null ? `<div class="row muted" style="font-size:.9rem"><span>עוד ${money(q.freeShippingOver - (q.subtotal - q.discount))} למשלוח חינם 🚚</span><span></span></div>` : ''}
       <div class="row grand"><span>לתשלום</span><span>${money(q.total)}</span></div>`;
     if (q.couponError) { couponMsg.className = 'form-msg error'; couponMsg.textContent = q.couponError; }
     else if (q.coupon) { couponMsg.className = 'form-msg ok'; couponMsg.textContent = '✓ הקופון הוחל'; }
@@ -125,7 +141,7 @@ async function checkout() {
   try {
     const method = document.querySelector('input[name=method]:checked')?.value;
     const r = await api('/api/checkout', { method: 'POST', body: {
-      items: Cart.get(), couponCode: coupon.value, method,
+      items: Cart.get(), couponCode: coupon.value, method, delivery: delivery(),
       customer: { fullName: fullName.value, phone: phone.value, email: email.value, address: address.value, notes: notes.value },
     }});
     location.href = r.paymentUrl;
@@ -148,6 +164,8 @@ async function checkout() {
       <span class="box">${logo}<span>${name}<small>${sub}</small></span></span></label>`;
   }).join('') || '<p class="error">אין כרגע אמצעי תשלום זמין</p>';
   mockNote.hidden = cfg.mode !== 'mock';
+  if (cfg.pickup) { pickupOpt.hidden = false; pickupSub.textContent = cfg.pickup.location + ' · נתאם איתכם מועד'; }
+  if (cfg.shipping) shipSub.textContent = money(cfg.shipping.fee) + (cfg.shipping.freeOver != null ? ` · חינם בקנייה מעל ${money(cfg.shipping.freeOver)}` : '');
   const gw = { hyp: 'Hyp', grow: 'Grow' }[cfg.mode];
   const secureText = gw ? `🔒 התשלום מתבצע בדף מאובטח של ${gw}` : secureNote.textContent;
   // ביט ידני: אין מעבר לדף תשלום, ההזמנה נקלטת ואז מעבירים בביט

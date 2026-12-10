@@ -460,7 +460,7 @@ async function loadOrders() {
   const list = await api('/api/admin/orders' + (oFilter.value ? '?status=' + oFilter.value : ''));
   oList.innerHTML = list.map(o => `<tr>
     <td>${o.id}</td><td>${fmtDate(o.created_at)}</td>
-    <td>${esc(o.customer_name)}<br><span class="muted">${esc(o.phone)} ${esc(o.email)}<br>${esc(o.address)}${o.notes ? '<br>הערה: ' + esc(o.notes) : ''}</span></td>
+    <td>${esc(o.customer_name)}<br><span class="muted">${esc(o.phone)} ${esc(o.email)}<br>${o.delivery === 'pickup' ? '<b>📍 ' + esc(o.address) + '</b>' : esc(o.address)}${o.notes ? '<br>הערה: ' + esc(o.notes) : ''}</span></td>
     <td>${o.items.map(i => `${esc(i.name)} × ${i.qty}`).join('<br>')}</td>
     <td>${money(o.total)}${o.discount ? `<div class="muted">קופון ${esc(o.coupon_code)}: −${money(o.discount)}</div>` : ''}</td>
     <td>${{ bit: 'ביט', bitmanual: 'ביט (העברה ידנית)' }[o.payment_method] || 'אשראי'}${o.asmachta ? `<div class="muted">אסמכתא ${esc(o.asmachta)}</div>` : ''}</td>
