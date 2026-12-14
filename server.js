@@ -6,7 +6,8 @@ const multer = require('multer');
 const store = require('./lib/store');
 const images = require('./lib/images');
 const { SECTIONS, MAIN, sectionOf, validSection } = require('./lib/sections');
-const { quote, publicProduct, toAgorot, isOnSale, userError, shippingInfo } = require('./lib/pricing');
+const { quote, publicProduct, toAgorot, isOnSale, userError } = require('./lib/pricing');
+const shippingSettings = require('./lib/shipping');
 const grow = require('./lib/grow');
 const hyp = require('./lib/hyp');
 const payments = require('./lib/payments');
@@ -48,8 +49,7 @@ app.get('/api/config', async (req, res) => {
   res.json({
     paymentMethods: await payments.enabledMethods(), mode: (await payments.isMock()) ? 'mock' : await payments.provider(), storeName: process.env.STORE_NAME || 'חנות קלפים',
     sections: SECTIONS.map(({ id, name, short, page }) => ({ id, name, short, page })),
-    shipping: { fee: shippingInfo().fee, freeOver: shippingInfo().freeOver },
-    pickup: process.env.PICKUP_DISABLED ? null : { location: process.env.PICKUP_LOCATION || 'רמת עמידר, רמת גן' },
+    ...(await shippingSettings.get().then(sh => ({ shipping: { fee: sh.fee, freeOver: sh.freeOver }, pickup: sh.pickupEnabled ? { location: sh.pickupLocation } : null }))),
     contact: { phone: process.env.CONTACT_PHONE || '', email: process.env.CONTACT_EMAIL || '', whatsapp: (process.env.CONTACT_WHATSAPP || '').replace(/\D/g, '') },
   });
 });
@@ -101,16 +101,15 @@ app.get('/api/products/:id', async (req, res) => {
 });
 
 // איסוף עצמי — רק אם לא כובה
-const pickupOk = d => (d === 'pickup' && !process.env.PICKUP_DISABLED ? 'pickup' : 'ship');
-const PICKUP_LOCATION = () => process.env.PICKUP_LOCATION || 'רמת עמידר, רמת גן';
+const pickupOk = async d => (d === 'pickup' && (await shippingSettings.get()).pickupEnabled ? 'pickup' : 'ship');
 
 app.post('/api/cart/quote', async (req, res) => {
-  res.json(await quote(req.body.items, req.body.couponCode, pickupOk(req.body.delivery)));
+  res.json(await quote(req.body.items, req.body.couponCode, await pickupOk(req.body.delivery)));
 });
 
 app.post('/api/checkout', async (req, res) => {
   const { items, couponCode, method, customer = {} } = req.body;
-  const delivery = pickupOk(req.body.delivery);
+  const delivery = await pickupOk(req.body.delivery);
   if (!(await payments.enabledMethods()).includes(method)) throw userError('אמצעי תשלום לא זמין');
 
   const fullName = String(customer.fullName || '').trim().replace(/\s+/g, ' ').slice(0, 100);
@@ -130,7 +129,7 @@ app.post('/api/checkout', async (req, res) => {
   const token = crypto.randomBytes(16).toString('hex');
   const number = await store.createOrder(token, {
     customer_name: fullName, phone, email, notes, delivery,
-    address: delivery === 'pickup' ? `איסוף עצמי — ${PICKUP_LOCATION()}` : address,
+    address: delivery === 'pickup' ? `איסוף עצמי — ${(await shippingSettings.get()).pickupLocation}` : address,
     subtotal: q.subtotal, discount: q.discount, shipping: q.shipping, total: q.total,
     coupon_code: q.coupon?.code || null, payment_method: method,
     items: q.lines.map(l => ({ product_id: l.productId, name: l.name, unit_price: l.unitPrice, qty: l.qty })),
@@ -156,7 +155,7 @@ app.post('/api/checkout', async (req, res) => {
 app.get('/api/orders/:token', async (req, res) => {
   const o = await store.getOrder(req.params.token);
   if (!o) return res.status(404).json({ error: 'ההזמנה לא נמצאה' });
-  const out = { id: o.number, status: o.status, delivery: o.delivery || 'ship', pickupLocation: o.delivery === 'pickup' ? PICKUP_LOCATION() : undefined, total: o.total, subtotal: o.subtotal, discount: o.discount, shipping: o.shipping,
+  const out = { id: o.number, status: o.status, delivery: o.delivery || 'ship', pickupLocation: o.delivery === 'pickup' ? String(o.address || '').replace(/^איסוף עצמי — /, '') : undefined, total: o.total, subtotal: o.subtotal, discount: o.discount, shipping: o.shipping,
     paymentMethod: o.payment_method, items: o.items.map(({ name, unit_price, qty }) => ({ name, unit_price, qty })) };
   if (o.payment_method === 'bitmanual') {
     const bm = await payments.bitManual();
@@ -353,6 +352,8 @@ app.put('/api/admin/hyp', async (req, res) => res.json(await hyp.saveSettings(re
 app.post('/api/admin/hyp/test', async (req, res) => {
   try { res.json(await hyp.testConnection()); } catch (e) { throw userError(e.message); }
 });
+app.get('/api/admin/shipping', async (req, res) => res.json(await shippingSettings.get()));
+app.put('/api/admin/shipping', async (req, res) => res.json(await shippingSettings.save(req.body)));
 app.get('/api/admin/bitmanual', async (req, res) => res.json(await payments.bitManual()));
 app.put('/api/admin/bitmanual', async (req, res) => res.json(await payments.saveBitManual(req.body)));
 app.get('/api/admin/payments', async (req, res) => res.json({ provider: await payments.provider(), describe: await payments.describe() }));

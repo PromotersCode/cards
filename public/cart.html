@@ -165,7 +165,7 @@ async function checkout() {
   }).join('') || '<p class="error">אין כרגע אמצעי תשלום זמין</p>';
   mockNote.hidden = cfg.mode !== 'mock';
   if (cfg.pickup) { pickupOpt.hidden = false; pickupSub.textContent = cfg.pickup.location + ' · נתאם איתכם מועד'; }
-  if (cfg.shipping) shipSub.textContent = money(cfg.shipping.fee) + (cfg.shipping.freeOver != null ? ` · חינם בקנייה מעל ${money(cfg.shipping.freeOver)}` : '');
+  if (cfg.shipping) shipSub.textContent = !cfg.shipping.fee ? 'חינם 🎉' : money(cfg.shipping.fee) + (cfg.shipping.freeOver != null ? ` · חינם בקנייה מעל ${money(cfg.shipping.freeOver)}` : '');
   const gw = { hyp: 'Hyp', grow: 'Grow' }[cfg.mode];
   const secureText = gw ? `🔒 התשלום מתבצע בדף מאובטח של ${gw}` : secureNote.textContent;
   // ביט ידני: אין מעבר לדף תשלום, ההזמנה נקלטת ואז מעבירים בביט

@@ -41,6 +41,7 @@
       <button data-tab="coupons">קופונים</button>
       <button data-tab="orders">הזמנות</button>
       <button data-tab="messages">פניות <span id="msgBadge"></span></button>
+      <button data-tab="shipping">משלוח</button>
       <button data-tab="payments">סליקה</button>
     </nav>
     <p id="flash"></p>
@@ -114,6 +115,23 @@
     </section>
 
     <!-- סליקה -->
+    <section id="shipping">
+      <div class="card" style="max-width:640px">
+        <h3>משלוח עד הבית</h3>
+        <div class="row">
+          <div><label>מחיר משלוח (₪)</label><input id="shFee" type="number" min="0" step="0.01" inputmode="decimal"></div>
+          <div><label>משלוח חינם בקנייה מעל (₪)</label><input id="shFree" type="number" min="0" step="0.01" inputmode="decimal" placeholder="ריק = בלי משלוח חינם"></div>
+        </div>
+        <p class="muted">מחיר 0 = משלוח חינם תמיד. הסכום למשלוח חינם נבדק אחרי הנחת קופון.</p>
+        <h3 style="margin-top:22px">איסוף עצמי</h3>
+        <p><label><input id="shPickOn" type="checkbox" style="width:auto"> להציג ללקוחות אפשרות של איסוף עצמי (חינם)</label></p>
+        <label>מאיפה האיסוף</label><input id="shPickLoc" placeholder="למשל: רמת עמידר, רמת גן">
+        <p style="margin-top:16px"><button onclick="saveShipping()">שמירה</button></p>
+        <p id="shMsg"></p>
+        <p class="muted" id="shNow"></p>
+      </div>
+    </section>
+
     <section id="payments">
       <div class="card" style="max-width:760px;margin-bottom:16px">
         <h3>ספק הסליקה הפעיל באתר</h3>
@@ -230,10 +248,26 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   if (b.dataset.tab === 'dash') loadStats();
   if (b.dataset.tab === 'orders') loadOrders();
   if (b.dataset.tab === 'messages') loadMessages();
+  if (b.dataset.tab === 'shipping') loadShipping();
   if (b.dataset.tab === 'payments') { loadGrow(); loadHyp(); loadProvider(); loadBitManual(); }
 });
 
 // ── ביט ידני ──
+// ── משלוח ──
+async function loadShipping() {
+  const s = await api('/api/admin/shipping');
+  shFee.value = s.fee / 100; shFree.value = s.freeOver != null ? s.freeOver / 100 : '';
+  shPickOn.checked = !!s.pickupEnabled; shPickLoc.value = s.pickupLocation || ''; shMsg.textContent = '';
+  shNow.textContent = 'כרגע באתר: משלוח ' + (s.fee ? money(s.fee) : 'חינם') + (s.fee && s.freeOver != null ? ', חינם מעל ' + money(s.freeOver) : '') +
+    (s.pickupEnabled ? ' · איסוף עצמי מ' + s.pickupLocation : ' · בלי איסוף עצמי');
+}
+async function saveShipping() {
+  try {
+    await api('/api/admin/shipping', { method: 'PUT', body: { fee: shFee.value === '' ? NaN : +shFee.value, freeOver: shFree.value, pickupEnabled: shPickOn.checked, pickupLocation: shPickLoc.value } });
+    await loadShipping(); shMsg.className = 'ok'; shMsg.textContent = '✓ נשמר. ייכנס לתוקף באתר תוך כחצי דקה.';
+  } catch (e) { shMsg.className = 'error'; shMsg.textContent = e.message; }
+}
+
 async function loadBitManual() { const b = await api('/api/admin/bitmanual'); bmPhone.value = b.phone; bmName.value = b.name; bmOn.checked = b.enabled; bmMsg.textContent = ''; }
 async function saveBitManual() {
   try {
