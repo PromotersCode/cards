@@ -25,16 +25,47 @@ const Cart = {
 document.addEventListener('DOMContentLoaded', Cart.updateBadge);
 
 // ───── עזרים לעיצוב החנות ─────
-// סמל הלוגו של מנאטינג: שני קלפים בחפיסה, ועל הקדמי האות מ'. בעמוד האפוקסי בצבעי ים וזהב
-const LOGO_COLORS = () => document.body?.classList.contains('theme-epoxy')
-  ? { bg: '#0f5e78', bg2: '#14a39a', back: '#d9a64e', ink: '#0f5e78' }
-  : { bg: '#2f80ed', bg2: '#2bb673', back: '#ffc93c', ink: '#2f80ed' };
-const LOGO_SVG = (c = LOGO_COLORS()) => `<svg viewBox="0 0 48 48" aria-hidden="true">
-<defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c.bg}"/><stop offset="1" stop-color="${c.bg2}"/></linearGradient></defs>
-<rect x="2" y="2" width="44" height="44" rx="13" fill="url(#lg)"/>
-<rect x="11" y="10" width="19" height="27" rx="4" fill="${c.back}" transform="rotate(-14 20.5 23.5)"/>
-<rect x="18" y="11" width="19" height="27" rx="4" fill="#fff" transform="rotate(9 27.5 24.5)"/>
-<text x="27.8" y="30.5" text-anchor="middle" transform="rotate(9 27.5 24.5)" font-family="Rubik, Arial, sans-serif" font-weight="700" font-size="17" fill="${c.ink}">מ</text></svg>`;
+// סמל הלוגו של מנאטינג. בעמודי הקלפים: מניפת שלושה קלפים, ועל הקדמי האות מ'.
+// בעמוד האפוקסי: בית מזוזה מיציקת אפוקסי עם מ' בזהב, על רקע ים עם פתיתי זהב.
+let _logoN = 0;
+const LOGO_SVG = (epoxy = document.body?.classList.contains('theme-epoxy')) => {
+  const n = ++_logoN, g = id => `${id}${n}`;
+  if (epoxy) return `<svg viewBox="0 0 64 64" aria-hidden="true">
+<defs>
+  <linearGradient id="${g('eb')}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0a3542"/><stop offset=".6" stop-color="#0f5e78"/><stop offset="1" stop-color="#14a39a"/></linearGradient>
+  <linearGradient id="${g('em')}" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#9ff0e6"/><stop offset=".3" stop-color="#1ec8c0"/><stop offset=".55" stop-color="#0f5e78"/><stop offset=".72" stop-color="#e7bd6a"/><stop offset=".86" stop-color="#fbe6ea"/><stop offset="1" stop-color="#14a39a"/></linearGradient>
+  <linearGradient id="${g('eg')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe3a4"/><stop offset=".5" stop-color="#e7bd6a"/><stop offset="1" stop-color="#b07d2a"/></linearGradient>
+  <clipPath id="${g('k')}"><rect x="2" y="2" width="60" height="60" rx="17"/></clipPath>
+</defs>
+<rect x="2" y="2" width="60" height="60" rx="17" fill="url(#${g('eb')})"/>
+<g clip-path="url(#${g('k')})">
+<path d="M2 46 C16 34 30 58 62 38 L62 45 C40 62 22 44 2 54 Z" fill="#e7bd6a" opacity=".28"/>
+<path d="M2 18 C20 8 38 26 62 10" stroke="#7fe3da" stroke-width="2" fill="none" opacity=".35"/>
+<g fill="#f3d58a"><circle cx="12" cy="14" r="1.1"/><circle cx="52" cy="50" r="1.3"/><circle cx="50" cy="15" r=".9"/><circle cx="14" cy="50" r=".8"/><circle cx="46" cy="27" r=".7"/></g></g>
+<g transform="rotate(10 32 32)">
+  <rect x="22" y="8" width="20" height="48" rx="10" fill="url(#${g('em')})" stroke="#f3d58a" stroke-width="1.4"/>
+  <rect x="25" y="12" width="4" height="34" rx="2" fill="#fff" opacity=".45"/>
+  <text x="32.4" y="25" text-anchor="middle" font-family="'Frank Ruhl Libre', Rubik, serif" font-weight="700" font-size="14" fill="url(#${g('eg')})" stroke="#6b4a12" stroke-width=".4">מ</text>
+</g>
+<rect x="2.5" y="2.5" width="59" height="59" rx="16.5" fill="none" stroke="#f3d58a" stroke-opacity=".45"/></svg>`;
+  return `<svg viewBox="0 0 64 64" aria-hidden="true">
+<defs>
+  <linearGradient id="${g('cb')}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f80ed"/><stop offset=".55" stop-color="#27a3c9"/><stop offset="1" stop-color="#2bb673"/></linearGradient>
+  <linearGradient id="${g('cf')}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eef4ff"/></linearGradient>
+  <clipPath id="${g('k')}"><rect x="2" y="2" width="60" height="60" rx="17"/></clipPath>
+</defs>
+<rect x="2" y="2" width="60" height="60" rx="17" fill="url(#${g('cb')})"/>
+<path clip-path="url(#${g('k')})" d="M2 2 H62 V24 C44 30 22 18 2 27 Z" fill="#fff" opacity=".13"/>
+<g transform="rotate(-24 32 54)"><rect x="21" y="12" width="22" height="31" rx="4" fill="#ffc93c" stroke="#fff" stroke-width="1.4"/><rect x="24" y="15" width="16" height="25" rx="2.5" fill="none" stroke="#fff" stroke-opacity=".7" stroke-dasharray="2 2"/></g>
+<g transform="rotate(-7 32 54)"><rect x="21" y="12" width="22" height="31" rx="4" fill="#ff6b6b" stroke="#fff" stroke-width="1.4"/><text x="32" y="32" text-anchor="middle" font-size="11" fill="#fff" opacity=".85">♠</text></g>
+<g transform="rotate(12 32 54)">
+  <rect x="21" y="12" width="22" height="31" rx="4" fill="url(#${g('cf')})" stroke="#1b3a6b" stroke-opacity=".15"/>
+  <text x="25.6" y="19" text-anchor="middle" font-size="5.5" fill="#ff6b6b">♥</text>
+  <text x="38.4" y="39.5" text-anchor="middle" font-size="5.5" fill="#ff6b6b" transform="rotate(180 38.4 37.6)">♥</text>
+  <text x="32.2" y="34" text-anchor="middle" font-family="Rubik, Arial, sans-serif" font-weight="700" font-size="17" fill="#1b3a6b">מ</text>
+</g>
+<path d="M51 9 l1.3 3.2 3.2 1.3 -3.2 1.3 -1.3 3.2 -1.3 -3.2 -3.2 -1.3 3.2 -1.3 z" fill="#fff" opacity=".9"/></svg>`;
+};
 const DIE_SVG = color => `<svg viewBox="0 0 60 60" aria-hidden="true"><rect x="3" y="3" width="54" height="54" rx="14" fill="#fff"/>
 <rect x="3" y="3" width="54" height="48" rx="14" fill="#fff" stroke="${color}" stroke-width="3"/>
 <circle cx="18" cy="18" r="5" fill="${color}"/><circle cx="30" cy="27" r="5" fill="${color}"/><circle cx="42" cy="36" r="5" fill="${color}"/></svg>`;
