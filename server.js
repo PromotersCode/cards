@@ -5,6 +5,7 @@ const multer = require('multer');
 
 const store = require('./lib/store');
 const images = require('./lib/images');
+const { SECTIONS, MAIN, sectionOf, validSection } = require('./lib/sections');
 const { quote, publicProduct, toAgorot, isOnSale, userError, shippingInfo } = require('./lib/pricing');
 const grow = require('./lib/grow');
 const hyp = require('./lib/hyp');
@@ -44,6 +45,7 @@ const baseUrl = req => (process.env.BASE_URL || `${req.protocol}://${req.get('ho
 app.get('/api/config', async (req, res) => {
   res.json({
     paymentMethods: await payments.enabledMethods(), mode: (await payments.isMock()) ? 'mock' : await payments.provider(), storeName: process.env.STORE_NAME || 'חנות קלפים',
+    sections: SECTIONS.map(({ id, name, short, page }) => ({ id, name, short, page })),
     shipping: { fee: shippingInfo().fee, freeOver: shippingInfo().freeOver },
     pickup: process.env.PICKUP_DISABLED ? null : { location: process.env.PICKUP_LOCATION || 'רמת עמידר, רמת גן' },
     contact: { phone: process.env.CONTACT_PHONE || '', email: process.env.CONTACT_EMAIL || '', whatsapp: (process.env.CONTACT_WHATSAPP || '').replace(/\D/g, '') },
@@ -76,8 +78,10 @@ app.post('/api/contact', async (req, res) => {
 
 app.get('/api/products', async (req, res) => {
   const category = req.query.category ? String(req.query.category) : '';
+  const section = req.query.section ? String(req.query.section) : '';
   const q = req.query.q ? String(req.query.q).toLowerCase() : '';
   const list = (await store.listProducts({ activeOnly: true }))
+    .filter(p => !section || sectionOf(p) === section)
     .filter(p => !category || p.category === category)
     .filter(p => !q || (p.name + ' ' + p.description).toLowerCase().includes(q));
   res.json(list.map(publicProduct));
@@ -243,11 +247,12 @@ function productFromBody(b) {
     name, price, sale_price: salePrice, stock, image, images: gallery,
     description: String(b.description || '').slice(0, 5000),
     category: String(b.category || '').trim().slice(0, 80),
+    section: validSection(b.section) ? b.section : MAIN,
     sale_ends_at: b.saleEndsAt ? new Date(b.saleEndsAt).toISOString() : null,
     active: !(b.active === false || b.active === 0),
   };
 }
-const adminProduct = p => ({ ...p, onSale: isOnSale(p) });
+const adminProduct = p => ({ ...p, section: sectionOf(p), onSale: isOnSale(p) });
 
 app.get('/api/admin/products', async (req, res) => res.json((await store.listProducts()).map(adminProduct)));
 

@@ -55,7 +55,8 @@
         <input type="hidden" id="pId">
         <div class="row">
           <div><label>שם המוצר *</label><input id="pName"></div>
-          <div><label>קטגוריה</label><input id="pCategory" list="catList" placeholder="למשל: משחקי קופסה, פוקימון"><datalist id="catList"></datalist></div>
+          <div><label>מחלקה</label><select id="pSection"><option value="cards">🃏 קלפים ומשחקים</option><option value="epoxy">✨ עבודות אפוקסי</option></select></div>
+          <div><label>קטגוריה (בתוך המחלקה)</label><input id="pCategory" list="catList" placeholder="למשל: משחקי קופסה / מגשים, תכשיטים"><datalist id="catList"></datalist></div>
         </div>
         <label>תיאור</label><textarea id="pDesc" rows="3"></textarea>
         <div class="row">
@@ -75,7 +76,7 @@
         <p><button onclick="saveProduct()">שמירה</button> <button class="secondary" onclick="resetProduct()">ניקוי</button></p>
       </div>
       <h3>כל המוצרים</h3>
-      <table><thead><tr><th></th><th>שם</th><th>קטגוריה</th><th>מחיר</th><th>מלאי</th><th>מצב</th><th></th></tr></thead><tbody id="pList"></tbody></table>
+      <table><thead><tr><th></th><th>שם</th><th>מחלקה / קטגוריה</th><th>מחיר</th><th>מלאי</th><th>מצב</th><th></th></tr></thead><tbody id="pList"></tbody></table>
     </section>
 
     <!-- קופונים -->
@@ -342,7 +343,7 @@ async function loadProducts() {
   catList.innerHTML = [...new Set(productsCache.map(p => p.category).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('');
   pList.innerHTML = productsCache.map(p => `<tr>
     <td>${p.image ? `<img src="${esc(p.image)}" alt="">` : ''}${(p.images || []).length > 1 ? `<div class="muted">${p.images.length} תמונות</div>` : ''}</td>
-    <td>${esc(p.name)}</td><td>${esc(p.category)}</td>
+    <td>${esc(p.name)}</td><td>${p.section === 'epoxy' ? '✨ אפוקסי' : '🃏 קלפים'}${p.category ? '<div class="muted">' + esc(p.category) + '</div>' : ''}</td>
     <td>${p.onSale ? `<span class="sale">${money(p.sale_price)}</span><span class="old">${money(p.price)}</span>` : money(p.price)}
         ${p.sale_price != null && !p.onSale ? '<div class="muted">המבצע הסתיים</div>' : ''}</td>
     <td>${p.stock <= 2 ? `<b class="error">${p.stock}</b>` : p.stock}</td>
@@ -352,7 +353,7 @@ async function loadProducts() {
 }
 function editProduct(id) {
   const p = productsCache.find(x => x.id === id);
-  pId.value = p.id; pName.value = p.name; pCategory.value = p.category; pDesc.value = p.description;
+  pId.value = p.id; pName.value = p.name; pCategory.value = p.category; pSection.value = p.section || 'cards'; pDesc.value = p.description;
   pPrice.value = p.price / 100; pSale.value = p.sale_price != null ? p.sale_price / 100 : '';
   pSaleEnds.value = toLocalInput(p.sale_ends_at); pStock.value = p.stock; pImage.value = ''; pActive.checked = !!p.active;
   gallery = [...new Set([p.image, ...(p.images || [])].filter(Boolean))]; mainImg = p.image || gallery[0] || ''; renderGallery();
@@ -360,7 +361,7 @@ function editProduct(id) {
 }
 function resetProduct() {
   ['pId', 'pName', 'pCategory', 'pDesc', 'pPrice', 'pSale', 'pSaleEnds', 'pImage', 'pFile'].forEach(i => $(i).value = '');
-  pStock.value = 0; pActive.checked = true; pFormTitle.textContent = 'מוצר חדש';
+  pStock.value = 0; pSection.value = 'cards'; pActive.checked = true; pFormTitle.textContent = 'מוצר חדש';
   gallery = []; mainImg = ''; renderGallery(); pUpMsg.textContent = '';
 }
 
@@ -403,7 +404,7 @@ async function uploadImages() {
 async function saveProduct() {
   try {
     if (pImage.value.trim()) addImageUrl();
-    const body = { name: pName.value, category: pCategory.value, description: pDesc.value, price: pPrice.value, salePrice: pSale.value,
+    const body = { name: pName.value, section: pSection.value, category: pCategory.value, description: pDesc.value, price: pPrice.value, salePrice: pSale.value,
       saleEndsAt: fromLocalInput(pSaleEnds.value), stock: +pStock.value, image: mainImg, images: gallery, active: pActive.checked };
     await api(pId.value ? '/api/admin/products/' + pId.value : '/api/admin/products', { method: pId.value ? 'PUT' : 'POST', body });
     flashMsg('המוצר נשמר ✓'); resetProduct(); loadProducts();
