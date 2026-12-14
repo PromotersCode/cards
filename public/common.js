@@ -25,10 +25,16 @@ const Cart = {
 document.addEventListener('DOMContentLoaded', Cart.updateBadge);
 
 // ───── עזרים לעיצוב החנות ─────
-// סמל הלוגו: קובייה מחייכת
-const LOGO_SVG = `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="4" width="40" height="40" rx="11" fill="#2bb673"/>
-<rect x="4" y="4" width="40" height="34" rx="11" fill="#3dd08a"/><circle cx="16" cy="17" r="3.6" fill="#fff"/><circle cx="32" cy="17" r="3.6" fill="#fff"/>
-<path d="M14 27c3 5 17 5 20 0" stroke="#fff" stroke-width="3.6" fill="none" stroke-linecap="round"/></svg>`;
+// סמל הלוגו של מנאטינג: שני קלפים בחפיסה, ועל הקדמי האות מ'. בעמוד האפוקסי בצבעי ים וזהב
+const LOGO_COLORS = () => document.body?.classList.contains('theme-epoxy')
+  ? { bg: '#0f5e78', bg2: '#14a39a', back: '#d9a64e', ink: '#0f5e78' }
+  : { bg: '#2f80ed', bg2: '#2bb673', back: '#ffc93c', ink: '#2f80ed' };
+const LOGO_SVG = (c = LOGO_COLORS()) => `<svg viewBox="0 0 48 48" aria-hidden="true">
+<defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c.bg}"/><stop offset="1" stop-color="${c.bg2}"/></linearGradient></defs>
+<rect x="2" y="2" width="44" height="44" rx="13" fill="url(#lg)"/>
+<rect x="11" y="10" width="19" height="27" rx="4" fill="${c.back}" transform="rotate(-14 20.5 23.5)"/>
+<rect x="18" y="11" width="19" height="27" rx="4" fill="#fff" transform="rotate(9 27.5 24.5)"/>
+<text x="27.8" y="30.5" text-anchor="middle" transform="rotate(9 27.5 24.5)" font-family="Rubik, Arial, sans-serif" font-weight="700" font-size="17" fill="${c.ink}">מ</text></svg>`;
 const DIE_SVG = color => `<svg viewBox="0 0 60 60" aria-hidden="true"><rect x="3" y="3" width="54" height="54" rx="14" fill="#fff"/>
 <rect x="3" y="3" width="54" height="48" rx="14" fill="#fff" stroke="${color}" stroke-width="3"/>
 <circle cx="18" cy="18" r="5" fill="${color}"/><circle cx="30" cy="27" r="5" fill="${color}"/><circle cx="42" cy="36" r="5" fill="${color}"/></svg>`;
@@ -54,7 +60,9 @@ function addToCart(id, name) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  document.querySelectorAll('.logo-mark').forEach(el => el.innerHTML = LOGO_SVG);
+  document.querySelectorAll('.logo-mark').forEach(el => el.innerHTML = LOGO_SVG());
+  const tag = document.body.dataset.brandTag || 'חנות קלפים';
+  document.querySelectorAll('[data-tagline]').forEach(el => el.textContent = tag);
   document.querySelectorAll('[data-year]').forEach(el => el.textContent = new Date().getFullYear());
   // אנימציית הופעה בגלילה
   const els = document.querySelectorAll('.reveal');
@@ -66,7 +74,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // שם החנות מההגדרות
 let _cfg;
 async function storeConfig() {
-  _cfg ??= api('/api/config').catch(() => ({ storeName: 'חנות קלפים', paymentMethods: [], contact: {} }));
+  _cfg ??= api('/api/config').catch(() => ({ storeName: 'מנאטינג', paymentMethods: [], contact: {} }));
   const cfg = await _cfg;
   document.querySelectorAll('[data-store-name]').forEach(el => el.textContent = cfg.storeName);
   return cfg;

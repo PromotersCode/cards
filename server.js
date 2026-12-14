@@ -47,7 +47,7 @@ const baseUrl = req => (process.env.BASE_URL || `${req.protocol}://${req.get('ho
 
 app.get('/api/config', async (req, res) => {
   res.json({
-    paymentMethods: await payments.enabledMethods(), mode: (await payments.isMock()) ? 'mock' : await payments.provider(), storeName: process.env.STORE_NAME || 'חנות קלפים',
+    paymentMethods: await payments.enabledMethods(), mode: (await payments.isMock()) ? 'mock' : await payments.provider(), storeName: process.env.STORE_NAME || 'מנאטינג',
     sections: SECTIONS.map(({ id, name, short, page }) => ({ id, name, short, page })),
     ...(await shippingSettings.get().then(sh => ({ shipping: { fee: sh.fee, freeOver: sh.freeOver }, pickup: sh.pickupEnabled ? { location: sh.pickupLocation } : null }))),
     contact: { phone: process.env.CONTACT_PHONE || '', email: process.env.CONTACT_EMAIL || '', whatsapp: (process.env.CONTACT_WHATSAPP || '').replace(/\D/g, '') },
