@@ -28,6 +28,8 @@ app.use((req, res, next) => {
 
 app.get('/healthz', (req, res) => res.send('ok'));
 app.get('/uploads/:name', images.serveImage);
+// הכתובת הקודמת של עמוד המזוזות
+app.get('/epoxy.html', (req, res) => res.redirect(301, '/mezuzot.html'));
 app.use(express.static(path.join(__dirname, 'public')));
 
 // מייל לבעלי החנות אחרי תשלום. לא מעכב ולא מפיל את התשובה ל-Grow

@@ -55,8 +55,8 @@
         <input type="hidden" id="pId">
         <div class="row">
           <div><label>שם המוצר *</label><input id="pName"></div>
-          <div><label>מחלקה</label><select id="pSection"><option value="cards">🃏 קלפים ומשחקים</option><option value="epoxy">✨ עבודות אפוקסי</option></select></div>
-          <div><label>קטגוריה (בתוך המחלקה)</label><input id="pCategory" list="catList" placeholder="למשל: משחקי קופסה / מגשים, תכשיטים"><datalist id="catList"></datalist></div>
+          <div><label>מחלקה</label><select id="pSection"><option value="cards">🃏 קלפים ומשחקים</option><option value="epoxy">✨ מזוזות ואפוקסי</option></select></div>
+          <div><label>קטגוריה (בתוך המחלקה)</label><input id="pCategory" list="catList" placeholder="למשל: משחקי קופסה / מזוזות, מזוזות לחדר ילדים"><datalist id="catList"></datalist></div>
         </div>
         <label>תיאור</label><textarea id="pDesc" rows="3"></textarea>
         <div class="row">
@@ -343,7 +343,7 @@ async function loadProducts() {
   catList.innerHTML = [...new Set(productsCache.map(p => p.category).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('');
   pList.innerHTML = productsCache.map(p => `<tr>
     <td>${p.image ? `<img src="${esc(p.image)}" alt="">` : ''}${(p.images || []).length > 1 ? `<div class="muted">${p.images.length} תמונות</div>` : ''}</td>
-    <td>${esc(p.name)}</td><td>${p.section === 'epoxy' ? '✨ אפוקסי' : '🃏 קלפים'}${p.category ? '<div class="muted">' + esc(p.category) + '</div>' : ''}</td>
+    <td>${esc(p.name)}</td><td>${p.section === 'epoxy' ? '✨ מזוזות' : '🃏 קלפים'}${p.category ? '<div class="muted">' + esc(p.category) + '</div>' : ''}</td>
     <td>${p.onSale ? `<span class="sale">${money(p.sale_price)}</span><span class="old">${money(p.price)}</span>` : money(p.price)}
         ${p.sale_price != null && !p.onSale ? '<div class="muted">המבצע הסתיים</div>' : ''}</td>
     <td>${p.stock <= 2 ? `<b class="error">${p.stock}</b>` : p.stock}</td>

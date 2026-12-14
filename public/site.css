@@ -508,3 +508,23 @@ body.pm-lock { overflow: hidden; }
 .theme-epoxy .quote-band { background: linear-gradient(135deg, #14a39a, #0f5e78); }
 .theme-epoxy .quote-band blockquote { font-family: 'Frank Ruhl Libre', serif; }
 .theme-epoxy .footer { background: #0a3542; }
+
+/* איור מזוזות אפוקסי: בתי מזוזה מוארכים עם ש' בזהב */
+.mz-art { position: relative; height: 380px; }
+.mz { position: absolute; border-radius: 40px 40px 40px 40px / 30px 30px 30px 30px; display: grid; justify-items: center; align-content: start;
+  padding-top: 22px; animation: drift 10s ease-in-out infinite; top: 50%; left: 50%;
+  box-shadow: inset -10px -16px 26px rgba(0,0,0,.25), inset 10px 14px 22px rgba(255,255,255,.5), 0 26px 50px -18px rgba(0,0,0,.6); }
+.mz::after { content: ''; position: absolute; top: 10%; bottom: 18%; right: 22%; width: 14%; border-radius: 20px; background: rgba(255,255,255,.4); filter: blur(4px); }
+.mz b { font: 700 2.2rem 'Frank Ruhl Libre', serif; color: #f3d58a; text-shadow: 0 2px 0 #8a6420, 0 0 12px rgba(243,213,138,.6); position: relative; z-index: 1; }
+.mz.m1 { width: 92px; height: 300px; margin: -150px 0 0 -46px; transform: rotate(-6deg);
+  background: linear-gradient(170deg, #1ec8c0, #0a5f86 35%, #f2c66d 52%, #fbe6ea 60%, #14a39a 78%, #0a3542); }
+.mz.m2 { width: 66px; height: 220px; margin: -90px 0 0 -170px; transform: rotate(8deg); animation-delay: -3s;
+  background: linear-gradient(165deg, #fbe6ea, #f7a6b4 30%, #d9a64e 55%, #fff4e0 70%, #e98a9b); }
+.mz.m3 { width: 60px; height: 200px; margin: -70px 0 0 90px; transform: rotate(10deg); animation-delay: -6s;
+  background: linear-gradient(175deg, #6b5ca5, #7fe3da 40%, #0f5e78 65%, #e7bd6a); }
+.mz.m2 b, .mz.m3 b { font-size: 1.6rem; }
+@keyframes drift { 50% { translate: 0 -12px; } }
+.mz-art.small { height: 260px; }
+.mz-art.small .mz { scale: .78; }
+@media (max-width: 820px) { .mz-art { height: 290px; } .mz-art .mz { scale: .78; } .mz-art.small { max-width: 320px; margin: 0 auto; width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .mz { animation: none; } }
