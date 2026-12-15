@@ -10,6 +10,7 @@ const { quote, publicProduct, toAgorot, isOnSale, userError } = require('./lib/p
 const shippingSettings = require('./lib/shipping');
 const grow = require('./lib/grow');
 const hyp = require('./lib/hyp');
+const sumit = require('./lib/sumit');
 const payments = require('./lib/payments');
 const auth = require('./lib/auth');
 const mailer = require('./lib/mailer');
@@ -208,6 +209,24 @@ app.get('/api/hyp/return', async (req, res) => {
   res.redirect('/cart.html?cancelled=1');
 });
 
+// חזרה מדף התשלום של SUMIT. הכתובת נשלחת אליהם עם כל הזמנה, אין צורך להגדיר אותה אצלם
+app.get('/api/sumit/return', async (req, res) => {
+  const o = await store.getOrder(String(req.query.t || ''));
+  if (!o) return res.redirect('/cart.html?cancelled=1');
+  if (o.status === 'paid' || o.status === 'shipped') return res.redirect(`/thanks.html?t=${o.id}`);
+  let r = null;
+  try { r = await sumit.verifyPayment(req.query['OG-PaymentID']); } catch (e) { console.error('[sumit return]', e.message); }
+  const sumOk = r?.amount != null && Math.round(Number(r.amount) * 100) === o.total;
+  // התשלום חייב להיות שייך להזמנה הזו (המזהה שלנו נשמר אצלם כ-ExternalIdentifier)
+  const mine = !r?.externalId || r.externalId === o.id;
+  if (r?.ok && sumOk && mine && (r.currency == null || r.currency === 0)) {
+    if (await store.markPaid(o.id, { transactionId: 'sumit-' + r.paymentId, asmachta: r.authNumber })) await orderPaidEmail(o.id, req, false);
+    return res.redirect(`/thanks.html?t=${o.id}`);
+  }
+  console.warn('[sumit return] לא אושר', { order: o.number, ok: r?.ok, sumOk, mine, status: r?.status, reason: r?.reason });
+  res.redirect('/cart.html?cancelled=1');
+});
+
 // מצב בדיקה בלבד: דף תשלום מדומה
 app.post('/api/mock/complete', async (req, res) => {
   if (!(await payments.isMock())) return res.status(404).end();
@@ -347,6 +366,11 @@ app.post('/api/admin/grow/test', async (req, res) => {
 });
 
 // ── Hyp וספק פעיל ──
+app.get('/api/admin/sumit', async (req, res) => res.json(await sumit.publicSettings()));
+app.put('/api/admin/sumit', async (req, res) => res.json(await sumit.saveSettings(req.body)));
+app.post('/api/admin/sumit/test', async (req, res) => {
+  try { res.json(await sumit.testConnection(baseUrl(req))); } catch (e) { throw userError(e.message); }
+});
 app.get('/api/admin/hyp', async (req, res) => res.json({ ...(await hyp.publicSettings()), returnUrl: baseUrl(req) + '/api/hyp/return' }));
 app.put('/api/admin/hyp', async (req, res) => res.json(await hyp.saveSettings(req.body)));
 app.post('/api/admin/hyp/test', async (req, res) => {

@@ -142,6 +142,7 @@
         <div class="row">
           <div><select id="payProvider">
             <option value="mock">בדיקה: דף תשלום מדומה, בלי חיוב</option>
+            <option value="sumit">SUMIT (Upay)</option>
             <option value="hyp">Hyp</option>
             <option value="grow">Grow</option>
           </select></div>
@@ -162,6 +163,23 @@
         <p><label><input id="bmOn" type="checkbox" style="width:auto"> להציג ללקוחות את האפשרות "ביט"</label></p>
         <p><button onclick="saveBitManual()">שמירה</button></p>
         <p id="bmMsg"></p>
+      </div>
+
+      <div class="card" style="max-width:760px;margin-bottom:16px">
+        <h3>SUMIT (סליקה דרך Upay)</h3>
+        <p class="muted">את הפרטים מוצאים ב-SUMIT במסך "מפתחות API". צריך מפתח <b>פרטי</b> עם הרשאת <b>גישה מלאה</b>.
+          אחרי כל תשלום SUMIT מפיקים חשבונית/קבלה ושולחים אותה ללקוח במייל.</p>
+        <div class="row">
+          <div><label>מזהה חברה (Company ID)</label><input id="suCompany" inputmode="numeric" dir="ltr" autocomplete="off"></div>
+          <div><label>מפתח API פרטי</label><input id="suKey" type="password" dir="ltr" autocomplete="new-password"></div>
+        </div>
+        <p class="muted" id="suHint"></p>
+        <div class="row">
+          <div><label>מקסימום תשלומים באשראי (ריק = בלי תשלומים)</label><input id="suMax" type="number" min="1" max="12"></div>
+        </div>
+        <p><label><input id="suBit" type="checkbox" style="width:auto"> ביט הופעל ב-SUMIT (מודול ביט מותקן ו-Upay אישרו)</label></p>
+        <p><button onclick="saveSumit()">שמירה</button> <button class="secondary" onclick="testSumit()">בדיקת חיבור</button></p>
+        <p id="suMsg"></p>
       </div>
 
       <div class="card" style="max-width:760px;margin-bottom:16px">
@@ -253,7 +271,7 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   if (b.dataset.tab === 'orders') loadOrders();
   if (b.dataset.tab === 'messages') loadMessages();
   if (b.dataset.tab === 'shipping') loadShipping();
-  if (b.dataset.tab === 'payments') { loadGrow(); loadHyp(); loadProvider(); loadBitManual(); }
+  if (b.dataset.tab === 'payments') { loadGrow(); loadHyp(); loadSumit(); loadProvider(); loadBitManual(); }
 });
 
 // ── ביט ידני ──
@@ -286,6 +304,26 @@ async function saveProvider() {
   if (payProvider.value !== 'mock' && !confirm('להפעיל סליקה אמיתית? מעכשיו לקוחות יחויבו באמת.')) return;
   try { await api('/api/admin/payments', { method: 'PUT', body: { provider: payProvider.value } }); provMsg.className = 'ok'; provMsg.textContent = '✓ עודכן. ייכנס לתוקף באתר תוך כחצי דקה.'; }
   catch (e) { provMsg.className = 'error'; provMsg.textContent = e.message; loadProvider(); }
+}
+async function loadSumit() {
+  const h = await api('/api/admin/sumit');
+  suCompany.value = h.companyId; suMax.value = h.maxPayments; suBit.checked = h.bitEnabled; suKey.value = '';
+  suKey.placeholder = h.apiKeySet ? '•••• ' + h.apiKeyHint : '';
+  suHint.textContent = h.apiKeySet ? 'המפתח השמור לא מוצג. השאירו ריק כדי לא לשנות.' : '';
+}
+async function saveSumit() {
+  suMsg.className = ''; suMsg.textContent = 'שומר...';
+  try {
+    await api('/api/admin/sumit', { method: 'PUT', body: { companyId: suCompany.value, apiKey: suKey.value, maxPayments: suMax.value, bitEnabled: suBit.checked } });
+    await loadSumit(); suMsg.className = 'ok'; suMsg.textContent = '✓ נשמר';
+  } catch (e) { suMsg.className = 'error'; suMsg.textContent = e.message; }
+}
+async function testSumit() {
+  suMsg.className = ''; suMsg.textContent = 'בודק מול SUMIT...';
+  try {
+    const r = await api('/api/admin/sumit/test', { method: 'POST' });
+    suMsg.className = 'ok'; suMsg.innerHTML = `✓ החיבור עובד. <a href="${esc(r.url)}" target="_blank" rel="noopener">פתיחת דף תשלום לדוגמה (1 ₪) ↗</a> אין צורך לשלם בו.`;
+  } catch (e) { suMsg.className = 'error'; suMsg.textContent = '✗ ' + e.message; }
 }
 async function loadHyp() {
   const h = await api('/api/admin/hyp');
