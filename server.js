@@ -12,6 +12,7 @@ const grow = require('./lib/grow');
 const hyp = require('./lib/hyp');
 const sumit = require('./lib/sumit');
 const members = require('./lib/members');
+const dla = require('./lib/dla');
 const payments = require('./lib/payments');
 const auth = require('./lib/auth');
 const mailer = require('./lib/mailer');
@@ -82,6 +83,7 @@ app.get('/g/:code', async (req, res) => {
   const code = games.cleanCode(req.params.code);
   const g = await store.getGame(code).catch(() => null);
   const ach = { kings: 'kings', wars: 'wars' }[g?.theme] || 'play';
+  if (g?.game === 'dla') return res.redirect(`/dla.html?c=${code}`);
   res.redirect(`/${g?.game === 'pampam' ? (g.deck === 'tarmil' ? 'tarmil' : 'pampam') : ach}.html?c=${code}`);
 });
 // שעון השרת, לסנכרון רגע החשיפה בין הטלפונים
@@ -138,6 +140,25 @@ for (const action of ['start', 'rematch', 'stop']) {
     const run = () => pampam[action](code, player(req), req.body);
     await (action === 'stop' ? run() : paidStart(code, req, run));
     res.json(await pampam.view(games.cleanCode(req.params.code), player(req)));
+  });
+}
+// דְלֹאיָדַע
+app.use('/api/dla', (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+app.post('/api/dla', async (req, res) => {
+  const ip = req.ip, t = Date.now(), hits = (gameHits.get(ip) || []).filter(x => t - x < 3600e3);
+  if (hits.length >= 30) return res.status(429).json({ error: 'פתחתם הרבה שולחנות. נסו שוב בעוד שעה' });
+  gameHits.set(ip, [...hits, t]);
+  await requireMemberIfPaid(req);
+  res.json(await dla.create(req.body));
+});
+app.post('/api/dla/:code/join', async (req, res) => res.json(await dla.join(req.params.code, req.body)));
+app.get('/api/dla/:code', async (req, res) => res.json(await dla.view(req.params.code, player(req), req.query.v)));
+for (const action of ['start', 'rematch', 'move', 'leave']) {
+  app.post(`/api/dla/:code/${action}`, async (req, res) => {
+    const code = dla.cleanCode(req.params.code);
+    const run = () => dla[action](code, player(req), req.body);
+    await (action === 'start' || action === 'rematch' ? paidStart(code, req, run) : run());
+    res.json(await dla.view(code, player(req)));
   });
 }
 for (const action of ['start', 'play', 'discard', 'skip', 'rematch']) {

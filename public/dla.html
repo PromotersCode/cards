@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>דְלֹאיָדַע אונליין | מנאטינג</title>
+<meta name="description" content="דְלֹאיָדַע אונליין: משחק קלפים לפורים. מסובבים את הקלפים, מרכיבים ביטויים מהמגילה ומהחג, וכל אחד משחק מהטלפון שלו.">
+<meta name="theme-color" content="#14284F">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  :root { --cream: #FBF6EA; --navy: #14284F; --ink: #2A1A12; --top: #1F4E9C; --right: #E2B33C; --bottom: #A8263B; --left: #1D6F6A;
+    --soft: #efe6d2; --muted: #7a6a5a; --ok: #1f8a4c; --cw: 82px; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--cream); color: var(--ink); font-family: Heebo, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { min-height: 100dvh; }
+  button { font: inherit; cursor: pointer; border: 0; }
+  .serif { font-family: 'Frank Ruhl Libre', serif; }
+  .btn { background: var(--navy); color: #fff; border-radius: 14px; padding: 11px 18px; font-weight: 700; box-shadow: 0 4px 0 #0a1630; }
+  .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #0a1630; }
+  .btn:disabled { opacity: .45; }
+  .btn.gold { background: var(--right); color: var(--ink); box-shadow: 0 4px 0 #a9811f; }
+  .btn.red { background: var(--bottom); box-shadow: 0 4px 0 #6f1626; }
+  .btn.ghost { background: transparent; color: var(--navy); box-shadow: inset 0 0 0 2px var(--navy); }
+  .btn.sm { padding: 7px 12px; font-size: .9rem; border-radius: 11px; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 14px 14px 24px; }
+  .panel { background: #fff; border-radius: 22px; padding: 18px; box-shadow: 0 8px 24px -14px rgba(20,40,79,.45); }
+  .field { width: 100%; padding: 12px 14px; border-radius: 13px; border: 2px solid var(--soft); font: inherit; font-size: 1.05rem; background: #fffdf8; }
+  label.lbl { display: block; font-weight: 700; margin: 12px 0 6px; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg button { flex: 1; padding: 9px 8px; border-radius: 12px; background: var(--soft); font-weight: 700; color: var(--ink); }
+  .seg button.on { background: var(--navy); color: #fff; }
+  .err { color: var(--bottom); min-height: 1.3em; margin: 8px 0 0; font-weight: 500; }
+  .muted { color: var(--muted); }
+  h1.title { font-family: 'Frank Ruhl Libre', serif; font-weight: 900; font-size: clamp(2.4rem, 10vw, 3.4rem); color: var(--navy); margin: 6px 0 0; text-align: center; letter-spacing: .5px; }
+  .sub { text-align: center; margin: 0 0 16px; color: var(--muted); }
+
+  /* ── הקלף ── */
+  .wcard { width: var(--cw); height: var(--cw); position: relative; flex: none; border-radius: 9px; transition: transform .25s ease; filter: drop-shadow(0 3px 2px rgba(0,0,0,.18)); }
+  .wcard svg { width: 100%; height: 100%; display: block; }
+  .wcard svg text { font-family: 'Frank Ruhl Libre', serif; font-weight: 700; }
+  .acard { width: var(--cw); height: var(--cw); border-radius: 9px; overflow: hidden; flex: none; filter: drop-shadow(0 3px 2px rgba(0,0,0,.18)); background: #fff; }
+  .acard img { width: 100%; height: 100%; display: block; }
+  .slot { display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; }
+  .slot.sel .wcard, .slot.sel .acard { outline: 4px solid var(--right); outline-offset: 2px; border-radius: 10px; }
+  .slot.forced::after { content: '🎭'; position: absolute; top: -8px; left: -6px; font-size: 1.1rem; }
+  .rot { background: var(--soft); color: var(--navy); width: 34px; height: 26px; border-radius: 9px; font-size: 1rem; line-height: 1; }
+  .topword { font-family: 'Frank Ruhl Libre', serif; font-weight: 700; font-size: .82rem; max-width: var(--cw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--navy); }
+
+  /* ── השולחן ── */
+  .bar { display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; overflow-x: auto; padding: 8px 10px; background: var(--navy); color: #fff; position: sticky; top: 0; z-index: 5; }
+  .bar .chip { background: rgba(255,255,255,.12); border-radius: 99px; padding: 5px 11px; font-size: .85rem; white-space: nowrap; flex: none; color: #fff; }
+  .bar .name { font-family: 'Frank Ruhl Libre', serif; font-weight: 900; font-size: 1.15rem; margin-inline-end: auto; white-space: nowrap; }
+  .seats { display: flex; gap: 6px; overflow-x: auto; padding: 10px 2px 4px; }
+  .seat { flex: none; background: #fff; border-radius: 14px; padding: 6px 10px; min-width: 88px; text-align: center; border: 2px solid transparent; font-size: .85rem; }
+  .seat b { display: block; font-size: .95rem; }
+  .seat.turn { border-color: var(--right); background: #fff7de; }
+  .seat.me { box-shadow: inset 0 0 0 2px var(--top); }
+  .dir { text-align: center; font-size: .8rem; color: var(--muted); }
+  .center { display: flex; justify-content: center; align-items: flex-end; gap: 26px; margin: 10px 0 6px; }
+  .pile { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: .82rem; color: var(--muted); }
+  .pile .tap { border-radius: 12px; padding: 0; background: none; }
+  .pile .tap.can { animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(1.05); filter: drop-shadow(0 0 10px rgba(226,179,60,.9)); } }
+  .back { --cw: 92px; }
+  .status { text-align: center; font-weight: 700; margin: 8px 0; min-height: 1.4em; }
+  .status .t { font-weight: 500; color: var(--muted); }
+  .banner { background: #fff3c4; border-radius: 14px; padding: 8px 12px; margin: 6px 0; text-align: center; font-weight: 600; }
+  .hand { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 6px; padding: 10px 4px; }
+  .actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 6px 0; }
+  .log { font-size: .85rem; color: var(--muted); max-height: 140px; overflow-y: auto; background: #fff; border-radius: 14px; padding: 8px 12px; margin-top: 10px; }
+  .log div { padding: 2px 0; }
+
+  /* ── חלונות ── */
+  .modal { position: fixed; inset: 0; background: rgba(20,40,79,.55); display: none; align-items: flex-end; justify-content: center; z-index: 20; }
+  .modal.open { display: flex; }
+  .sheet { background: var(--cream); width: 100%; max-width: 720px; max-height: 86dvh; overflow-y: auto; border-radius: 24px 24px 0 0; padding: 18px 16px 24px; }
+  .sheet h2 { font-family: 'Frank Ruhl Libre', serif; margin: 0 0 10px; color: var(--navy); }
+  .idiom { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 9px 10px; border-radius: 12px; background: #fff; margin: 6px 0; width: 100%; text-align: start; color: var(--ink); }
+  .idiom.on { outline: 3px solid var(--right); }
+  .idiom .txt { font-family: 'Frank Ruhl Libre', serif; font-size: 1.08rem; }
+  .idiom .txt .have { color: var(--top); font-weight: 900; text-decoration: underline; text-decoration-color: var(--right); text-decoration-thickness: 3px; }
+  .idiom .n { flex: none; background: var(--soft); border-radius: 99px; padding: 2px 9px; font-size: .8rem; font-weight: 700; }
+  .idiom small { display: block; color: var(--muted); font-size: .78rem; }
+  .facedown { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 10px 0; }
+  .facedown button { padding: 0; background: none; border-radius: 9px; }
+  .facedown .acard, .facedown .acard img { --cw: 58px; }
+  .pl-pick { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+  .pl-pick button { background: #fff; border-radius: 12px; padding: 8px 12px; font-weight: 700; color: var(--ink); }
+  .pl-pick button.on { background: var(--navy); color: #fff; }
+  .reveal { position: fixed; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center; background: rgba(20,40,79,.78); padding: 16px; }
+  .reveal.open { display: flex; animation: fade .3s; }
+  @keyframes fade { from { opacity: 0; } }
+  .reveal .box { background: var(--cream); border-radius: 24px; padding: 18px; text-align: center; max-width: 560px; }
+  .reveal .cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 10px 0; --cw: 64px; }
+  .reveal .cards .wcard { animation: pop .5s cubic-bezier(.3,1.6,.6,1) both; }
+  @keyframes pop { from { transform: scale(.2) rotate(-30deg); opacity: 0; } }
+  .reveal .phrase { font-family: 'Frank Ruhl Libre', serif; font-size: 1.6rem; font-weight: 900; color: var(--navy); }
+  .pts { display: inline-block; background: var(--right); border-radius: 99px; padding: 2px 14px; font-weight: 800; margin-top: 6px; }
+  .peek { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); background: #fff; border-radius: 18px; padding: 12px 16px; z-index: 25; box-shadow: 0 10px 30px rgba(0,0,0,.3); text-align: center; display: none; }
+  .peek.open { display: block; }
+  .scores-t { width: 100%; border-collapse: collapse; }
+  .scores-t td { padding: 8px 6px; border-bottom: 1px solid var(--soft); vertical-align: top; }
+  .scores-t .tot { font-family: 'Frank Ruhl Libre', serif; font-size: 1.5rem; font-weight: 900; text-align: center; }
+  .scores-t .idl { font-size: .85rem; color: var(--muted); }
+  .code-big { font-family: 'Frank Ruhl Libre', serif; font-size: 2.6rem; font-weight: 900; letter-spacing: 6px; text-align: center; color: var(--navy); direction: ltr; }
+  .lobby-list { list-style: none; padding: 0; margin: 10px 0; }
+  .lobby-list li { background: #fff; border-radius: 12px; padding: 9px 12px; margin: 6px 0; font-weight: 600; }
+  .row-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(120px); background: var(--navy); color: #fff; padding: 10px 18px; border-radius: 99px; z-index: 40; transition: transform .3s; max-width: 92vw; text-align: center; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .rules p, .rules li { line-height: 1.6; }
+  @media (min-width: 560px) { :root { --cw: 96px; } }
+</style>
+</head>
+<body>
+<div id="app"><div class="wrap"><h1 class="title">דְלֹאיָדַע</h1><p class="sub">טוען...</p></div></div>
+
+<!-- מגילת הביטויים -->
+<div class="modal" id="m-idioms"><div class="sheet"><h2>📜 מגילת הביטויים</h2><p class="muted" style="margin-top:0" id="idioms-note">מילים שיש לכם ביד מסומנות.</p><div id="idioms-list"></div>
+  <div class="row-btns"><button class="btn ghost" data-close>סגירה</button></div></div></div>
+<!-- ניקוד -->
+<div class="modal" id="m-scores"><div class="sheet"><h2>🏆 ניקוד</h2><div id="scores-body"></div><div class="row-btns"><button class="btn ghost" data-close>סגירה</button></div></div></div>
+<!-- חוקים -->
+<div class="modal" id="m-rules"><div class="sheet rules"><h2>📖 איך משחקים</h2>
+  <p><b>המטרה:</b> להרכיב ביטויים של פורים מהמילים שעל הקלפים, ולהגיע ראשונים ליעד הנקודות.</p>
+  <p><b>הקלף:</b> על כל קלף 4 מילים, אחת בכל צלע. <b>המילה שלמעלה היא הפעילה</b>, ומסובבים את הקלף עם הכפתור ⟳ (עם כיוון השעון). מכל קלף משתמשים במילה אחת בלבד.</p>
+  <ol>
+    <li><b>לוקחים קלף:</b> מהערימה הגלויה או מהקופה. קלף פעולה בראש הערימה אי אפשר לקחת.</li>
+    <li><b>מכריזים (רשות):</b> לוחצים "ביטוי!", בוחרים קלפים וביטוי מהמגילה. הסדר לא משנה. נקודה לכל מילה. מותרת הכרזה אחת בתור.</li>
+    <li><b>מניחים</b> קלף אחד בערימה הגלויה, והיד מתמלאת מהקופה.</li>
+  </ol>
+  <p><b>ביטוי חלקי:</b> מותר רק בביטוי ארוך, ועם מספר מינימלי של מילים לפי הרמה (<span id="r-partial"></span>). ביטוי קצר מורידים שלם.</p>
+  <p><b>קלפי פעולה:</b> נכנסים ליד, ומפעילים אותם בתור שלכם מתי שרוצים. אפשר גם להניח אותם בלי להפעיל.</p>
+  <ul id="r-actions"></ul>
+  <p class="muted">על כל תור יש דקה. מי שלא שיחק בזמן, המשחק לוקח בשבילו מהקופה ומניח קלף אקראי.</p>
+  <div class="row-btns"><button class="btn ghost" data-close>סגירה</button><button class="btn red sm" id="leave-btn" hidden>יציאה מהשולחן</button></div></div></div>
+<!-- קלף פעולה -->
+<div class="modal" id="m-action"><div class="sheet" id="action-body"></div></div>
+<!-- הכרזה -->
+<div class="modal" id="m-declare"><div class="sheet"><h2>✨ ביטוי!</h2>
+  <p class="muted" style="margin-top:0">1. בחרו ביטוי. 2. סמנו ביד את הקלפים, וסובבו כך שהמילה הנכונה למעלה (או לחצו "סיבוב אוטומטי").</p>
+  <div id="declare-list"></div>
+  <div class="row-btns"><button class="btn ghost" data-close>חזרה ליד</button></div></div></div>
+
+<div class="reveal" id="reveal"><div class="box" id="reveal-box"></div></div>
+<div class="peek" id="peek"></div>
+<div class="toast" id="toast"></div>
+
+<script src="/member.js"></script>
+<script src="/games/dla-rules.js"></script>
+<script>
+// ───── עזרים ─────
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let toastT;
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2600); }
+const qs = new URLSearchParams(location.search);
+let code = (qs.get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+const idKey = c => 'dla:' + c;
+const getId = c => { try { return JSON.parse(localStorage.getItem(idKey(c)) || 'null'); } catch { return null; } };
+const setId = (c, v) => { try { localStorage.setItem(idKey(c), JSON.stringify(v)); } catch {} };
+const lastName = () => { try { return localStorage.getItem('dla:name') || localStorage.getItem('achshelo:name') || ''; } catch { return ''; } };
+const saveName = n => { try { localStorage.setItem('dla:name', n); } catch {} };
+let me = code ? getId(code) : null;
+
+async function api(path, body) {
+  const res = await fetch('/api/dla' + path, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: { 'Content-Type': 'application/json', ...Member.headers(), ...(me ? { 'x-player': me.pid + '.' + me.secret } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { const e = new Error(data.error || 'שגיאה, נסו שוב'); e.status = res.status; e.need = data.need; if (Member.handle(e)) e.message = 'מעבירים לחשבון המנוי…'; throw e; }
+  return data;
+}
+
+// ───── נתונים וחוקים ─────
+let R = null;
+const SIDE_AT_TOP = ['top', 'left', 'bottom', 'right']; // אחרי 0..3 סיבובים עם כיוון השעון
+const COLOR = { top: 'var(--top)', right: 'var(--right)', bottom: 'var(--bottom)', left: 'var(--left)' };
+const rot = {};               // סיבוב לכל קלף ביד: 0..3
+const topSide = id => SIDE_AT_TOP[(rot[id] || 0) % 4];
+const actionImg = id => '/games/dla/' + R.cards.get(id).image.replace('.png', '.webp');
+
+function wordCardSVG(id, highlightSide) {
+  const c = R.cards.get(id), w = c.words;
+  const fs = t => Math.max(9, Math.min(17, 66 / Math.max(2.2, t.length * 0.6)));
+  const tri = { top: '0,0 100,0 50,50', right: '100,0 100,100 50,50', bottom: '100,100 0,100 50,50', left: '0,100 0,0 50,50' };
+  const pos = { top: [50, 21, 0], right: [79, 50, 90], bottom: [50, 79, 180], left: [21, 50, -90] };
+  const fill = { top: '#fff', right: '#2A1A12', bottom: '#fff', left: '#fff' };
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">
+    <rect width="100" height="100" rx="9" fill="#FBF6EA"/>
+    ${['top', 'right', 'bottom', 'left'].map(s => `<polygon points="${tri[s]}" fill="${COLOR[s]}" stroke="#FBF6EA" stroke-width="1.6" ${highlightSide && highlightSide !== s ? 'opacity=".55"' : ''}/>`).join('')}
+    ${['top', 'right', 'bottom', 'left'].map(s => { const [x, y, r] = pos[s]; return `<text x="${x}" y="${y}" transform="rotate(${r} ${x} ${y})" text-anchor="middle" dominant-baseline="central" font-size="${fs(w[s])}" fill="${fill[s]}">${esc(w[s])}</text>`; }).join('')}
+    <circle cx="50" cy="50" r="9" fill="#FBF6EA" stroke="#E2B33C" stroke-width="2"/><path d="M44.5 53 l0-6 3 3 2.5-4 2.5 4 3-3 0 6z" fill="#E2B33C" stroke="#2A1A12" stroke-width=".8"/>
+  </svg>`;
+}
+// קלף כפי שהוא ביד (מסובב). side: איזו צלע למעלה (אם לא נתון: לפי הסיבוב ביד)
+function cardHTML(id, { side, cls = '' } = {}) {
+  if (!id) return '';
+  if (R.isAction(id)) return `<div class="acard ${cls}" title="${esc(R.cards.get(id).title)}"><img src="${actionImg(id)}" alt="${esc(R.cards.get(id).title)}"></div>`;
+  const s = side || topSide(id), turns = SIDE_AT_TOP.indexOf(s);
+  return `<div class="wcard ${cls}" style="transform:rotate(${turns * 90}deg)">${wordCardSVG(id)}</div>`;
+}
+const backHTML = (w = '') => `<div class="acard" ${w ? `style="--cw:${w}"` : ''}><img src="/games/dla/back.webp" alt="קלף הפוך"></div>`;
+
+// ───── מצב ─────
+let state = null, pollT = null, selected = new Set(), declareIdiom = null, lastReveal = 0, busy = false, lastPeek = '';
+const app = $('app');
+const isMyTurn = () => state && state.turnPid === state.me.pid && state.status === 'playing';
+const nameOf = pid => (state.table || state.players).find(p => p.pid === pid)?.name || '';
+
+// ───── מסך פתיחה ─────
+function home() {
+  app.innerHTML = `<div class="wrap">
+    <h1 class="title">דְלֹאיָדַע</h1><p class="sub">משחק הביטויים של פורים · כל אחד מהטלפון שלו</p>
+    <div class="panel">
+      <label class="lbl" for="h-name">איך קוראים לך?</label><input class="field" id="h-name" maxlength="16" value="${esc(lastName())}">
+      <label class="lbl">רמה</label><div class="seg" id="h-level">${Object.entries(R.DATA.levels).map(([k, v], i) => `<button data-v="${k}" class="${i ? '' : 'on'}">${v.label}<br><small>${v.handSize} קלפים ביד</small></button>`).join('')}</div>
+      <label class="lbl">אורך המשחק</label><div class="seg" id="h-length">${Object.entries(R.DATA.lengths).map(([k, v], i) => `<button data-v="${k}" class="${i ? '' : 'on'}">${v.label}<br><small>עד ${v.target} נקודות</small></button>`).join('')}</div>
+      <div class="row-btns"><button class="btn gold" id="create">פתיחת שולחן ✨</button></div><p class="err" id="h-err"></p>
+      <p style="text-align:center;margin:6px 0 0;font-size:.9rem"><a href="/account.html" id="acc-link" style="color:inherit">👤 החשבון שלי</a></p>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <label class="lbl" for="j-code" style="margin-top:0">יש לכם קוד של שולחן?</label>
+      <div style="display:flex;gap:8px"><input class="field" id="j-code" maxlength="5" placeholder="K7Q4M" style="direction:ltr;text-transform:uppercase;letter-spacing:3px">
+      <button class="btn" id="go-join">הצטרפות</button></div>
+    </div>
+    <p style="text-align:center"><button class="btn ghost sm" data-rules>📖 איך משחקים</button> <a class="btn ghost sm" href="/online.html" style="text-decoration:none">🎮 עוד משחקים</a></p>
+  </div>`;
+  wireSeg(app);
+  $('create').onclick = async e => {
+    const name = $('h-name').value.trim(); saveName(name);
+    e.target.disabled = true;
+    try {
+      const r = await api('', { name, level: segVal('h-level'), length: segVal('h-length') });
+      code = r.code; me = { pid: r.pid, secret: r.secret }; setId(code, me);
+      history.replaceState(null, '', '?c=' + code); poll(true);
+    } catch (err) { $('h-err').textContent = err.message; e.target.disabled = false; }
+  };
+  $('go-join').onclick = () => { const c = $('j-code').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c) location.href = '/dla.html?c=' + c; };
+}
+function wireSeg(root) { root.querySelectorAll('.seg').forEach(s => s.querySelectorAll('button').forEach(b => b.onclick = () => { s.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); })); }
+const segVal = id => $(id)?.querySelector('.on')?.dataset.v;
+
+function joinScreen() {
+  app.innerHTML = `<div class="wrap"><h1 class="title">דְלֹאיָדַע</h1><p class="sub">הוזמנתם לשולחן <b style="direction:ltr;display:inline-block">${esc(code)}</b></p>
+    <div class="panel"><label class="lbl" for="j-name" style="margin-top:0">איך קוראים לך?</label><input class="field" id="j-name" maxlength="16" value="${esc(lastName())}">
+    <div class="row-btns"><button class="btn gold" id="join">הצטרפות לשולחן</button></div><p class="err" id="err"></p></div>
+    <p style="text-align:center"><button class="btn ghost sm" data-rules>📖 איך משחקים</button></p></div>`;
+  $('join').onclick = async e => {
+    const name = $('j-name').value.trim(); saveName(name); e.target.disabled = true;
+    try { const r = await api(`/${code}/join`, { name }); me = r; setId(code, me); poll(true); }
+    catch (err) { $('err').textContent = err.message; e.target.disabled = false; }
+  };
+}
+
+// ───── לובי ─────
+function lobby(s) {
+  const link = location.origin + '/g/' + code;
+  const lv = R.DATA.levels[s.level], ln = R.DATA.lengths[s.length];
+  app.innerHTML = `<div class="wrap"><h1 class="title">דְלֹאיָדַע</h1>
+    <div class="panel"><p class="muted" style="text-align:center;margin:0">קוד השולחן</p><div class="code-big">${esc(code)}</div>
+      <div class="row-btns"><a class="btn gold" href="https://wa.me/?text=${encodeURIComponent(`בואו לשחק איתי דְלֹאיָדַע! ${link}`)}" target="_blank" rel="noopener" style="text-decoration:none">שליחה בוואטסאפ</a><button class="btn ghost" id="copy">העתקת קישור</button></div>
+      <ul class="lobby-list">${s.players.map(p => `<li>${p.isHost ? '👑 ' : ''}${esc(p.name)}${p.pid === s.me.pid ? ' (את/ה)' : ''}</li>`).join('')}</ul>
+      <p class="muted" style="text-align:center">${s.players.length} מתוך 6 שחקנים · משחקים 2 עד 6</p>
+      ${s.me.isHost ? `<label class="lbl">רמה</label><div class="seg" id="l-level">${Object.entries(R.DATA.levels).map(([k, v]) => `<button data-v="${k}" class="${k === s.level ? 'on' : ''}">${v.label}</button>`).join('')}</div>
+        <label class="lbl">אורך המשחק</label><div class="seg" id="l-length">${Object.entries(R.DATA.lengths).map(([k, v]) => `<button data-v="${k}" class="${k === s.length ? 'on' : ''}">${v.label} (${v.target})</button>`).join('')}</div>
+        <div class="row-btns"><button class="btn gold" id="start" ${s.players.length < 2 ? 'disabled' : ''}>התחלת המשחק 🎲</button></div><p class="err" id="err"></p>`
+      : `<p style="text-align:center">רמה: <b>${lv.label}</b> · עד <b>${ln.target}</b> נקודות<br><span class="muted">מחכים שמי שפתח את השולחן יתחיל…</span></p>`}
+      <p style="text-align:center;margin:10px 0 0"><button class="btn ghost sm" data-rules>📖 איך משחקים</button></p>
+    </div></div>`;
+  wireSeg(app);
+  $('copy').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('📋 הקישור הועתק'); } catch { prompt('העתיקו את הקישור:', link); } };
+  if ($('start')) $('start').onclick = async e => { e.target.disabled = true; try { apply(await api(`/${code}/start`, { level: segVal('l-level'), length: segVal('l-length') })); } catch (err) { $('err').textContent = err.message; e.target.disabled = false; } };
+}
+
+// ───── השולחן ─────
+function statusLine(s) {
+  const t = s.deadlineIn != null ? Math.ceil(s.deadlineIn / 1000) : null;
+  const tt = t != null && s.status === 'playing' ? ` <span class="t" id="timer">⏱️ ${t}</span>` : '';
+  if (s.pending) {
+    const title = R.cards.get(s.pending.card).title;
+    return `🎴 ${esc(nameOf(s.pending.by))} הפעיל/ה "${esc(title)}"${tt}`;
+  }
+  if (!isMyTurn()) return `התור של ${esc(nameOf(s.turnPid))}${tt}`;
+  if (s.phase === 'take') return `התור שלך: קחו קלף מהערימה או מהקופה${tt}`;
+  return `${s.declared ? 'עכשיו מניחים קלף אחד בערימה' : 'אפשר להכריז "ביטוי!", ואז מניחים קלף אחד'}${tt}`;
+}
+function table(s) {
+  const n = s.table.length, myI = s.table.findIndex(p => p.pid === s.me.pid);
+  const top = s.discardTop, canTake = isMyTurn() && s.phase === 'take' && !s.pending;
+  const topIsAction = top && R.isAction(top);
+  const forcedHere = s.forced && s.hand.includes(s.forced);
+  const sel = [...selected].filter(c => s.hand.includes(c));
+  const one = sel.length === 1 ? sel[0] : null;
+  app.innerHTML = `
+    <div class="bar"><span class="name">דְלֹאיָדַע</span>
+      <span class="chip">🎯 ${s.target}</span><span class="chip">${esc(R.DATA.levels[s.level].label)}</span>
+      <button class="chip" data-idioms>📜 ביטויים</button><button class="chip" data-scores>🏆 ניקוד</button><button class="chip" data-rules>📖</button></div>
+    <div class="wrap" style="padding-top:4px">
+      <div class="seats">${s.table.map(p => `<div class="seat ${p.pid === s.turnPid ? 'turn' : ''} ${p.pid === s.me.pid ? 'me' : ''}"><b>${esc(p.name)}</b>🃏 ${p.cards} · ⭐ ${p.score}</div>`).join('')}</div>
+      <div class="dir">כיוון המשחק: ${s.dir === 1 ? '⬅️ לפי סדר הישיבה' : '➡️ הפוך'}</div>
+      <div class="center">
+        <div class="pile"><button class="tap ${canTake && !topIsAction && top ? 'can' : ''}" id="take-discard" ${canTake && top && !topIsAction ? '' : 'disabled'} aria-label="לקיחה מהערימה">${top ? cardHTML(top, { side: R.isAction(top) ? null : 'top' }).replace('class="wcard', 'style="--cw:92px" class="wcard').replace('class="acard', 'style="--cw:92px" class="acard') : '<div class="acard" style="--cw:92px;background:#eee"></div>'}</button>ערימה גלויה (${s.discardCount})</div>
+        <div class="pile"><button class="tap ${canTake ? 'can' : ''}" id="take-deck" ${canTake ? '' : 'disabled'} aria-label="לקיחה מהקופה">${backHTML('92px')}</button>קופה (${s.deckCount})</div>
+      </div>
+      <div class="status" id="status">${statusLine(s)}</div>
+      ${forcedHere ? '<div class="banner">🎭 עד דלא ידע: את הקלף המסומן חייבים להניח בתור הזה</div>' : ''}
+      <div class="hand" id="hand">${s.hand.map((c, i) => `<div class="slot ${selected.has(c) ? 'sel' : ''} ${s.forced === c ? 'forced' : ''}" data-card="${c}">
+          <button style="padding:0;background:none" data-pick="${c}" aria-label="בחירת קלף">${cardHTML(c)}</button>
+          ${R.isAction(c) ? `<span class="topword">${esc(R.cards.get(c).title)}</span>` : `<button class="rot" data-rot="${c}" aria-label="סיבוב עם כיוון השעון">⟳</button><span class="topword">${esc(R.wordOf(c, topSide(c)))}</span>`}
+        </div>`).join('')}</div>
+      <div class="actions">${myActions(s, one)}</div>
+      <p class="err" id="err" style="text-align:center"></p>
+      <div class="log">${s.log.slice().reverse().map(l => `<div>${esc(l.text)}</div>`).join('')}</div>
+    </div>`;
+  wireTable(s, one);
+}
+function myActions(s, one) {
+  if (!isMyTurn() || s.pending) return '';
+  const out = [];
+  const canPlay = one && R.isAction(one) && s.forced !== one;
+  if (canPlay) out.push(`<button class="btn gold" id="play-act">✨ הפעלת "${esc(R.cards.get(one).title)}"</button>`);
+  if (s.phase === 'main') {
+    if (!s.declared) out.push(`<button class="btn red" id="declare">ביטוי!</button>`);
+    out.push(`<button class="btn" id="place" ${one ? '' : 'disabled'}>${one ? 'הנחה בערימה' : 'בחרו קלף להנחה'}</button>`);
+  }
+  return out.join('');
+}
+function wireTable(s, one) {
+  app.querySelectorAll('[data-rot]').forEach(b => b.onclick = () => { const c = b.dataset.rot; rot[c] = ((rot[c] || 0) + 1) % 4; render(); });
+  app.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => {
+    const c = b.dataset.pick;
+    if (declareIdiom) { selected.has(c) ? selected.delete(c) : selected.add(c); }
+    else { const was = selected.has(c); selected.clear(); if (!was) selected.add(c); }
+    render(); if (declareIdiom) renderDeclare();
+  });
+  const send = async a => { if (busy) return; busy = true; try { apply(await api(`/${code}/move`, a)); } catch (e) { const el = $('err'); if (el) el.textContent = e.message; else toast('⚠️ ' + e.message); } busy = false; };
+  if ($('take-discard')) $('take-discard').onclick = () => send({ type: 'take', from: 'discard' });
+  if ($('take-deck')) $('take-deck').onclick = () => send({ type: 'take', from: 'deck' });
+  if ($('play-act')) $('play-act').onclick = () => { selected.clear(); send({ type: 'play', card: one }); };
+  if ($('place')) $('place').onclick = () => { if (!one) return; selected.clear(); send({ type: 'place', card: one }); };
+  if ($('declare')) $('declare').onclick = () => { declareIdiom = declareIdiom || 'pick'; selected.clear(); renderDeclare(); open('m-declare'); render(); };
+  window.__send = send;
+}
+
+// ── מגילה והכרזה ──
+function handWords(s) { const set = {}; for (const c of s.hand) for (const w of R.wordsOf(c)) set[w] = (set[w] || 0) + 1; return set; }
+function idiomText(i, have) {
+  const left = { ...have };
+  return i.words.map(w => { if (left[w]) { left[w]--; return `<span class="have">${esc(w)}</span>`; } return esc(w); }).join(' ');
+}
+function renderIdioms() {
+  const have = state?.hand ? handWords(state) : {};
+  $('idioms-list').innerHTML = R.DATA.idioms.map(i => `<div class="idiom"><div><div class="txt">${idiomText(i, have)}</div><small>${esc(i.source)} · ${esc(i.meaning)}</small></div><span class="n">${i.length} מילים</span></div>`).join('');
+}
+function renderDeclare() {
+  const s = state; if (!s) return;
+  const have = handWords(s), pm = s.partialMin;
+  const chosen = declareIdiom && declareIdiom !== 'pick' ? R.idioms.get(declareIdiom) : null;
+  const sel = [...selected].filter(c => s.hand.includes(c) && R.isWord(c));
+  $('declare-list').innerHTML = (chosen ? `
+    <div class="panel" style="margin-bottom:10px"><div class="idiom on" style="margin:0"><div><div class="txt">${idiomText(chosen, have)}</div><small>${chosen.length} מילים · ${chosen.length > pm ? `אפשר גם חלקי, לפחות ${pm} מילים` : 'רק שלם'}</small></div></div>
+      <p style="margin:10px 0 6px">סימנתם <b>${sel.length}</b> קלפים. המילים למעלה: ${sel.map(c => `<b>${esc(R.wordOf(c, topSide(c)))}</b>`).join(' · ') || '—'}</p>
+      <div class="row-btns" style="margin-top:6px"><button class="btn gold sm" id="d-auto">🔄 סיבוב אוטומטי</button><button class="btn red" id="d-go" ${sel.length ? '' : 'disabled'}>הכרזה! (+${sel.length})</button><button class="btn ghost sm" id="d-change">ביטוי אחר</button></div>
+      <p class="err" id="d-err"></p></div>
+    <p class="muted">סמנו קלפים בלחיצה על היד (אפשר לגלול למטה), או לחצו "סיבוב אוטומטי" כדי שנסמן ונסובב בשבילכם את הקלפים המתאימים.</p>` :
+    R.DATA.idioms.map(i => `<button class="idiom" data-idiom="${i.id}"><div><div class="txt">${idiomText(i, have)}</div><small>${i.length} מילים</small></div><span class="n">${i.length}</span></button>`).join(''));
+  $('declare-list').querySelectorAll('[data-idiom]').forEach(b => b.onclick = () => { declareIdiom = b.dataset.idiom; selected.clear(); renderDeclare(); render(); });
+  if (!chosen) return;
+  $('d-change').onclick = () => { declareIdiom = 'pick'; selected.clear(); renderDeclare(); render(); };
+  $('d-auto').onclick = () => {
+    // התאמה דו-צדדית: אם סימנתם קלפים, מסובבים אותם; אחרת בוחרים את הכיסוי הטוב ביותר מהיד
+    const pool = sel.length ? sel : s.hand.filter(c => R.isWord(c) && c !== s.forced);
+    const r = R.bestCover(pool, chosen.id);
+    if (!r.size) { $('d-err').textContent = 'אין ביד מילים מהביטוי הזה'; return; }
+    selected = new Set(r.picks.map(p => p.card));
+    for (const p of r.picks) rot[p.card] = SIDE_AT_TOP.indexOf(p.side);
+    if (sel.length && r.size < sel.length) $('d-err').textContent = 'חלק מהקלפים שסימנתם לא מתאימים לביטוי, הורדנו אותם';
+    renderDeclare(); render();
+  };
+  $('d-go').onclick = async () => {
+    const picks = sel.map(c => ({ card: c, side: topSide(c) }));
+    try { apply(await api(`/${code}/move`, { type: 'declare', idiom: chosen.id, picks })); declareIdiom = null; selected.clear(); close('m-declare'); render(); }
+    catch (e) { $('d-err').textContent = e.message; }
+  };
+}
+
+// ── קלף פעולה ──
+let actionSel = {};
+function renderAction(s) {
+  const pd = s.pending, body = $('action-body');
+  if (!pd) { close('m-action'); actionSel = {}; return; }
+  const c = R.cards.get(pd.card), mine = pd.waitingFor.includes(s.me.pid);
+  const head = `<div style="display:flex;gap:12px;align-items:center"><div class="acard" style="--cw:84px"><img src="${actionImg(pd.card)}" alt=""></div><div><h2 style="margin:0">${esc(c.title)}</h2><p style="margin:4px 0 0">${esc(c.text)}</p><p class="muted" style="margin:4px 0 0">הפעיל/ה: ${esc(nameOf(pd.by))}</p></div></div>`;
+  let inner = '';
+  const handPick = (label, btn) => `<p><b>${label}</b></p><div class="hand" style="--cw:62px">${s.hand.map(h => `<button class="slot ${actionSel.card === h ? 'sel' : ''}" data-a-card="${h}" style="padding:0;background:none">${cardHTML(h)}</button>`).join('')}</div>
+    <div class="row-btns"><button class="btn gold" id="a-go" ${actionSel.card ? '' : 'disabled'}>${btn}</button></div>`;
+  if (!mine) inner = `<p class="status">${pd.step === 'parallel' && pd.myChoice ? '✓ בחרת. מחכים לשאר השחקנים…' : `מחכים ל${pd.waitingFor.map(nameOf).map(esc).join(', ')}…`}</p>`;
+  else if (pd.step === 'parallel') inner = handPick(pd.key === 'mishloach_manot' ? `בחרו קלף להעביר ל${esc(nameOf(pd.prev === s.me.pid ? '' : prevOf(s, s.me.pid)))}` : 'בחרו קלף להניח בערימה', 'בחירה');
+  else if (pd.key === 'venahafoch_hu') {
+    inner = `<div class="row-btns"><button class="btn" id="a-rev">🔃 להפוך את כיוון המשחק</button></div>
+      <p style="text-align:center;margin:14px 0 4px"><b>או:</b> בחרו שני שחקנים שיחליפו ביניהם את כל היד</p>
+      <div class="pl-pick">${s.table.map(p => `<button data-a-pl="${p.pid}" class="${(actionSel.pls || []).includes(p.pid) ? 'on' : ''}">${esc(p.name)}${p.pid === s.me.pid ? ' (את/ה)' : ''}</button>`).join('')}</div>
+      <div class="row-btns"><button class="btn gold" id="a-swap" ${(actionSel.pls || []).length === 2 ? '' : 'disabled'}>🔁 החלפת ידיים</button></div>`;
+  } else if (pd.key === 'ad_dela_yada') {
+    inner = `<p><b>בחרו קלף (הפוך) מהיד של ${esc(nameOf(pd.next))}.</b> בתור הבא שלו/ה זה הקלף שיניח/תניח.</p>
+      <div class="facedown">${Array.from({ length: pd.nextCount }, (_, i) => `<button data-a-pos="${i}" class="${actionSel.pos === i ? 'sel' : ''}" style="${actionSel.pos === i ? 'outline:4px solid var(--right)' : ''}">${backHTML('58px')}</button>`).join('')}</div>
+      <div class="row-btns"><button class="btn gold" id="a-go" ${actionSel.pos != null ? '' : 'disabled'}>זה הקלף</button></div>`;
+  } else if (pd.key === 'nadda_shnat_hamelech') {
+    const t = actionSel.target ? s.table.find(p => p.pid === actionSel.target) : null;
+    inner = `<p><b>בחרו שחקן, ואז קלף (הפוך) מהיד שלו להצצה של 5 שניות.</b></p>
+      <div class="pl-pick">${s.table.filter(p => p.pid !== s.me.pid).map(p => `<button data-a-tg="${p.pid}" class="${actionSel.target === p.pid ? 'on' : ''}">${esc(p.name)}</button>`).join('')}</div>
+      ${t ? `<div class="facedown">${Array.from({ length: t.cards }, (_, i) => `<button data-a-pos="${i}" style="${actionSel.pos === i ? 'outline:4px solid var(--right)' : ''}">${backHTML('58px')}</button>`).join('')}</div>` : ''}
+      <div class="row-btns"><button class="btn gold" id="a-go" ${t && actionSel.pos != null ? '' : 'disabled'}>הצצה 👁️</button></div>`;
+  } else if (pd.key === 'matanot_laevyonim') {
+    if (pd.step === 'choose') inner = handPick(`בחרו קלף להציע ל${esc(nameOf(pd.prev))}`, 'הצעת המתנה 🎁') + `<div class="row-btns"><button class="btn ghost sm" id="a-skip">בלי מתנה</button></div>`;
+    else if (pd.step === 'answer') inner = `<p><b>${esc(nameOf(pd.by))} מציע/ה לך מתנה:</b> אם תקבל/י, תיתן/י בתמורה קלף מהיד שלך.</p><div class="hand">${cardHTML(pd.offer, { side: R.isAction(pd.offer) ? null : 'top' })}</div>
+      <div class="row-btns"><button class="btn gold" id="a-yes">קבלת המתנה</button><button class="btn ghost" id="a-no">לא תודה</button></div>`;
+    else inner = handPick(`בחרו קלף לתת בתמורה ל${esc(nameOf(pd.by))}`, 'נתינה');
+  }
+  body.innerHTML = head + inner + `<p class="err" id="a-err"></p><p class="muted" style="text-align:center;font-size:.85rem">${s.deadlineIn != null ? `⏱️ ${Math.ceil(s.deadlineIn / 1000)} שניות לבחירה` : ''}</p>`;
+  open('m-action');
+  const choose = async a => { try { apply(await api(`/${code}/move`, { type: 'choose', ...a })); actionSel = {}; } catch (e) { $('a-err').textContent = e.message; } };
+  body.querySelectorAll('[data-a-card]').forEach(b => b.onclick = () => { actionSel.card = b.dataset.aCard; renderAction(state); });
+  body.querySelectorAll('[data-a-pos]').forEach(b => b.onclick = () => { actionSel.pos = Number(b.dataset.aPos); renderAction(state); });
+  body.querySelectorAll('[data-a-tg]').forEach(b => b.onclick = () => { actionSel.target = b.dataset.aTg; actionSel.pos = null; renderAction(state); });
+  body.querySelectorAll('[data-a-pl]').forEach(b => b.onclick = () => { const p = b.dataset.aPl; let l = actionSel.pls || []; l = l.includes(p) ? l.filter(x => x !== p) : [...l, p].slice(-2); actionSel.pls = l; renderAction(state); });
+  if ($('a-rev')) $('a-rev').onclick = () => choose({ mode: 'reverse' });
+  if ($('a-swap')) $('a-swap').onclick = () => choose({ mode: 'swap', a: actionSel.pls[0], b: actionSel.pls[1] });
+  if ($('a-skip')) $('a-skip').onclick = () => choose({ skip: true });
+  if ($('a-yes')) $('a-yes').onclick = () => choose({ accept: true });
+  if ($('a-no')) $('a-no').onclick = () => choose({ accept: false });
+  if ($('a-go')) $('a-go').onclick = () => {
+    if (pd.key === 'ad_dela_yada') return choose({ pos: actionSel.pos });
+    if (pd.key === 'nadda_shnat_hamelech') return choose({ target: actionSel.target, pos: actionSel.pos });
+    choose({ card: actionSel.card });
+  };
+}
+function prevOf(s, pid) { const n = s.table.length, i = s.table.findIndex(p => p.pid === pid); return s.table[((i - s.dir) % n + n) % n].pid; }
+
+// ── הכרזה שהצליחה: מוצגת לכולם ──
+function showReveal(rv) {
+  $('reveal-box').innerHTML = `<div class="muted">${esc(rv.name)} הוריד/ה${rv.full ? '' : ' (חלקי)'}</div><div class="phrase">${esc(rv.text)}</div>
+    <div class="cards">${rv.picks.map((p, i) => `<div style="animation-delay:${i * 90}ms">${cardHTML(p.card, { side: p.side })}</div>`).join('')}</div><div class="pts">+${rv.points}</div>`;
+  $('reveal').classList.add('open');
+  setTimeout(() => $('reveal').classList.remove('open'), 3600);
+}
+$('reveal').onclick = () => $('reveal').classList.remove('open');
+
+function showPeeks(s) {
+  const pk = (s.peeks || [])[0], el = $('peek');
+  if (!pk) { el.classList.remove('open'); return; }
+  const k = pk.target + pk.card;
+  if (k === lastPeek && el.classList.contains('open')) return;
+  lastPeek = k;
+  el.innerHTML = `<div class="muted">👁️ הקלף של ${esc(nameOf(pk.target))}</div><div style="display:flex;justify-content:center;margin:8px 0">${cardHTML(pk.card, { side: R.isAction(pk.card) ? null : 'top' })}</div><small class="muted">נעלם בעוד כמה שניות</small>`;
+  el.classList.add('open');
+  setTimeout(() => el.classList.remove('open'), Math.min(pk.ms, 5000));
+}
+
+function scoresHTML(s) {
+  const rows = [...(s.table || [])].sort((a, b) => b.score - a.score);
+  return `<table class="scores-t">${rows.map(p => `<tr><td><b>${p.pid === s.winner ? '🏆 ' : ''}${esc(p.name)}</b><div class="idl">${p.idioms.length ? p.idioms.map(i => `${esc(i.text)}${i.full ? '' : ' (חלקי)'} <b>+${i.points}</b>`).join('<br>') : 'עדיין לא הוריד/ה ביטוי'}</div></td><td class="tot">${p.score}</td></tr>`).join('')}</table>`;
+}
+function finished(s) {
+  app.innerHTML = `<div class="wrap"><h1 class="title">דְלֹאיָדַע</h1>
+    <div class="panel"><h2 class="serif" style="text-align:center;margin:0 0 8px">🏆 ${esc(nameOf(s.winner))} ניצח/ה!</h2>${scoresHTML(s)}
+    ${s.me.isHost ? `<label class="lbl">רמה</label><div class="seg" id="l-level">${Object.entries(R.DATA.levels).map(([k, v]) => `<button data-v="${k}" class="${k === s.level ? 'on' : ''}">${v.label}</button>`).join('')}</div>
+      <label class="lbl">אורך</label><div class="seg" id="l-length">${Object.entries(R.DATA.lengths).map(([k, v]) => `<button data-v="${k}" class="${k === s.length ? 'on' : ''}">${v.label} (${v.target})</button>`).join('')}</div>
+      <div class="row-btns"><button class="btn gold" id="again">עוד סיבוב 🎲</button></div><p class="err" id="err"></p>` : '<p class="muted" style="text-align:center">מי שפתח את השולחן יכול להתחיל סיבוב נוסף</p>'}
+    <div class="row-btns"><a class="btn ghost" href="/online.html" style="text-decoration:none">🎮 עוד משחקים</a></div></div></div>`;
+  wireSeg(app);
+  if ($('again')) $('again').onclick = async e => { e.target.disabled = true; try { apply(await api(`/${code}/rematch`, { level: segVal('l-level'), length: segVal('l-length') })); } catch (err) { $('err').textContent = err.message; e.target.disabled = false; } };
+}
+
+// ───── ציור ─────
+function render() {
+  const s = state; if (!s) return;
+  if (s.status === 'lobby') return lobby(s);
+  if (s.status === 'finished' && s.winner) return finished(s);
+  if (s.status === 'finished') { app.innerHTML = '<div class="wrap"><h1 class="title">דְלֹאיָדַע</h1><div class="panel"><p>השולחן נסגר.</p><a class="btn" href="/dla.html">שולחן חדש</a></div></div>'; return; }
+  table(s);
+}
+function apply(s) {
+  if (!s || s.same) { if (s?.deadlineIn != null && state) { state.deadlineIn = s.deadlineIn; const t = $('timer'); if (t) t.textContent = '⏱️ ' + Math.ceil(s.deadlineIn / 1000); } return; }
+  const prevTurn = state?.turnPid;
+  state = s;
+  for (const c of [...selected]) if (!s.hand?.includes(c)) selected.delete(c);
+  if (s.reveal && s.reveal.seq !== lastReveal) { if (lastReveal || Date.now() - s.reveal.at < 8000) showReveal(s.reveal); lastReveal = s.reveal.seq; }
+  if (s.status === 'playing' && prevTurn && prevTurn !== s.turnPid && s.turnPid === s.me.pid) { toast('🎯 התור שלך!'); try { navigator.vibrate?.(120); } catch {} }
+  if (!s.pending) { declareIdiom = declareIdiom && isMyTurn() && s.phase === 'main' && !s.declared ? declareIdiom : null; if (!declareIdiom) close('m-declare'); }
+  render();
+  if (s.status === 'playing') { renderAction(s); showPeeks(s); if (declareIdiom) renderDeclare(); } else close('m-action');
+  if ($('m-scores').classList.contains('open')) $('scores-body').innerHTML = scoresHTML(s);
+  if ($('m-idioms').classList.contains('open')) renderIdioms();
+}
+
+async function poll(first) {
+  clearTimeout(pollT);
+  if (!code) return;
+  if (!me) { joinScreen(); return; }
+  try { apply(await api(`/${code}` + (first || !state ? '' : `?v=${state.version}`))); }
+  catch (e) {
+    if (e.status === 403 || e.status === 404) { setId(code, null); me = null; if (e.status === 404) { app.innerHTML = `<div class="wrap"><h1 class="title">דְלֹאיָדַע</h1><div class="panel"><p>${esc(e.message)}</p><a class="btn" href="/dla.html">לשולחן חדש</a></div></div>`; return; } joinScreen(); return; }
+  }
+  pollT = setTimeout(poll, document.hidden ? 4000 : 1300);
+}
+// שעון שיורד בין בדיקות
+setInterval(() => { if (state?.deadlineIn != null && state.status === 'playing') { state.deadlineIn = Math.max(0, state.deadlineIn - 1000); const t = $('timer'); if (t) t.textContent = '⏱️ ' + Math.ceil(state.deadlineIn / 1000); } }, 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+
+// ───── חלונות ─────
+function open(id) { $(id).classList.add('open'); }
+function close(id) { $(id).classList.remove('open'); }
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-close]')) { const m = e.target.closest('.modal'); m.classList.remove('open'); if (m.id === 'm-declare') { declareIdiom = null; selected.clear(); render(); } }
+  else if (e.target.classList.contains('modal') && e.target.id !== 'm-action') { e.target.classList.remove('open'); if (e.target.id === 'm-declare') { declareIdiom = null; selected.clear(); render(); } }
+  if (e.target.closest('[data-idioms]')) { renderIdioms(); open('m-idioms'); }
+  if (e.target.closest('[data-scores]')) { $('scores-body').innerHTML = state ? scoresHTML(state) : ''; open('m-scores'); }
+  if (e.target.closest('[data-rules]')) { $('leave-btn').hidden = !(me && state); open('m-rules'); }
+});
+$('leave-btn').onclick = async () => {
+  if (!confirm('לצאת מהשולחן? הקלפים שלך יחזרו לקופה')) return;
+  try { await api(`/${code}/leave`, {}); } catch {}
+  setId(code, null); location.href = '/dla.html';
+};
+
+// ───── התחלה ─────
+(async () => {
+  R = DlaRules.create(await (await fetch('/games/dla-data.json')).json());
+  $('r-partial').textContent = Object.values(R.DATA.levels).map(l => `${l.label}: ${l.partialMin}`).join(' · ');
+  $('r-actions').innerHTML = R.DATA.actionCards.map(a => `<li><b>${esc(a.title)}:</b> ${esc(a.text)}</li>`).join('');
+  if (!code) return home();
+  poll(true);
+})();
+</script>
+</body>
+</html>
