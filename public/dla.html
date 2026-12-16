@@ -11,7 +11,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>
   :root { --cream: #FBF6EA; --navy: #14284F; --ink: #2A1A12; --top: #1F4E9C; --right: #E2B33C; --bottom: #A8263B; --left: #1D6F6A;
-    --soft: #efe6d2; --muted: #7a6a5a; --ok: #1f8a4c; --cw: 82px; }
+    --soft: #efe6d2; --muted: #7a6a5a; --ok: #1f8a4c; --cw: 104px; }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--cream); color: var(--ink); font-family: Heebo, sans-serif; -webkit-tap-highlight-color: transparent; }
   body { min-height: 100dvh; }
@@ -45,8 +45,8 @@
   .slot { display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; }
   .slot.sel .wcard, .slot.sel .acard { outline: 4px solid var(--right); outline-offset: 2px; border-radius: 10px; }
   .slot.forced::after { content: '🎭'; position: absolute; top: -8px; left: -6px; font-size: 1.1rem; }
-  .rot { background: var(--soft); color: var(--navy); width: 34px; height: 26px; border-radius: 9px; font-size: 1rem; line-height: 1; }
-  .topword { font-family: 'Frank Ruhl Libre', serif; font-weight: 700; font-size: .82rem; max-width: var(--cw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--navy); }
+  .rot { background: var(--soft); color: var(--navy); width: 44px; height: 32px; border-radius: 10px; font-size: 1.2rem; line-height: 1; }
+  .topword { font-family: 'Frank Ruhl Libre', serif; font-weight: 700; font-size: 1rem; max-width: var(--cw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--navy); }
 
   /* ── השולחן ── */
   .bar { display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; overflow-x: auto; padding: 8px 10px; background: var(--navy); color: #fff; position: sticky; top: 0; z-index: 5; }
@@ -111,7 +111,7 @@
   .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(120px); background: var(--navy); color: #fff; padding: 10px 18px; border-radius: 99px; z-index: 40; transition: transform .3s; max-width: 92vw; text-align: center; }
   .toast.show { transform: translateX(-50%) translateY(0); }
   .rules p, .rules li { line-height: 1.6; }
-  @media (min-width: 560px) { :root { --cw: 96px; } }
+  @media (min-width: 560px) { :root { --cw: 120px; } }
 </style>
 </head>
 <body>
@@ -134,13 +134,14 @@
   <p><b>ביטוי חלקי:</b> מותר רק בביטוי ארוך, ועם מספר מינימלי של מילים לפי הרמה (<span id="r-partial"></span>). ביטוי קצר מורידים שלם.</p>
   <p><b>קלפי פעולה:</b> נכנסים ליד, ומפעילים אותם בתור שלכם מתי שרוצים. אפשר גם להניח אותם בלי להפעיל.</p>
   <ul id="r-actions"></ul>
+  <p><b>רמזים:</b> מי שפותח את השולחן בוחר אם להפעיל אותם. עם רמזים, המילים שיש לכם ביד מסומנות במגילת הביטויים, וכפתור "סיבוב אוטומטי" מסמן ומסובב בשבילכם את הקלפים המתאימים. בלי רמזים, מחפשים לבד, כמו בשולחן.</p>
   <p class="muted">על כל תור יש דקה. מי שלא שיחק בזמן, המשחק לוקח בשבילו מהקופה ומניח קלף אקראי.</p>
   <div class="row-btns"><button class="btn ghost" data-close>סגירה</button><button class="btn red sm" id="leave-btn" hidden>יציאה מהשולחן</button></div></div></div>
 <!-- קלף פעולה -->
 <div class="modal" id="m-action"><div class="sheet" id="action-body"></div></div>
 <!-- הכרזה -->
 <div class="modal" id="m-declare"><div class="sheet"><h2>✨ ביטוי!</h2>
-  <p class="muted" style="margin-top:0">1. בחרו ביטוי. 2. סמנו ביד את הקלפים, וסובבו כך שהמילה הנכונה למעלה (או לחצו "סיבוב אוטומטי").</p>
+  <p class="muted" style="margin-top:0">1. בחרו ביטוי. 2. סמנו ביד את הקלפים, וסובבו כך שהמילה הנכונה למעלה.</p>
   <div id="declare-list"></div>
   <div class="row-btns"><button class="btn ghost" data-close>חזרה ליד</button></div></div></div>
 
@@ -186,7 +187,7 @@ const actionImg = id => '/games/dla/' + R.cards.get(id).image.replace('.png', '.
 
 function wordCardSVG(id, highlightSide) {
   const c = R.cards.get(id), w = c.words;
-  const fs = t => Math.max(9, Math.min(17, 66 / Math.max(2.2, t.length * 0.6)));
+  const fs = t => Math.max(11, Math.min(19, 70 / Math.max(2.2, t.length * 0.6)));
   const tri = { top: '0,0 100,0 50,50', right: '100,0 100,100 50,50', bottom: '100,100 0,100 50,50', left: '0,100 0,0 50,50' };
   const pos = { top: [50, 21, 0], right: [79, 50, 90], bottom: [50, 79, 180], left: [21, 50, -90] };
   const fill = { top: '#fff', right: '#2A1A12', bottom: '#fff', left: '#fff' };
@@ -220,6 +221,7 @@ function home() {
       <label class="lbl" for="h-name">איך קוראים לך?</label><input class="field" id="h-name" maxlength="16" value="${esc(lastName())}">
       <label class="lbl">רמה</label><div class="seg" id="h-level">${Object.entries(R.DATA.levels).map(([k, v], i) => `<button data-v="${k}" class="${i ? '' : 'on'}">${v.label}<br><small>${v.handSize} קלפים ביד</small></button>`).join('')}</div>
       <label class="lbl">אורך המשחק</label><div class="seg" id="h-length">${Object.entries(R.DATA.lengths).map(([k, v], i) => `<button data-v="${k}" class="${i ? '' : 'on'}">${v.label}<br><small>עד ${v.target} נקודות</small></button>`).join('')}</div>
+      ${hintsSeg('h-hints', true)}
       <div class="row-btns"><button class="btn gold" id="create">פתיחת שולחן ✨</button></div><p class="err" id="h-err"></p>
       <p style="text-align:center;margin:6px 0 0;font-size:.9rem"><a href="/account.html" id="acc-link" style="color:inherit">👤 החשבון שלי</a></p>
     </div>
@@ -235,12 +237,15 @@ function home() {
     const name = $('h-name').value.trim(); saveName(name);
     e.target.disabled = true;
     try {
-      const r = await api('', { name, level: segVal('h-level'), length: segVal('h-length') });
+      const r = await api('', { name, level: segVal('h-level'), length: segVal('h-length'), hints: segVal('h-hints') === '1' });
       code = r.code; me = { pid: r.pid, secret: r.secret }; setId(code, me);
       history.replaceState(null, '', '?c=' + code); poll(true);
     } catch (err) { $('h-err').textContent = err.message; e.target.disabled = false; }
   };
   $('go-join').onclick = () => { const c = $('j-code').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c) location.href = '/dla.html?c=' + c; };
+}
+function hintsSeg(id, on) {
+  return `<label class="lbl">רמזים</label><div class="seg" id="${id}"><button data-v="1" class="${on ? 'on' : ''}">💡 עם רמזים<br><small>מסמנים מילים מהיד וסיבוב אוטומטי</small></button><button data-v="0" class="${on ? '' : 'on'}">🙈 בלי רמזים<br><small>מחפשים לבד, כמו בשולחן</small></button></div>`;
 }
 function wireSeg(root) { root.querySelectorAll('.seg').forEach(s => s.querySelectorAll('button').forEach(b => b.onclick = () => { s.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); })); }
 const segVal = id => $(id)?.querySelector('.on')?.dataset.v;
@@ -268,13 +273,14 @@ function lobby(s) {
       <p class="muted" style="text-align:center">${s.players.length} מתוך 6 שחקנים · משחקים 2 עד 6</p>
       ${s.me.isHost ? `<label class="lbl">רמה</label><div class="seg" id="l-level">${Object.entries(R.DATA.levels).map(([k, v]) => `<button data-v="${k}" class="${k === s.level ? 'on' : ''}">${v.label}</button>`).join('')}</div>
         <label class="lbl">אורך המשחק</label><div class="seg" id="l-length">${Object.entries(R.DATA.lengths).map(([k, v]) => `<button data-v="${k}" class="${k === s.length ? 'on' : ''}">${v.label} (${v.target})</button>`).join('')}</div>
+        ${hintsSeg('l-hints', s.hints)}
         <div class="row-btns"><button class="btn gold" id="start" ${s.players.length < 2 ? 'disabled' : ''}>התחלת המשחק 🎲</button></div><p class="err" id="err"></p>`
-      : `<p style="text-align:center">רמה: <b>${lv.label}</b> · עד <b>${ln.target}</b> נקודות<br><span class="muted">מחכים שמי שפתח את השולחן יתחיל…</span></p>`}
+      : `<p style="text-align:center">רמה: <b>${lv.label}</b> · עד <b>${ln.target}</b> נקודות · ${s.hints ? '💡 עם רמזים' : '🙈 בלי רמזים'}<br><span class="muted">מחכים שמי שפתח את השולחן יתחיל…</span></p>`}
       <p style="text-align:center;margin:10px 0 0"><button class="btn ghost sm" data-rules>📖 איך משחקים</button></p>
     </div></div>`;
   wireSeg(app);
   $('copy').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('📋 הקישור הועתק'); } catch { prompt('העתיקו את הקישור:', link); } };
-  if ($('start')) $('start').onclick = async e => { e.target.disabled = true; try { apply(await api(`/${code}/start`, { level: segVal('l-level'), length: segVal('l-length') })); } catch (err) { $('err').textContent = err.message; e.target.disabled = false; } };
+  if ($('start')) $('start').onclick = async e => { e.target.disabled = true; try { apply(await api(`/${code}/start`, { level: segVal('l-level'), length: segVal('l-length'), hints: segVal('l-hints') === '1' })); } catch (err) { $('err').textContent = err.message; e.target.disabled = false; } };
 }
 
 // ───── השולחן ─────
@@ -348,13 +354,14 @@ function wireTable(s, one) {
 }
 
 // ── מגילה והכרזה ──
-function handWords(s) { const set = {}; for (const c of s.hand) for (const w of R.wordsOf(c)) set[w] = (set[w] || 0) + 1; return set; }
+function handWords(s) { const set = {}; if (s.hints === false) return set; for (const c of s.hand) for (const w of R.wordsOf(c)) set[w] = (set[w] || 0) + 1; return set; }
 function idiomText(i, have) {
   const left = { ...have };
   return i.words.map(w => { if (left[w]) { left[w]--; return `<span class="have">${esc(w)}</span>`; } return esc(w); }).join(' ');
 }
 function renderIdioms() {
   const have = state?.hand ? handWords(state) : {};
+  $('idioms-note').textContent = state?.hand && state.hints !== false ? 'מילים שיש לכם ביד מסומנות.' : 'כל הביטויים במשחק.';
   $('idioms-list').innerHTML = R.DATA.idioms.map(i => `<div class="idiom"><div><div class="txt">${idiomText(i, have)}</div><small>${esc(i.source)} · ${esc(i.meaning)}</small></div><span class="n">${i.length} מילים</span></div>`).join('');
 }
 function renderDeclare() {
@@ -365,14 +372,14 @@ function renderDeclare() {
   $('declare-list').innerHTML = (chosen ? `
     <div class="panel" style="margin-bottom:10px"><div class="idiom on" style="margin:0"><div><div class="txt">${idiomText(chosen, have)}</div><small>${chosen.length} מילים · ${chosen.length > pm ? `אפשר גם חלקי, לפחות ${pm} מילים` : 'רק שלם'}</small></div></div>
       <p style="margin:10px 0 6px">סימנתם <b>${sel.length}</b> קלפים. המילים למעלה: ${sel.map(c => `<b>${esc(R.wordOf(c, topSide(c)))}</b>`).join(' · ') || '—'}</p>
-      <div class="row-btns" style="margin-top:6px"><button class="btn gold sm" id="d-auto">🔄 סיבוב אוטומטי</button><button class="btn red" id="d-go" ${sel.length ? '' : 'disabled'}>הכרזה! (+${sel.length})</button><button class="btn ghost sm" id="d-change">ביטוי אחר</button></div>
+      <div class="row-btns" style="margin-top:6px">${s.hints !== false ? '<button class="btn gold sm" id="d-auto">🔄 סיבוב אוטומטי</button>' : ''}<button class="btn red" id="d-go" ${sel.length ? '' : 'disabled'}>הכרזה! (+${sel.length})</button><button class="btn ghost sm" id="d-change">ביטוי אחר</button></div>
       <p class="err" id="d-err"></p></div>
-    <p class="muted">סמנו קלפים בלחיצה על היד (אפשר לגלול למטה), או לחצו "סיבוב אוטומטי" כדי שנסמן ונסובב בשבילכם את הקלפים המתאימים.</p>` :
+    <p class="muted">סמנו קלפים בלחיצה על היד (אפשר לגלול למטה) וסובבו כך שהמילה הנכונה למעלה${s.hints !== false ? ', או לחצו "סיבוב אוטומטי" כדי שנסמן ונסובב בשבילכם' : ''}.</p>` :
     R.DATA.idioms.map(i => `<button class="idiom" data-idiom="${i.id}"><div><div class="txt">${idiomText(i, have)}</div><small>${i.length} מילים</small></div><span class="n">${i.length}</span></button>`).join(''));
   $('declare-list').querySelectorAll('[data-idiom]').forEach(b => b.onclick = () => { declareIdiom = b.dataset.idiom; selected.clear(); renderDeclare(); render(); });
   if (!chosen) return;
   $('d-change').onclick = () => { declareIdiom = 'pick'; selected.clear(); renderDeclare(); render(); };
-  $('d-auto').onclick = () => {
+  if ($('d-auto')) $('d-auto').onclick = () => {
     // התאמה דו-צדדית: אם סימנתם קלפים, מסובבים אותם; אחרת בוחרים את הכיסוי הטוב ביותר מהיד
     const pool = sel.length ? sel : s.hand.filter(c => R.isWord(c) && c !== s.forced);
     const r = R.bestCover(pool, chosen.id);
@@ -397,7 +404,7 @@ function renderAction(s) {
   const c = R.cards.get(pd.card), mine = pd.waitingFor.includes(s.me.pid);
   const head = `<div style="display:flex;gap:12px;align-items:center"><div class="acard" style="--cw:84px"><img src="${actionImg(pd.card)}" alt=""></div><div><h2 style="margin:0">${esc(c.title)}</h2><p style="margin:4px 0 0">${esc(c.text)}</p><p class="muted" style="margin:4px 0 0">הפעיל/ה: ${esc(nameOf(pd.by))}</p></div></div>`;
   let inner = '';
-  const handPick = (label, btn) => `<p><b>${label}</b></p><div class="hand" style="--cw:62px">${s.hand.map(h => `<button class="slot ${actionSel.card === h ? 'sel' : ''}" data-a-card="${h}" style="padding:0;background:none">${cardHTML(h)}</button>`).join('')}</div>
+  const handPick = (label, btn) => `<p><b>${label}</b></p><div class="hand" style="--cw:84px">${s.hand.map(h => `<button class="slot ${actionSel.card === h ? 'sel' : ''}" data-a-card="${h}" style="padding:0;background:none">${cardHTML(h)}</button>`).join('')}</div>
     <div class="row-btns"><button class="btn gold" id="a-go" ${actionSel.card ? '' : 'disabled'}>${btn}</button></div>`;
   if (!mine) inner = `<p class="status">${pd.step === 'parallel' && pd.myChoice ? '✓ בחרת. מחכים לשאר השחקנים…' : `מחכים ל${pd.waitingFor.map(nameOf).map(esc).join(', ')}…`}</p>`;
   else if (pd.step === 'parallel') inner = handPick(pd.key === 'mishloach_manot' ? `בחרו קלף להעביר ל${esc(nameOf(pd.prev === s.me.pid ? '' : prevOf(s, s.me.pid)))}` : 'בחרו קלף להניח בערימה', 'בחירה');
@@ -471,10 +478,11 @@ function finished(s) {
     <div class="panel"><h2 class="serif" style="text-align:center;margin:0 0 8px">🏆 ${esc(nameOf(s.winner))} ניצח/ה!</h2>${scoresHTML(s)}
     ${s.me.isHost ? `<label class="lbl">רמה</label><div class="seg" id="l-level">${Object.entries(R.DATA.levels).map(([k, v]) => `<button data-v="${k}" class="${k === s.level ? 'on' : ''}">${v.label}</button>`).join('')}</div>
       <label class="lbl">אורך</label><div class="seg" id="l-length">${Object.entries(R.DATA.lengths).map(([k, v]) => `<button data-v="${k}" class="${k === s.length ? 'on' : ''}">${v.label} (${v.target})</button>`).join('')}</div>
+      ${hintsSeg('l-hints', s.hints)}
       <div class="row-btns"><button class="btn gold" id="again">עוד סיבוב 🎲</button></div><p class="err" id="err"></p>` : '<p class="muted" style="text-align:center">מי שפתח את השולחן יכול להתחיל סיבוב נוסף</p>'}
     <div class="row-btns"><a class="btn ghost" href="/online.html" style="text-decoration:none">🎮 עוד משחקים</a></div></div></div>`;
   wireSeg(app);
-  if ($('again')) $('again').onclick = async e => { e.target.disabled = true; try { apply(await api(`/${code}/rematch`, { level: segVal('l-level'), length: segVal('l-length') })); } catch (err) { $('err').textContent = err.message; e.target.disabled = false; } };
+  if ($('again')) $('again').onclick = async e => { e.target.disabled = true; try { apply(await api(`/${code}/rematch`, { level: segVal('l-level'), length: segVal('l-length'), hints: segVal('l-hints') === '1' })); } catch (err) { $('err').textContent = err.message; e.target.disabled = false; } };
 }
 
 // ───── ציור ─────
