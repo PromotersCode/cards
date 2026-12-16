@@ -134,7 +134,7 @@ async function refresh() {
       <div class="row"><span>סכום ביניים</span><span>${money(q.subtotal)}</span></div>
       ${q.discount ? `<div class="row ok"><span>קופון ${esc(q.coupon.code)}</span><span>−${money(q.discount)}</span></div>` : ''}
       ${q.digitalOnly ? '' : `<div class="row"><span>${q.delivery === 'pickup' ? 'איסוף עצמי' : 'משלוח'}</span><span>${q.shipping ? money(q.shipping) : '<b class="ok">חינם 🎉</b>'}</span></div>`}
-      ${q.delivery === 'ship' && q.shipping && q.freeShippingOver != null ? `<div class="row muted" style="font-size:.9rem"><span>עוד ${money(q.freeShippingOver - (q.goodsSubtotal - q.discount))} למשלוח חינם 🚚</span><span></span></div>` : ''}
+      ${q.delivery === 'ship' && q.shipping && q.freeShippingOver != null ? `<div class="row muted" style="font-size:.9rem"><span>עוד ${money(q.freeShippingOver - q.goodsAfterDiscount)} למשלוח חינם 🚚</span><span></span></div>` : ''}
       <div class="row grand"><span>לתשלום</span><span>${money(q.total)}</span></div>`;
     // מנוי בלבד: אין משלוח וכתובת. מנוי בסל: המייל חובה, כי היתרה נטענת לחשבון שלו
     deliveryBox.hidden = q.digitalOnly;
