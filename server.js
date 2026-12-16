@@ -34,6 +34,18 @@ app.get('/healthz', (req, res) => res.send('ok'));
 app.get('/uploads/:name', images.serveImage);
 // הכתובת הקודמת של עמוד המזוזות
 app.get('/epoxy.html', (req, res) => res.redirect(301, '/mezuzot.html'));
+// תרמיל ומקל רץ על אותו עמוד של פעם פעם, עם חפיסה, צבעים וטקסטים משלו
+let tarmilPage;
+app.get('/tarmil.html', (req, res) => {
+  if (!tarmilPage || process.env.DB === 'local') {
+    tarmilPage = require('fs').readFileSync(path.join(__dirname, 'public', 'pampam.html'), 'utf8')
+      .replace('<html lang="he" dir="rtl">', '<html lang="he" dir="rtl" data-deck="tarmil">')
+      .replace(/<title>.*?<\/title>/, '<title>תרמיל ומקל אונליין | מנאטינג - חנות קלפים</title>')
+      .replace(/<meta name="description" content=".*?">/, '<meta name="description" content="תרמיל ומקל: משחק המהירות של מנאטינג עם מקומות בארץ. פותחים שולחן, שולחים קוד, וכל אחד מחפש מהטלפון שלו את המקום שמופיע בשני הקלפים.">')
+      .replace('/games/pampam-data.js', '/games/tarmil-data.js');
+  }
+  res.type('html').set('Cache-Control', 'no-cache').send(tarmilPage);
+});
 app.use(express.static(path.join(__dirname, 'public')));
 
 // מייל לבעלי החנות אחרי תשלום. לא מעכב ולא מפיל את התשובה ל-Grow
@@ -51,7 +63,7 @@ const baseUrl = req => (process.env.BASE_URL || `${req.protocol}://${req.get('ho
 app.get('/g/:code', async (req, res) => {
   const code = games.cleanCode(req.params.code);
   const g = await store.getGame(code).catch(() => null);
-  res.redirect(`/${g?.game === 'pampam' ? 'pampam' : 'play'}.html?c=${code}`);
+  res.redirect(`/${g?.game === 'pampam' ? (g.deck === 'tarmil' ? 'tarmil' : 'pampam') : 'play'}.html?c=${code}`);
 });
 // שעון השרת, לסנכרון רגע החשיפה בין הטלפונים
 app.get('/api/time', (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.json({ now: Date.now() }); });

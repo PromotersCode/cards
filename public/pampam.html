@@ -79,6 +79,14 @@
   .modal .box { max-width: 560px; margin: 20px auto; }
   .rules ul { padding-inline-start: 20px; margin: 4px 0 10px; }
   .rules h3 { font-size: 1.05rem; margin: 12px 0 4px; }
+  /* תרמיל ומקל: טורקיז וירוק, כמו המסגרת של הקלפים */
+  html[data-deck="tarmil"]:has(body.game), html[data-deck="tarmil"] body.game { background: radial-gradient(circle at 50% 0%, #1aa39a, #0b4f57 72%); }
+  html[data-deck="tarmil"] .seg button[aria-pressed="true"] { background: #0f8f86; }
+  html[data-deck="tarmil"] .btn-grape { background: #0f8f86; box-shadow: 0 5px 0 #0a6660; }
+  html[data-deck="tarmil"] .ppcard { background: #fffef8; box-shadow: 0 10px 0 rgba(0,0,0,.2), inset 0 0 0 calc(var(--d) * .025) #2bb0a6; }
+  html[data-deck="tarmil"] .ppcard.mine { background: #f2fbf6; box-shadow: 0 10px 0 rgba(0,0,0,.2), inset 0 0 0 calc(var(--d) * .025) #7cc98f; }
+  html[data-deck="tarmil"] .sym .n { white-space: normal; text-align: center; line-height: 1.05; max-width: calc(var(--d) * .25); font-size: max(9.5px, calc(var(--d) * .032)); }
+  html[data-deck="tarmil"] .ppcard.back { background: repeating-linear-gradient(45deg, #1d9e95 0 10px, #138078 10px 20px); }
 </style>
 </head>
 <body class="game">
@@ -95,16 +103,16 @@
 
 <div class="modal" id="rules-modal" role="dialog" aria-modal="true" aria-labelledby="rules-title">
   <div class="box rules">
-    <h2 id="rules-title">פעם פעם: איך משחקים אונליין</h2>
+    <h2 id="rules-title" data-g="{name}: איך משחקים אונליין">פעם פעם: איך משחקים אונליין</h2>
     <p class="muted">2 עד 8 שחקנים · כל אחד מהטלפון שלו</p>
     <h3>הקלפים</h3>
-    <p>בכל קלף 8 חפצים מפעם. לכל שני קלפים יש תמיד חפץ אחד, ורק אחד, שמופיע בשניהם.</p>
+    <p data-g="בכל קלף 8 {things}. לכל שני קלפים יש תמיד אחד, ורק אחד, שמופיע בשניהם.">בכל קלף 8 חפצים מפעם. לכל שני קלפים יש תמיד אחד, ורק אחד, שמופיע בשניהם.</p>
     <h3>מהלך המשחק</h3>
     <ul>
       <li>לכל שחקן יש קלף משלו (למטה), ובמרכז נחשף קלף חדש (למעלה). כולם רואים אותו באותו רגע, אחרי ספירה של 3, 2, 1.</li>
-      <li>מחפשים את החפץ שמופיע גם בקלף שלך וגם בקלף שבמרכז, ונוגעים בו.</li>
+      <li data-g="מחפשים את {thing} שמופיע גם בקלף שלך וגם בקלף שבמרכז, ונוגעים בו.">מחפשים את החפץ שמופיע גם בקלף שלך וגם בקלף שבמרכז, ונוגעים בו.</li>
       <li>מי שמצא הכי מהר לוקח את הקלף המרכזי, והוא הופך לקלף החדש שלו.</li>
-      <li>נגיעה בחפץ לא נכון מקפיאה אותך לשנייה וחצי.</li>
+      <li>נגיעה בתמונה לא נכונה מקפיאה אותך לשנייה וחצי.</li>
     </ul>
     <h3>הוגנות</h3>
     <p>הקלף נחשף בכל הטלפונים באותו רגע, וכל טלפון מודד את זמן התגובה שלו. מנצח מי שהגיב הכי מהר, גם אם האינטרנט שלו איטי יותר.</p>
@@ -117,7 +125,15 @@
 <script src="/common.js"></script>
 <script src="/games/pampam-data.js"></script>
 <script>
-const D = window.PamPam;
+// אותו עמוד משמש את פעם פעם ואת תרמיל ומקל (השרת מגיש אותו גם ב-/tarmil.html)
+const DECK = document.documentElement.dataset.deck === 'tarmil' ? 'tarmil' : 'pampam';
+const G = {
+  pampam: { name: 'פעם פעם', icon: '📼', page: '/pampam.html', thing: 'החפץ', things: 'חפצים מפעם', tagline: 'מי ימצא ראשון את החפץ שמופיע בשני הקלפים?' },
+  tarmil: { name: 'תרמיל ומקל', icon: '🎒', page: '/tarmil.html', thing: 'המקום', things: 'מקומות בארץ', tagline: 'מי ימצא ראשון את המקום בארץ שמופיע בשני הקלפים?' },
+}[DECK];
+const D = DECK === 'tarmil' ? window.Tarmil : window.PamPam;
+// טקסטי ההוראות לפי החפיסה
+document.querySelectorAll('[data-g]').forEach(el => { el.textContent = el.dataset.g.replace(/\{(\w+)\}/g, (m, k) => G[k]); });
 // טוענים מראש את כל האיורים, כדי שהקלף יופיע שלם ברגע החשיפה
 D.ITEMS.forEach(I => { const im = new Image(); im.src = I.img; });
 const app = document.getElementById('app');
@@ -175,7 +191,7 @@ const selLen = root => root.querySelector('[data-len][aria-pressed="true"]')?.da
 const rulesLink = `<p style="text-align:center;margin-top:14px"><button class="linkish" data-rules>📖 איך משחקים?</button></p>`;
 
 function renderHome() {
-  shell(`<div class="hero-mini"><h1>📼 פעם פעם</h1><p>מי ימצא ראשון את החפץ שמופיע בשני הקלפים?</p></div>
+  shell(`<div class="hero-mini"><h1>${G.icon} ${G.name}</h1><p>${G.tagline}</p></div>
     <div class="box"><h2>פותחים שולחן חדש</h2>
       <label class="lbl" for="h-name">השם שלך</label><input class="field" id="h-name" maxlength="16" autocomplete="nickname" value="${esc(store.get('pampam:name') || '')}">
       <label class="lbl" style="margin-top:12px">אורך המשחק</label>${lenSeg('normal')}
@@ -186,14 +202,14 @@ function renderHome() {
   wireSeg(app);
   document.getElementById('create').onclick = async e => {
     const name = document.getElementById('h-name').value.trim(); e.target.disabled = true;
-    try { const r = await api('', { name, length: selLen(app) }); store.set('pampam:name', name); store.set(idKey(r.code), JSON.stringify({ pid: r.pid, secret: r.secret })); location.href = '/pampam.html?c=' + r.code; }
+    try { const r = await api('', { name, length: selLen(app), deck: DECK }); store.set('pampam:name', name); store.set(idKey(r.code), JSON.stringify({ pid: r.pid, secret: r.secret })); location.href = G.page + '?c=' + r.code; }
     catch (err) { document.getElementById('h-err').textContent = err.message; e.target.disabled = false; }
   };
   document.getElementById('go').onclick = () => { const c = document.getElementById('j-code').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length !== 5) { document.getElementById('j-err').textContent = 'הקוד הוא 5 תווים'; return; } location.href = '/g/' + c; };
 }
 
 function renderJoin() {
-  shell(`<div class="hero-mini"><h1>📼 פעם פעם</h1><p>הוזמנתם לשולחן <b style="letter-spacing:2px;direction:ltr;display:inline-block">${esc(code)}</b></p></div>
+  shell(`<div class="hero-mini"><h1>${G.icon} ${G.name}</h1><p>הוזמנתם לשולחן <b style="letter-spacing:2px;direction:ltr;display:inline-block">${esc(code)}</b></p></div>
     <div class="box"><h2>איך קוראים לך?</h2><input class="field" id="name" maxlength="16" autocomplete="nickname" value="${esc(store.get('pampam:name') || '')}" aria-label="השם שלך">
       <div class="row-btns"><button class="btn btn-grape" id="join">כניסה לשולחן</button></div><p class="err" id="err"></p></div>${rulesLink}`);
   const go = async () => {
@@ -207,8 +223,8 @@ function renderJoin() {
 
 function renderLobby(s) {
   const link = location.origin + '/g/' + s.code;
-  const wa = 'https://wa.me/?text=' + encodeURIComponent(`בואו לשחק איתי פעם פעם! 📼\nקוד השולחן: ${s.code}\n${link}`);
-  shell(`<div class="hero-mini"><h1>📼 פעם פעם</h1><p>השולחן מוכן. שלחו את הקוד לשחקנים</p></div>
+  const wa = 'https://wa.me/?text=' + encodeURIComponent(`בואו לשחק איתי ${G.name}! ${G.icon}\nקוד השולחן: ${s.code}\n${link}`);
+  shell(`<div class="hero-mini"><h1>${G.icon} ${G.name}</h1><p>השולחן מוכן. שלחו את הקוד לשחקנים</p></div>
     <div class="box"><div class="code-big">${esc(s.code)}</div>
       <p class="muted" style="text-align:center;margin:8px 0 0">נכנסים ל-<b style="direction:ltr;display:inline-block">${esc(location.host)}/g/${esc(s.code)}</b></p>
       <div class="row-btns"><a class="btn btn-sm" href="${wa}" target="_blank" rel="noopener">שליחה בוואטסאפ</a><button class="btn btn-white btn-sm" id="copy">העתקת קישור</button></div></div>
@@ -244,7 +260,7 @@ function renderGame(s) {
   let centerHtml;
   if (revealed) centerHtml = cardHtml(s.center, shownRound === s.round ? '' : 'flip');
   else if (showResult && s.result.card != null) centerHtml = cardHtml(s.result.card, '', answerItem);
-  else centerHtml = `<div class="ppcard back">פעם פעם</div>`;
+  else centerHtml = `<div class="ppcard back">${G.name}</div>`;
   // את הקלף שלך: אחרי סיבוב שבו ניצחת מציגים את הקלף שלקחת
   const myCard = s.me.card;
   const mineHtml = myCard == null ? `<div class="ppcard back mine">?</div>`
@@ -256,7 +272,7 @@ function renderGame(s) {
   else if (!revealed) msg = 'מתכוננים...';
   else if (s.me.answered || (myTap && myTap.round === s.round && myTap.ok)) { msg = '✓ מצאת! מחכים לשאר...'; cls = 'good'; }
   else if (frozen) { msg = 'אופס, לא זה. רגע של הקפאה...'; cls = 'bad'; }
-  else msg = 'מצאו את החפץ שמופיע בשני הקלפים!';
+  else msg = `מצאו את ${G.thing} שמופיע בשני הקלפים!`;
 
   app.innerHTML = `
     <div class="game-top"><span class="chip">שולחן <b style="direction:ltr;display:inline-block;letter-spacing:1px">${esc(s.code)}</b></span>
@@ -322,6 +338,8 @@ function tick() {
 
 function apply(s) {
   if (s.same) return;
+  // שולחן של החפיסה השנייה: עוברים לעמוד הנכון
+  if (s.deck && s.deck !== DECK) { location.replace((s.deck === 'tarmil' ? '/tarmil.html' : '/pampam.html') + '?c=' + s.code); return; }
   const prev = state;
   state = s;
   if (s.status === 'lobby') { if (!prev || prev.status !== 'lobby' || prev.players.length !== s.players.length) renderLobby(s); }
@@ -333,7 +351,7 @@ async function poll(force) {
   try { apply(await api(`/${code}${!force && state ? '?v=' + state.version : ''}`)); }
   catch (e) {
     if (e.status === 403) { me = null; renderJoin(); return; }
-    if (e.status === 404) { shell(`<div class="box"><h2>לא מצאנו את השולחן</h2><p>בדקו את הקוד <b>${esc(code)}</b>.</p><a class="btn" href="/pampam.html">פתיחת שולחן חדש</a></div>`); return; }
+    if (e.status === 404) { shell(`<div class="box"><h2>לא מצאנו את השולחן</h2><p>בדקו את הקוד <b>${esc(code)}</b>.</p><a class="btn" href="${G.page}">פתיחת שולחן חדש</a></div>`); return; }
   }
   const fast = state && state.status === 'playing';
   pollTimer = setTimeout(poll, document.hidden ? 4000 : fast ? 350 : 1500);
