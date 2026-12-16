@@ -132,10 +132,10 @@
     <li><b>מניחים</b> קלף אחד בערימה הגלויה, והיד מתמלאת מהקופה.</li>
   </ol>
   <p><b>ביטוי חלקי:</b> מותר רק בביטוי ארוך, ועם מספר מינימלי של מילים לפי הרמה (<span id="r-partial"></span>). ביטוי קצר מורידים שלם.</p>
-  <p><b>קלפי פעולה:</b> נכנסים ליד, ומפעילים אותם בתור שלכם מתי שרוצים. אפשר גם להניח אותם בלי להפעיל.</p>
+  <p><b>קלפי פעולה:</b> נכנסים ליד, ומפעילים אותם בתור שלכם מתי שרוצים. אפשר גם להניח אותם בלי להפעיל. באונליין "משלוח מנות", "רעשן" ו"מתנות לאביונים" קורים מיד, כדי שאף אחד לא יחכה.</p>
   <ul id="r-actions"></ul>
   <p><b>רמזים:</b> מי שפותח את השולחן בוחר אם להפעיל אותם. עם רמזים, המילים שיש לכם ביד מסומנות במגילת הביטויים, וכפתור "סיבוב אוטומטי" מסמן ומסובב בשבילכם את הקלפים המתאימים. בלי רמזים, מחפשים לבד, כמו בשולחן.</p>
-  <p class="muted">על כל תור יש דקה. מי שלא שיחק בזמן, המשחק לוקח בשבילו מהקופה ומניח קלף אקראי.</p>
+  <p class="muted">על כל תור יש 45 שניות. מי שלא שיחק בזמן, המשחק לוקח בשבילו מהקופה ומניח קלף אקראי.</p>
   <div class="row-btns"><button class="btn ghost" data-close>סגירה</button><button class="btn red sm" id="leave-btn" hidden>יציאה מהשולחן</button></div></div></div>
 <!-- קלף פעולה -->
 <div class="modal" id="m-action"><div class="sheet" id="action-body"></div></div>
@@ -183,6 +183,13 @@ const SIDE_AT_TOP = ['top', 'left', 'bottom', 'right']; // אחרי 0..3 סיב�
 const COLOR = { top: 'var(--top)', right: 'var(--right)', bottom: 'var(--bottom)', left: 'var(--left)' };
 const rot = {};               // סיבוב לכל קלף ביד: 0..3
 const topSide = id => SIDE_AT_TOP[(rot[id] || 0) % 4];
+// באונליין שלושה קלפים עובדים קצת אחרת מבשולחן, כדי שאף אחד לא יחכה
+const ONLINE_TEXT = {
+  mishloach_manot: 'כל שחקן מעביר קלף אקראי מהיד שלו לשחקן ששיחק לפניו. קורה מיד, בלי לחכות.',
+  raashan: 'כל שחקן מניח קלף אקראי מהיד שלו בערימה הגלויה ומושך קלף חדש מהקופה. קורה מיד.',
+  matanot_laevyonim: 'בוחרים קלף ונותנים אותו לשחקן ששיחק לפניכם, ומקבלים ממנו מיד קלף אקראי מהיד שלו.',
+};
+const actText = id => ONLINE_TEXT[R.cards.get(id).key] || R.cards.get(id).text;
 const actionImg = id => '/games/dla/' + R.cards.get(id).image.replace('.png', '.webp');
 
 function wordCardSVG(id, highlightSide) {
@@ -402,7 +409,7 @@ function renderAction(s) {
   const pd = s.pending, body = $('action-body');
   if (!pd) { close('m-action'); actionSel = {}; return; }
   const c = R.cards.get(pd.card), mine = pd.waitingFor.includes(s.me.pid);
-  const head = `<div style="display:flex;gap:12px;align-items:center"><div class="acard" style="--cw:84px"><img src="${actionImg(pd.card)}" alt=""></div><div><h2 style="margin:0">${esc(c.title)}</h2><p style="margin:4px 0 0">${esc(c.text)}</p><p class="muted" style="margin:4px 0 0">הפעיל/ה: ${esc(nameOf(pd.by))}</p></div></div>`;
+  const head = `<div style="display:flex;gap:12px;align-items:center"><div class="acard" style="--cw:84px"><img src="${actionImg(pd.card)}" alt=""></div><div><h2 style="margin:0">${esc(c.title)}</h2><p style="margin:4px 0 0">${esc(actText(pd.card))}</p><p class="muted" style="margin:4px 0 0">הפעיל/ה: ${esc(nameOf(pd.by))}</p></div></div>`;
   let inner = '';
   const handPick = (label, btn) => `<p><b>${label}</b></p><div class="hand" style="--cw:84px">${s.hand.map(h => `<button class="slot ${actionSel.card === h ? 'sel' : ''}" data-a-card="${h}" style="padding:0;background:none">${cardHTML(h)}</button>`).join('')}</div>
     <div class="row-btns"><button class="btn gold" id="a-go" ${actionSel.card ? '' : 'disabled'}>${btn}</button></div>`;
@@ -424,7 +431,7 @@ function renderAction(s) {
       ${t ? `<div class="facedown">${Array.from({ length: t.cards }, (_, i) => `<button data-a-pos="${i}" style="${actionSel.pos === i ? 'outline:4px solid var(--right)' : ''}">${backHTML('58px')}</button>`).join('')}</div>` : ''}
       <div class="row-btns"><button class="btn gold" id="a-go" ${t && actionSel.pos != null ? '' : 'disabled'}>הצצה 👁️</button></div>`;
   } else if (pd.key === 'matanot_laevyonim') {
-    if (pd.step === 'choose') inner = handPick(`בחרו קלף להציע ל${esc(nameOf(pd.prev))}`, 'הצעת המתנה 🎁') + `<div class="row-btns"><button class="btn ghost sm" id="a-skip">בלי מתנה</button></div>`;
+    if (pd.step === 'choose') inner = handPick(`בחרו קלף לתת ל${esc(nameOf(pd.prev))}. בתמורה תקבלו ממנו/ה קלף אקראי`, 'נתינת המתנה 🎁') + `<div class="row-btns"><button class="btn ghost sm" id="a-skip">בלי מתנה</button></div>`;
     else if (pd.step === 'answer') inner = `<p><b>${esc(nameOf(pd.by))} מציע/ה לך מתנה:</b> אם תקבל/י, תיתן/י בתמורה קלף מהיד שלך.</p><div class="hand">${cardHTML(pd.offer, { side: R.isAction(pd.offer) ? null : 'top' })}</div>
       <div class="row-btns"><button class="btn gold" id="a-yes">קבלת המתנה</button><button class="btn ghost" id="a-no">לא תודה</button></div>`;
     else inner = handPick(`בחרו קלף לתת בתמורה ל${esc(nameOf(pd.by))}`, 'נתינה');
@@ -541,7 +548,7 @@ $('leave-btn').onclick = async () => {
 (async () => {
   R = DlaRules.create(await (await fetch('/games/dla-data.json')).json());
   $('r-partial').textContent = Object.values(R.DATA.levels).map(l => `${l.label}: ${l.partialMin}`).join(' · ');
-  $('r-actions').innerHTML = R.DATA.actionCards.map(a => `<li><b>${esc(a.title)}:</b> ${esc(a.text)}</li>`).join('');
+  $('r-actions').innerHTML = R.DATA.actionCards.map(a => `<li><b>${esc(a.title)}:</b> ${esc(actText(a.id))}</li>`).join('');
   if (!code) return home();
   poll(true);
 })();

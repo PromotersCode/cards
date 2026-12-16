@@ -77,6 +77,7 @@ test('הצעת צלעות: suggest מחזיר את הצלע הנכונה לכל 
 });
 
 // ───── מצבים לבדיקה ─────
+const CLASSIC = { autoParallel: false, instantGift: false }; // כמו בשולחן: כל אחד בוחר בעצמו
 function game(n = 4, seed = 3, opt = {}) { return E.newGame({ level: 'easy', length: 'short', players: players(n), ...opt }, ctx(seed)); }
 // מעמיד את קלף הפעולה בראש הקופה, השחקן שבתור מושך אותו ליד ומפעיל אותו
 function drawAction(s, key, seed = 5) {
@@ -154,7 +155,7 @@ test('קופה ריקה: הערימה הגלויה חוץ מהעליון מתע�
 for (const dir of [1, -1]) {
   const label = dir === 1 ? '' : ' (אחרי היפוך כיוון)';
   test('משלוח מנות: כל אחד מעביר קלף לשחקן ששיחק לפניו' + label, () => {
-    let s = game(4, 21); s.dir = dir;
+    let s = game(4, 21, { config: CLASSIC }); s.dir = dir;
     s = drawAction(s, 'mishloach_manot');
     assert.equal(s.phase, 'action');
     const gave = {};
@@ -169,7 +170,7 @@ for (const dir of [1, -1]) {
     assert.ok(R.isAction(s.discard.at(-1)) || s.phase === 'action');
   });
   test('רעשן: כל אחד מניח קלף ומושך חדש' + label, () => {
-    let s = game(3, 22); s.dir = dir;
+    let s = game(3, 22, { config: CLASSIC }); s.dir = dir;
     s = drawAction(s, 'raashan');
     const sizes = s.players.map(p => p.hand.length), put = s.players.map(p => p.hand[1]);
     for (const p of s.players) s = E.applyAction(s, p.pid, { type: 'choose', card: p.hand[1] }, ctx());
@@ -209,7 +210,7 @@ for (const dir of [1, -1]) {
     assert.equal(s.discard.at(-1), chosen); assert.equal(s.forced[nxt.pid], undefined);
   });
   test('מתנות לאביונים: הצעה, קבלה והחלפה; וגם סירוב' + label, () => {
-    let s = game(4, 25); s.dir = dir;
+    let s = game(4, 25, { config: CLASSIC }); s.dir = dir;
     let t = drawAction(s, 'matanot_laevyonim');
     const byI = t.turn, by = t.players[byI], prev = t.players[((byI - dir) % 4 + 4) % 4];
     const gift = by.hand[0], back = prev.hand[0];
@@ -267,7 +268,7 @@ test('זמן: תור שנגמר מבוצע אוטומטית; בחירה מקבי
   const p = s.players[s.turn].pid;
   s = E.tick(s, { ...ctx(), now: s.deadline + 1 });
   assert.notEqual(s.players[s.turn].pid === p && s.phase === 'take', true);
-  let t = drawAction(game(3, 42), 'raashan');
+  let t = drawAction(game(3, 42, { config: CLASSIC }), 'raashan');
   t = E.tick(t, { ...ctx(), now: t.deadline + 1 });
   assert.notEqual(t.pending?.key, 'raashan');
 });
@@ -292,3 +293,41 @@ test('הכרזה עם כל הקלפים שביד: היד מושלמת והתור
   assert.equal(s.players.find(x => x.pid === p.pid).hand.length, 7);
   assert.notEqual(s.players[s.turn].pid, p.pid);
 });
+
+// ───── התאמות לאונליין (ברירת המחדל) ─────
+test('אונליין: תור של 45 שניות', () => {
+  const s = game(3, 70);
+  assert.equal(s.cfg.turnMs, 45000);
+});
+for (const dir of [1, -1]) {
+  test('אונליין: משלוח מנות מתבצע מיד, קלף אקראי מכל יד' + (dir === 1 ? '' : ' (הפוך)'), () => {
+    let s = game(4, 71); s.dir = dir;
+    const before = s.players.map(p => p.hand.length);
+    s = drawAction(s, 'mishloach_manot');
+    assert.equal(s.pending, null); assert.notEqual(s.phase, 'action');
+    assert.ok(R.isAction(s.discard.at(-1)));
+    // כל אחד נתן אחד וקיבל אחד: גודל היד נשמר (לשולף: +1 מהקופה, -1 קלף הפעולה)
+    s.players.forEach((p, i) => assert.equal(p.hand.length, before[i]));
+    assert.equal(s.players.reduce((n, p) => n + p.hand.length, 0) + s.deck.length + s.discard.length, 54);
+  });
+  test('אונליין: רעשן מתבצע מיד' + (dir === 1 ? '' : ' (הפוך)'), () => {
+    let s = game(3, 72); s.dir = dir;
+    const disc = s.discard.length;
+    s = drawAction(s, 'raashan');
+    assert.equal(s.pending, null);
+    assert.equal(s.discard.length, disc + 3 + 1); // 3 קלפים מהשחקנים + קלף הפעולה
+    assert.equal(s.players.reduce((n, p) => n + p.hand.length, 0) + s.deck.length + s.discard.length, 54);
+  });
+  test('אונליין: מתנות לאביונים: נותנים ומקבלים מיד קלף אקראי' + (dir === 1 ? '' : ' (הפוך)'), () => {
+    let s = game(4, 73); s.dir = dir;
+    let t = drawAction(s, 'matanot_laevyonim');
+    const byI = t.turn, by = t.players[byI], prev = t.players[((byI - dir) % 4 + 4) % 4];
+    const gift = by.hand[0], prevHand = prev.hand.slice(), bySize = by.hand.length;
+    t = E.applyAction(t, by.pid, { type: 'choose', card: gift }, ctx());
+    assert.equal(t.pending, null);
+    const P = t.players.find(x => x.pid === prev.pid), B = t.players.find(x => x.pid === by.pid);
+    assert.ok(P.hand.includes(gift)); assert.equal(P.hand.length, prevHand.length);
+    const got = B.hand.filter(c => !by.hand.includes(c));
+    assert.equal(got.length, 1); assert.ok(prevHand.includes(got[0])); assert.equal(B.hand.length, bySize);
+  });
+}
