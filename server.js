@@ -14,6 +14,7 @@ const sumit = require('./lib/sumit');
 const payments = require('./lib/payments');
 const auth = require('./lib/auth');
 const mailer = require('./lib/mailer');
+const games = require('./lib/games');
 
 const app = express();
 app.set('trust proxy', true); // Cloud Run יושב מאחורי פרוקסי של גוגל
@@ -43,6 +44,29 @@ async function orderPaidEmail(token, req, test, extra = {}) {
 }
 
 const baseUrl = req => (process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+
+// ───────────────────────── משחקים אונליין ─────────────────────────
+// קישור קצר לשולחן: menating.store/g/K7Q4M
+app.get('/g/:code', (req, res) => res.redirect(`/play.html?c=${games.cleanCode(req.params.code)}`));
+app.use('/api/games', (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+// מזהה השחקן נשלח בכותרת: "pid.secret"
+const player = req => { const [pid, secret] = String(req.get('x-player') || '').split('.'); return { pid, secret }; };
+const gameHits = new Map();
+app.post('/api/games', async (req, res) => {
+  const ip = req.ip, t = Date.now(), hits = (gameHits.get(ip) || []).filter(x => t - x < 3600e3);
+  if (hits.length >= 30) return res.status(429).json({ error: 'פתחתם הרבה שולחנות. נסו שוב בעוד שעה' });
+  gameHits.set(ip, [...hits, t]);
+  if (gameHits.size > 5000) gameHits.clear();
+  res.json(await games.create(req.body));
+});
+app.post('/api/games/:code/join', async (req, res) => res.json(await games.join(req.params.code, req.body)));
+app.get('/api/games/:code', async (req, res) => res.json(await games.view(req.params.code, player(req), req.query.v)));
+for (const action of ['start', 'play', 'discard', 'skip', 'rematch']) {
+  app.post(`/api/games/:code/${action}`, async (req, res) => {
+    await games[action](req.params.code, player(req), req.body);
+    res.json(await games.view(req.params.code, player(req)));
+  });
+}
 
 // ───────────────────────── חנות (ציבורי) ─────────────────────────
 
