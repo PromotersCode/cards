@@ -96,6 +96,12 @@
   .rules table { width: 100%; border-collapse: collapse; font-size: .92rem; }
   .rules td { padding: 4px 6px; border-bottom: 1px solid var(--line); }
   .rules ul { padding-inline-start: 20px; margin: 4px 0; }
+  .scores { width: 100%; border-collapse: collapse; font-size: .92rem; margin: 8px 0 12px; }
+  .scores th { text-align: start; font-size: .8rem; color: var(--ink-soft); padding: 4px 6px; border-bottom: 2px solid var(--line); }
+  .scores td { padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .scores tr.lead td { background: var(--sun-soft); }
+  .scores .tot { font-family: 'Fredoka', sans-serif; font-size: 1.3rem; text-align: center; }
+  .hchip { display: inline-block; background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; margin: 2px; font-size: .8rem; white-space: nowrap; }
   .score-final { list-style: none; padding: 0; margin: 10px 0; }
   .score-final li { display: flex; justify-content: space-between; padding: 10px 14px; border-radius: 14px; background: var(--paper); margin-bottom: 6px; font-weight: 600; }
   .score-final li:first-child { background: var(--sun-soft); border: 2px solid var(--sun); font-size: 1.15rem; }
@@ -115,6 +121,10 @@
 
 <div class="banner" id="banner" aria-live="polite"></div>
 
+<div class="modal" id="scores-modal" role="dialog" aria-modal="true" aria-labelledby="scores-title">
+  <div class="box"><h2 id="scores-title">🏆 טבלת ניקוד</h2><div id="scores-body"></div>
+    <div class="row-btns"><button class="btn" data-close>חזרה למשחק</button></div></div>
+</div>
 <div class="modal" id="rules-modal" role="dialog" aria-modal="true" aria-labelledby="rules-title">
   <div class="box rules">
     <h2 id="rules-title">אַחְשֶׁלּוֹ: הוראות המשחק</h2>
@@ -129,6 +139,7 @@
     <ul><li>מי שמניח את הקלף החמישי בשורה או בעמודה מקבל את הנקודות על היד שבה, והשורה יוצאת מהשולחן.</li><li>קלף שמשלים גם שורה וגם עמודה מזכה על שתיהן, ושתיהן יוצאות.</li><li>אם השולחן התרוקן, הופכים קלף מהחפיסה למרכז.</li></ul>
     <h3>חוק הקלף החמישי</h3>
     <p>מותר להשלים שורה או עמודה רק אם הקלף החמישי הוא חלק מאחת הידיים שבטבלה.</p>
+    <p>המשחק לא מגלה מראש כמה שווה הקלף החמישי: מניחים איפה שחושבים, והניקוד מתגלה אחרי ההנחה. אם הקלף לא סוגר יד, תופיע הודעה ותוכלו לנסות מקום או קלף אחר. אב (ג'וקר) בשורה מקבל תמיד את השבט והצבע שנותנים הכי הרבה נקודות.</p>
     <h3>טבלת ניקוד</h3>
     <table>
       <tr><td><b>10</b></td><td>רצף בצבע</td><td>5 שבטים לפי הסדר ובאותו צבע</td></tr>
@@ -300,8 +311,9 @@ function renderGame(s) {
   const myTurn = s.turnPid === s.me.pid && s.status === 'playing';
   if (!myTurn || (selected && !s.me.hand.includes(selected))) selected = null;
   const open = s.status === 'playing' ? R.openCells(s.board) : [];
-  const legal = myTurn && selected && !s.mustDiscard ? R.legalCells(s.board, selected, s.mode) : [];
-  const legalSet = new Map(legal.map(c => [c.x + ',' + c.y, R.evaluateMove(s.board, selected, c.x, c.y, s.mode).pts]));
+  // לא מגלים מראש כמה שווה מהלך: כל משבצת פנויה צמודה פתוחה, והשרת בודק את חוק הקלף החמישי
+  const legal = myTurn && selected && !s.mustDiscard ? open : [];
+  const legalSet = new Set(legal.map(c => c.x + ',' + c.y));
   const all = [...s.board, ...open];
   const xs = all.map(c => c.x), ys = all.map(c => c.y);
   const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
@@ -313,7 +325,7 @@ function renderGame(s) {
   for (let y = minY; y <= maxY; y++) for (let x = minX; x <= maxX; x++) {
     const k = x + ',' + y;
     if (bm.has(k)) cells += cardHtml(bm.get(k), k === fresh ? 'fresh' : '');
-    else if (legalSet.has(k)) cells += `<div class="cell legal" data-x="${x}" data-y="${y}" role="button" aria-label="להניח כאן">${legalSet.get(k) ? `<span class="gain">+${legalSet.get(k)}</span>` : ''}</div>`;
+    else if (legalSet.has(k)) cells += `<div class="cell legal" data-x="${x}" data-y="${y}" role="button" aria-label="להניח כאן"></div>`;
     else if (openSet.has(k)) cells += `<div class="cell open"></div>`;
     else cells += `<div class="cell"></div>`;
   }
@@ -321,12 +333,12 @@ function renderGame(s) {
   let status;
   if (s.status === 'finished') status = '🏁 המשחק נגמר';
   else if (myTurn && s.mustDiscard) status = '😬 אין מהלך חוקי. בחרו קלף לזרוק';
-  else if (myTurn) status = selected ? (legal.length ? 'בחרו איפה להניח' : 'אי אפשר להניח את הקלף הזה. בחרו קלף אחר') : '⭐ התור שלך! בחרו קלף';
+  else if (myTurn) status = selected ? 'בחרו איפה להניח' : '⭐ התור שלך! בחרו קלף';
   else status = `⏳ התור של ${esc(cur?.name || '')}`;
   const lastLog = s.log?.length ? s.log[s.log.length - 1].text : '';
 
   app.innerHTML = `
-    <div class="table-top"><span class="chip">שולחן <b style="direction:ltr;display:inline-block;letter-spacing:1px">${esc(s.code)}</b></span><span class="chip">🂠 ${s.deckCount} בחפיסה · ${s.mode === 'hard' ? 'מאתגר' : 'קל'}</span><button data-rules>📖 חוקים</button></div>
+    <div class="table-top"><span class="chip">שולחן <b style="direction:ltr;display:inline-block;letter-spacing:1px">${esc(s.code)}</b></span><span class="chip">🂠 ${s.deckCount} בחפיסה · ${s.mode === 'hard' ? 'מאתגר' : 'קל'}</span><span style="display:flex;gap:6px"><button data-scores>🏆 ניקוד</button><button data-rules>📖</button></span></div>
     <div class="players">${s.players.map(p => `<div class="pl ${p.pid === s.turnPid ? 'turn' : ''}" title="${p.score} נקודות, ${p.cards} קלפים ביד"><b>${p.pid === s.me.pid ? '⭐ ' : ''}${esc(p.name)}</b><span class="pts">${p.score}</span><small>${p.cards}🂠</small></div>`).join('')}</div>
     <div class="status ${myTurn ? 'mine' : ''}">${status}</div>
     <div class="board-wrap"><div class="board" style="--cw:40px;grid-template-columns:repeat(${cols}, 40px)">${cells}</div></div>
@@ -334,7 +346,7 @@ function renderGame(s) {
     ${s.status === 'finished' ? finishedBox(s) : ''}
     ${s.me.isHost && s.status === 'playing' && !myTurn ? `<p class="skip-row" style="text-align:center;margin:0 0 6px"><button class="linkish" style="color:#fff;font-size:.85rem" id="skip">${esc(cur?.name || '')} לא עונה? דלגו על התור</button></p>` : ''}
     <div class="hand-bar"><div class="hand-title">הקלפים שלך</div>
-      <div class="hand">${s.me.hand.length ? s.me.hand.map(c => cardHtml(c, (c === selected ? 'sel' : '') + (myTurn && !s.mustDiscard && !R.legalCells(s.board, c, s.mode).length ? ' dim' : ''))).join('') : '<span class="hand-empty">אין לך קלפים ביד</span>'}</div>
+      <div class="hand">${s.me.hand.length ? s.me.hand.map(c => cardHtml(c, c === selected ? 'sel' : '')).join('') : '<span class="hand-empty">אין לך קלפים ביד</span>'}</div>
       ${myTurn && s.mustDiscard && selected ? `<div class="hand-actions"><button class="btn btn-sm" id="discard">לזרוק את הקלף הזה</button></div>` : ''}
     </div>`;
 
@@ -349,10 +361,25 @@ function renderGame(s) {
   }
 }
 
+// טבלת הניקוד: לכל שחקן הידיים שסגר והסכום. מתעדכנת אחרי כל מהלך
+function scoreTable(s) {
+  const sorted = [...s.players].sort((a, b) => b.score - a.score);
+  const lead = sorted[0]?.score || 0;
+  return `<table class="scores"><thead><tr><th>שחקן</th><th>ידיים שסגר/ה</th><th>סה"כ</th></tr></thead><tbody>${sorted.map(p => `<tr${p.score === lead && lead > 0 ? ' class="lead"' : ''}>
+    <td><b>${p.score === lead && lead > 0 ? '👑 ' : ''}${esc(p.name)}</b></td>
+    <td>${(p.hands || []).length ? p.hands.map(h => `<span class="hchip">${esc(h.name)} <b>+${h.pts}</b></span>`).join('') : '<span class="muted">עדיין כלום</span>'}</td>
+    <td class="tot">${p.score}</td></tr>`).join('')}</tbody></table>`;
+}
+function showScores() {
+  if (!state) return;
+  document.getElementById('scores-body').innerHTML = scoreTable(state);
+  document.getElementById('scores-modal').classList.add('open');
+}
+
 function finishedBox(s) {
   const sorted = [...s.players].sort((a, b) => b.score - a.score);
   return `<div class="wrap center-col" style="margin-bottom:14px"><div class="box"><h2>🏆 תוצאות</h2>
-    <ol class="score-final">${sorted.map((p, i) => `<li><span>${i === 0 ? '👑 ' : ''}${esc(p.name)}</span><span>${p.score} נק'</span></li>`).join('')}</ol>
+    ${scoreTable(s)}
     ${s.me.isHost ? `<label class="lbl">משחק חוזר עם אותם שחקנים</label>${modeSeg(s.mode)}<div class="row-btns"><button class="btn" id="again">עוד סיבוב! 🔁</button></div>`
       : `<p class="muted">רוצים עוד סיבוב? ${esc(s.players.find(p => p.isHost)?.name || '')} יכול/ה להתחיל משחק חוזר.</p>`}
   </div></div>`;
@@ -387,6 +414,7 @@ function apply(s) {
   state = s;
   if (s.status === 'lobby') renderLobby(s);
   else { celebrate(s); renderGame(s); }
+  if (document.getElementById('scores-modal').classList.contains('open') && s.status !== 'lobby') document.getElementById('scores-body').innerHTML = scoreTable(s);
   if (prev && prev.status === 'playing' && s.turnPid === s.me.pid && prev.turnPid !== s.me.pid && navigator.vibrate) navigator.vibrate(120);
 }
 
@@ -408,6 +436,8 @@ window.addEventListener('resize', () => { if (state && state.status !== 'lobby')
 document.addEventListener('click', e => {
   if (e.target.closest('[data-rules]')) document.getElementById('rules-modal').classList.add('open');
   if (e.target.closest('[data-close]') || e.target.id === 'rules-modal') document.getElementById('rules-modal').classList.remove('open');
+  if (e.target.closest('[data-scores]')) showScores();
+  if (e.target.closest('[data-close]') || e.target.id === 'scores-modal') document.getElementById('scores-modal').classList.remove('open');
 });
 
 if (!code) renderHome();
