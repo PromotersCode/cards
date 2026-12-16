@@ -15,6 +15,7 @@ const payments = require('./lib/payments');
 const auth = require('./lib/auth');
 const mailer = require('./lib/mailer');
 const games = require('./lib/games');
+const pampam = require('./lib/pampam');
 
 const app = express();
 app.set('trust proxy', true); // Cloud Run יושב מאחורי פרוקסי של גוגל
@@ -47,7 +48,13 @@ const baseUrl = req => (process.env.BASE_URL || `${req.protocol}://${req.get('ho
 
 // ───────────────────────── משחקים אונליין ─────────────────────────
 // קישור קצר לשולחן: menating.store/g/K7Q4M
-app.get('/g/:code', (req, res) => res.redirect(`/play.html?c=${games.cleanCode(req.params.code)}`));
+app.get('/g/:code', async (req, res) => {
+  const code = games.cleanCode(req.params.code);
+  const g = await store.getGame(code).catch(() => null);
+  res.redirect(`/${g?.game === 'pampam' ? 'pampam' : 'play'}.html?c=${code}`);
+});
+// שעון השרת, לסנכרון רגע החשיפה בין הטלפונים
+app.get('/api/time', (req, res) => { res.setHeader('Cache-Control', 'no-store'); res.json({ now: Date.now() }); });
 app.use('/api/games', (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
 // מזהה השחקן נשלח בכותרת: "pid.secret"
 const player = req => { const [pid, secret] = String(req.get('x-player') || '').split('.'); return { pid, secret }; };
@@ -61,6 +68,23 @@ app.post('/api/games', async (req, res) => {
 });
 app.post('/api/games/:code/join', async (req, res) => res.json(await games.join(req.params.code, req.body)));
 app.get('/api/games/:code', async (req, res) => res.json(await games.view(req.params.code, player(req), req.query.v)));
+// פעם פעם
+app.use('/api/pam', (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+app.post('/api/pam', async (req, res) => {
+  const ip = req.ip, t = Date.now(), hits = (gameHits.get(ip) || []).filter(x => t - x < 3600e3);
+  if (hits.length >= 30) return res.status(429).json({ error: 'פתחתם הרבה שולחנות. נסו שוב בעוד שעה' });
+  gameHits.set(ip, [...hits, t]);
+  res.json(await pampam.create(req.body));
+});
+app.post('/api/pam/:code/join', async (req, res) => res.json(await pampam.join(games.cleanCode(req.params.code), req.body)));
+app.get('/api/pam/:code', async (req, res) => res.json(await pampam.view(games.cleanCode(req.params.code), player(req), req.query.v)));
+app.post('/api/pam/:code/answer', async (req, res) => res.json(await pampam.answer(games.cleanCode(req.params.code), player(req), req.body)));
+for (const action of ['start', 'rematch', 'stop']) {
+  app.post(`/api/pam/:code/${action}`, async (req, res) => {
+    await pampam[action](games.cleanCode(req.params.code), player(req), req.body);
+    res.json(await pampam.view(games.cleanCode(req.params.code), player(req)));
+  });
+}
 for (const action of ['start', 'play', 'discard', 'skip', 'rematch']) {
   app.post(`/api/games/:code/${action}`, async (req, res) => {
     await games[action](req.params.code, player(req), req.body);

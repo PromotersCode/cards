@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>פעם פעם אונליין | מנאטינג - חנות קלפים</title>
+<meta name="description" content="פעם פעם: משחק המהירות של מנאטינג. פותחים שולחן, שולחים קוד, וכל אחד מחפש מהטלפון שלו את החפץ שמופיע בשני הקלפים.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<style>
+  :root { --night: #2b2350; --night-2: #3b2f6e; }
+  html:has(body.game), body.game { background: radial-gradient(circle at 50% 0%, #4a3b8c, var(--night) 70%); }
+  body.game { min-height: 100vh; min-height: 100dvh; }
+  .play-main { padding: 22px 0 40px; }
+  .center-col { max-width: 520px; margin: 0 auto; }
+  .hero-mini { text-align: center; color: #fff; padding: 8px 0 18px; }
+  .hero-mini h1 { font-size: clamp(2.2rem, 9vw, 3.2rem); margin: 0; }
+  .hero-mini p { margin: 4px 0 0; opacity: .9; }
+  .box { background: #fff; border-radius: 24px; padding: 22px; box-shadow: var(--shadow); }
+  .box + .box { margin-top: 16px; }
+  .box h2 { font-size: 1.35rem; margin-bottom: 12px; }
+  .row-btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  .row-btns .btn { flex: 1 1 auto; justify-content: center; text-align: center; }
+  .seg { display: flex; background: var(--paper); border-radius: 14px; padding: 4px; gap: 4px; border: 2px solid var(--line); }
+  .seg button { flex: 1; background: transparent; color: var(--ink); box-shadow: none; padding: 9px 6px; border-radius: 10px; font-size: .92rem; transform: none; }
+  .seg button[aria-pressed="true"] { background: var(--grape); color: #fff; }
+  .code-big { font-family: 'Fredoka', sans-serif; font-size: 3rem; letter-spacing: 8px; text-align: center; background: var(--sun-soft); border: 3px dashed var(--sun); border-radius: 18px; padding: 6px 0; direction: ltr; }
+  .muted { color: var(--ink-soft); font-size: .92rem; }
+  .plist { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+  .plist li { display: flex; align-items: center; gap: 10px; background: var(--paper); border-radius: 14px; padding: 9px 12px; font-weight: 500; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; flex: none; }
+  .tag { font-size: .75rem; background: var(--grape-soft); color: var(--grape); padding: 2px 8px; border-radius: 999px; }
+  .err { color: #d63b3b; font-weight: 500; min-height: 1.2em; margin: 8px 0 0; }
+  .linkish { background: none; box-shadow: none; color: #fff; padding: 0; text-decoration: underline; font-weight: 500; transform: none; }
+  .btn-grape { background: var(--grape); box-shadow: 0 5px 0 #7440b8; }
+
+  /* ── מסך המשחק ── */
+  .game-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; color: #fff; padding: 8px 10px 4px; font-size: .82rem; }
+  .game-top .chip { background: rgba(255,255,255,.14); border-radius: 999px; padding: 4px 11px; white-space: nowrap; }
+  .game-top button { background: rgba(255,255,255,.95); color: var(--ink); box-shadow: none; padding: 5px 11px; font-size: .82rem; }
+  .players { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 4px 10px 6px; }
+  .pl { background: rgba(255,255,255,.12); color: #fff; border-radius: 999px; padding: 3px 10px; display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; border: 2px solid transparent; transition: all .25s; }
+  .pl b { font-size: .85rem; max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
+  .pl .pts { font-family: 'Fredoka', sans-serif; background: rgba(0,0,0,.22); border-radius: 999px; padding: 0 8px; }
+  .pl.won { background: var(--sun); color: var(--ink); border-color: #fff; transform: scale(1.08); }
+  .stage { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 8px 12px; }
+  .lbl-card { color: #fff; font-size: .8rem; opacity: .8; letter-spacing: .5px; }
+  .ppcard { width: var(--d); height: var(--d); border-radius: 50%; background: #fffdf6; position: relative; box-shadow: 0 10px 0 rgba(0,0,0,.18), inset 0 0 0 calc(var(--d) * .02) #f0e6cc; transition: transform .3s; touch-action: manipulation; }
+  .ppcard.back { background: repeating-linear-gradient(45deg, #6b55c9 0 10px, #5a46b3 10px 20px); box-shadow: 0 10px 0 rgba(0,0,0,.18), inset 0 0 0 calc(var(--d) * .03) #fff; display: grid; place-items: center; color: #fff; font-family: 'Fredoka', sans-serif; font-size: calc(var(--d) * .1); }
+  .ppcard.mine { background: #f3fbff; box-shadow: 0 10px 0 rgba(0,0,0,.18), inset 0 0 0 calc(var(--d) * .02) #bfe3f5; }
+  .ppcard.flip { animation: flip .35s ease-out; }
+  @keyframes flip { from { transform: rotateY(90deg) scale(.9); } }
+  .sym { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; cursor: pointer; user-select: none; -webkit-user-select: none; padding: 2px; border-radius: 14px; }
+  .sym .e { line-height: 1; display: block; }
+  .sym .n { font-size: max(10px, calc(var(--d) * .036)); font-weight: 600; color: var(--ink); background: rgba(255,255,255,.8); border-radius: 6px; padding: 0 4px; margin-top: 1px; white-space: nowrap; }
+  .sym.hit { background: rgba(43,182,115,.25); box-shadow: 0 0 0 3px var(--green); }
+  .sym.miss { animation: shake .35s; background: rgba(255,107,107,.25); }
+  @keyframes shake { 25% { margin-left: -6px; } 75% { margin-left: 6px; } }
+  .sym.answer { background: rgba(255,201,60,.4); box-shadow: 0 0 0 4px var(--sun); animation: glow 1s infinite alternate; }
+  @keyframes glow { to { box-shadow: 0 0 0 7px var(--sun); } }
+  .frozen-veil { position: absolute; inset: 0; border-radius: 50%; background: rgba(120,190,255,.55); display: grid; place-items: center; color: #fff; font-family: 'Fredoka', sans-serif; font-size: calc(var(--d) * .1); text-shadow: 0 2px 6px rgba(0,0,0,.3); backdrop-filter: blur(2px); }
+  .count { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 40; }
+  .count span { font-family: 'Fredoka', sans-serif; font-size: 7rem; color: #fff; text-shadow: 0 6px 0 rgba(0,0,0,.25); animation: pop .9s ease-out; }
+  @keyframes pop { from { transform: scale(1.8); opacity: 0; } 30% { opacity: 1; } }
+  .msg { color: #fff; text-align: center; font-weight: 600; min-height: 1.6em; padding: 0 12px; }
+  .msg.good { color: #7ff0b4; } .msg.bad { color: #ffb3b3; }
+  .result { color: var(--ink); background: #fff; border-radius: 18px; padding: 8px 16px; font-weight: 600; text-align: center; box-shadow: var(--shadow); max-width: 92%; }
+  .result .big { font-size: 1.7rem; vertical-align: middle; }
+  .score-final { list-style: none; padding: 0; margin: 10px 0; }
+  .score-final li { display: flex; justify-content: space-between; padding: 10px 14px; border-radius: 14px; background: var(--paper); margin-bottom: 6px; font-weight: 600; }
+  .score-final li:first-child { background: var(--sun-soft); border: 2px solid var(--sun); font-size: 1.15rem; }
+  .modal { position: fixed; inset: 0; background: rgba(20,30,45,.6); display: none; z-index: 80; padding: 16px; overflow-y: auto; }
+  .modal.open { display: block; }
+  .modal .box { max-width: 560px; margin: 20px auto; }
+  .rules ul { padding-inline-start: 20px; margin: 4px 0 10px; }
+  .rules h3 { font-size: 1.05rem; margin: 12px 0 4px; }
+</style>
+</head>
+<body class="game">
+
+<header class="topbar" id="site-header">
+  <div class="wrap">
+    <a href="/" class="logo" aria-label="מנאטינג, לעמוד הבית"><span class="logo-mark"></span><span class="logo-text"><b data-store-name>מנאטינג</b><small data-tagline>חנות קלפים</small></span></a>
+    <a href="/cart.html" class="btn cart-btn" aria-label="סל הקניות">🛒 <span class="cart-count" id="cart-count">0</span></a>
+  </div>
+</header>
+
+<main id="app"><div class="play-main"><div class="wrap center-col"><div class="box"><p>טוען...</p></div></div></div></main>
+<div class="count" id="count" aria-live="assertive"></div>
+
+<div class="modal" id="rules-modal" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+  <div class="box rules">
+    <h2 id="rules-title">פעם פעם: איך משחקים אונליין</h2>
+    <p class="muted">2 עד 8 שחקנים · כל אחד מהטלפון שלו</p>
+    <h3>הקלפים</h3>
+    <p>בכל קלף 8 חפצים מפעם. לכל שני קלפים יש תמיד חפץ אחד, ורק אחד, שמופיע בשניהם.</p>
+    <h3>מהלך המשחק</h3>
+    <ul>
+      <li>לכל שחקן יש קלף משלו (למטה), ובמרכז נחשף קלף חדש (למעלה). כולם רואים אותו באותו רגע, אחרי ספירה של 3, 2, 1.</li>
+      <li>מחפשים את החפץ שמופיע גם בקלף שלך וגם בקלף שבמרכז, ונוגעים בו.</li>
+      <li>מי שמצא הכי מהר לוקח את הקלף המרכזי, והוא הופך לקלף החדש שלו.</li>
+      <li>נגיעה בחפץ לא נכון מקפיאה אותך לשנייה וחצי.</li>
+    </ul>
+    <h3>הוגנות</h3>
+    <p>הקלף נחשף בכל הטלפונים באותו רגע, וכל טלפון מודד את זמן התגובה שלו. מנצח מי שהגיב הכי מהר, גם אם האינטרנט שלו איטי יותר.</p>
+    <h3>סוף המשחק</h3>
+    <p>כשהקלפים במרכז נגמרים, מי שאסף הכי הרבה קלפים מנצח.</p>
+    <div class="row-btns"><button class="btn" data-close>הבנתי, בואו נשחק</button></div>
+  </div>
+</div>
+
+<script src="/common.js"></script>
+<script src="/games/pampam-data.js"></script>
+<script>
+const D = window.PamPam;
+const app = document.getElementById('app');
+const code = (new URLSearchParams(location.search).get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+const AV = ['#ff6b6b', '#2f80ed', '#2bb673', '#9b5de5', '#f4a300', '#00a7b5', '#e84393', '#6c5ce7'];
+const LEN = { short: 'קצר · 15 קלפים', normal: 'רגיל · 30', long: 'ארוך · כל החפיסה' };
+const idKey = c => 'pampam:' + c;
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+let me = code ? JSON.parse(store.get(idKey(code)) || 'null') : null;
+let state = null, pollTimer = null, offset = 0;
+// מצב הסיבוב המקומי
+let shownRound = 0, shownAt = 0, myTap = null, lastResultRound = 0, countShown = -1;
+
+async function api(path, body) {
+  const res = await fetch('/api/pam' + path, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: { 'Content-Type': 'application/json', ...(me ? { 'x-player': me.pid + '.' + me.secret } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { const e = new Error(data.error || 'שגיאה, נסו שוב'); e.status = res.status; throw e; }
+  return data;
+}
+
+// סנכרון שעון מול השרת: כמה פינגים, ולוקחים את זה עם זמן הסבב הקצר ביותר
+async function syncClock() {
+  let best = Infinity;
+  for (let i = 0; i < 5; i++) {
+    const t0 = Date.now();
+    try { const { now } = await fetch('/api/time', { cache: 'no-store' }).then(r => r.json()); const t1 = Date.now();
+      if (t1 - t0 < best) { best = t1 - t0; offset = now - (t0 + t1) / 2; } } catch {}
+  }
+}
+const serverNow = () => Date.now() + offset;
+
+// ───── ציור קלף עגול ─────
+// הפריסה נקבעת לפי מספר הקלף, כך שכל השחקנים רואים את אותו קלף באותו סידור
+function rng(seed) { let s = seed * 9301 + 49297; return () => { s = (s * 9301 + 49297) % 233280; return s / 233280; }; }
+const SLOTS = [[0, 0], ...Array.from({ length: 7 }, (_, i) => { const a = (i / 7) * Math.PI * 2 - Math.PI / 2; return [Math.cos(a) * .33, Math.sin(a) * .33]; })];
+function cardHtml(cardId, cls = '', answerItem = null) {
+  const r = rng(cardId + 7);
+  const items = [...D.DECK[cardId]].sort(() => r() - .5);
+  return `<div class="ppcard ${cls}" data-card="${cardId}">${items.map((it, i) => {
+    const [x, y] = SLOTS[i], size = .12 + r() * .07, rot = Math.round(r() * 300 - 150), I = D.ITEMS[it];
+    return `<div class="sym${it === answerItem ? ' answer' : ''}" data-item="${it}" style="left:${50 + x * 100}%;top:${50 + y * 100}%" role="button" aria-label="${I.name}">
+      <span class="e" style="font-size:calc(var(--d) * ${size.toFixed(3)});transform:rotate(${rot}deg)">${I.emoji}</span><span class="n">${I.name}</span></div>`;
+  }).join('')}</div>`;
+}
+
+// ───── מסכי פתיחה ─────
+function shell(inner) { document.getElementById('site-header').style.display = ''; app.innerHTML = `<div class="play-main"><div class="wrap center-col">${inner}</div></div>`; }
+const lenSeg = sel => `<div class="seg" role="group" aria-label="אורך משחק">${Object.entries(LEN).map(([k, v]) => `<button type="button" data-len="${k}" aria-pressed="${k === sel}">${v}</button>`).join('')}</div>`;
+function wireSeg(root) { root.querySelectorAll('[data-len]').forEach(b => b.onclick = () => root.querySelectorAll('[data-len]').forEach(x => x.setAttribute('aria-pressed', x === b))); }
+const selLen = root => root.querySelector('[data-len][aria-pressed="true"]')?.dataset.len || 'normal';
+const rulesLink = `<p style="text-align:center;margin-top:14px"><button class="linkish" data-rules>📖 איך משחקים?</button></p>`;
+
+function renderHome() {
+  shell(`<div class="hero-mini"><h1>📼 פעם פעם</h1><p>מי ימצא ראשון את החפץ שמופיע בשני הקלפים?</p></div>
+    <div class="box"><h2>פותחים שולחן חדש</h2>
+      <label class="lbl" for="h-name">השם שלך</label><input class="field" id="h-name" maxlength="16" autocomplete="nickname" value="${esc(store.get('pampam:name') || '')}">
+      <label class="lbl" style="margin-top:12px">אורך המשחק</label>${lenSeg('normal')}
+      <div class="row-btns"><button class="btn btn-grape" id="create">פתיחת שולחן ✨</button></div><p class="err" id="h-err"></p></div>
+    <div class="box"><h2>יש לכם קוד?</h2>
+      <input class="field" id="j-code" maxlength="5" autocapitalize="characters" autocomplete="off" aria-label="קוד השולחן" style="letter-spacing:4px;direction:ltr;text-align:center;font-size:1.3rem">
+      <div class="row-btns"><button class="btn btn-blue" id="go">הצטרפות</button></div><p class="err" id="j-err"></p></div>${rulesLink}`);
+  wireSeg(app);
+  document.getElementById('create').onclick = async e => {
+    const name = document.getElementById('h-name').value.trim(); e.target.disabled = true;
+    try { const r = await api('', { name, length: selLen(app) }); store.set('pampam:name', name); store.set(idKey(r.code), JSON.stringify({ pid: r.pid, secret: r.secret })); location.href = '/pampam.html?c=' + r.code; }
+    catch (err) { document.getElementById('h-err').textContent = err.message; e.target.disabled = false; }
+  };
+  document.getElementById('go').onclick = () => { const c = document.getElementById('j-code').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length !== 5) { document.getElementById('j-err').textContent = 'הקוד הוא 5 תווים'; return; } location.href = '/g/' + c; };
+}
+
+function renderJoin() {
+  shell(`<div class="hero-mini"><h1>📼 פעם פעם</h1><p>הוזמנתם לשולחן <b style="letter-spacing:2px;direction:ltr;display:inline-block">${esc(code)}</b></p></div>
+    <div class="box"><h2>איך קוראים לך?</h2><input class="field" id="name" maxlength="16" autocomplete="nickname" value="${esc(store.get('pampam:name') || '')}" aria-label="השם שלך">
+      <div class="row-btns"><button class="btn btn-grape" id="join">כניסה לשולחן</button></div><p class="err" id="err"></p></div>${rulesLink}`);
+  const go = async () => {
+    const name = document.getElementById('name').value.trim(); document.getElementById('join').disabled = true;
+    try { const r = await api(`/${code}/join`, { name }); store.set('pampam:name', name); me = { pid: r.pid, secret: r.secret }; store.set(idKey(code), JSON.stringify(me)); await syncClock(); poll(true); requestAnimationFrame(tick); }
+    catch (e) { document.getElementById('err').textContent = e.message; document.getElementById('join').disabled = false; }
+  };
+  document.getElementById('join').onclick = go;
+  document.getElementById('name').onkeydown = e => { if (e.key === 'Enter') go(); };
+}
+
+function renderLobby(s) {
+  const link = location.origin + '/g/' + s.code;
+  const wa = 'https://wa.me/?text=' + encodeURIComponent(`בואו לשחק איתי פעם פעם! 📼\nקוד השולחן: ${s.code}\n${link}`);
+  shell(`<div class="hero-mini"><h1>📼 פעם פעם</h1><p>השולחן מוכן. שלחו את הקוד לשחקנים</p></div>
+    <div class="box"><div class="code-big">${esc(s.code)}</div>
+      <p class="muted" style="text-align:center;margin:8px 0 0">נכנסים ל-<b style="direction:ltr;display:inline-block">${esc(location.host)}/g/${esc(s.code)}</b></p>
+      <div class="row-btns"><a class="btn btn-sm" href="${wa}" target="_blank" rel="noopener">שליחה בוואטסאפ</a><button class="btn btn-white btn-sm" id="copy">העתקת קישור</button></div></div>
+    <div class="box"><h2>שחקנים (${s.players.length}/8)</h2>
+      <ul class="plist">${s.players.map((p, i) => `<li><span class="avatar" style="background:${AV[i % 8]}">${esc(p.name[0])}</span>${esc(p.name)}${p.pid === s.me.pid ? ' <span class="muted">(את/ה)</span>' : ''}${p.isHost ? ' <span class="tag">פתח/ה את השולחן</span>' : ''}</li>`).join('')}</ul>
+      ${s.me.isHost ? `<label class="lbl" style="margin-top:14px">אורך המשחק</label>${lenSeg(s.length)}
+        <div class="row-btns"><button class="btn btn-grape" id="start" ${s.players.length < 2 ? 'disabled' : ''}>${s.players.length < 2 ? 'ממתינים לשחקן נוסף...' : 'מתחילים! 🎉'}</button></div><p class="err" id="err"></p>`
+      : `<p class="muted" style="margin-top:12px">⏳ ממתינים ש${esc(s.players.find(p => p.isHost)?.name || '')} יתחיל/תתחיל · ${LEN[s.length]}</p>`}</div>${rulesLink}`);
+  document.getElementById('copy').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('<span>📋 הקישור הועתק</span>'); } catch { prompt('העתיקו את הקישור:', link); } };
+  if (s.me.isHost) {
+    wireSeg(app);
+    const st = document.getElementById('start');
+    st.onclick = async () => { st.disabled = true; try { apply(await api(`/${code}/start`, { length: selLen(app) })); } catch (e) { document.getElementById('err').textContent = e.message; st.disabled = false; } };
+  }
+}
+
+// ───── המשחק ─────
+function cardSize() {
+  const top = (app.querySelector('.game-top')?.offsetHeight || 40) + (app.querySelector('.players')?.offsetHeight || 34);
+  const free = (window.innerHeight || 700) - top - 2 * 22 - 2 * 18 - 40 - 30;
+  return Math.floor(Math.max(170, Math.min(window.innerWidth - 24, free / 2, 430)));
+}
+
+function renderGame(s) {
+  document.getElementById('site-header').style.display = 'none';
+  const t = serverNow();
+  const revealed = s.status === 'playing' && s.center != null && t >= s.revealAt;
+  const showResult = s.result && (s.status === 'finished' || t < s.revealAt);
+  const winner = showResult ? s.players.find(p => p.pid === s.result.winner) : null;
+  const frozen = s.me.frozenUntil > t;
+  const answerItem = showResult && s.result.symbol != null ? s.result.symbol : null;
+
+  let centerHtml;
+  if (revealed) centerHtml = cardHtml(s.center, shownRound === s.round ? '' : 'flip');
+  else if (showResult && s.result.card != null) centerHtml = cardHtml(s.result.card, '', answerItem);
+  else centerHtml = `<div class="ppcard back">פעם פעם</div>`;
+  // את הקלף שלך: אחרי סיבוב שבו ניצחת מציגים את הקלף שלקחת
+  const myCard = s.me.card;
+  const mineHtml = myCard == null ? `<div class="ppcard back mine">?</div>`
+    : `<div style="position:relative">${cardHtml(myCard, 'mine', showResult && s.result.card != null && winner?.pid !== s.me.pid ? D.common(myCard, s.result.card) : null)}${frozen && revealed ? `<div class="frozen-veil">❄️ ${((s.me.frozenUntil - t) / 1000).toFixed(1)}</div>` : ''}</div>`;
+
+  let msg = '', cls = '';
+  if (s.status === 'finished') msg = '🏁 המשחק נגמר';
+  else if (showResult) msg = '';
+  else if (!revealed) msg = 'מתכוננים...';
+  else if (s.me.answered || (myTap && myTap.round === s.round && myTap.ok)) { msg = '✓ מצאת! מחכים לשאר...'; cls = 'good'; }
+  else if (frozen) { msg = 'אופס, לא זה. רגע של הקפאה...'; cls = 'bad'; }
+  else msg = 'מצאו את החפץ שמופיע בשני הקלפים!';
+
+  app.innerHTML = `
+    <div class="game-top"><span class="chip">שולחן <b style="direction:ltr;display:inline-block;letter-spacing:1px">${esc(s.code)}</b></span>
+      <span class="chip">${s.status === 'finished' ? 'סיום' : `נשארו ${s.left + (revealed ? 0 : 1)} קלפים`}</span><button data-rules>📖</button></div>
+    <div class="players">${s.players.map(p => `<div class="pl ${winner && winner.pid === p.pid ? 'won' : ''}"><b>${p.pid === s.me.pid ? '⭐ ' : ''}${esc(p.name)}</b><span class="pts">${p.score}</span></div>`).join('')}</div>
+    <div class="stage" style="--d:200px">
+      ${showResult ? `<div class="result">${winner ? `${esc(winner.name)} ${winner.pid === s.me.pid ? '(את/ה!) ' : ''}מצא/ה: <span class="big">${D.ITEMS[s.result.symbol].emoji}</span> ${esc(D.ITEMS[s.result.symbol].name)} · ${(s.result.rt / 1000).toFixed(2)} שנ'` : 'אף אחד לא מצא הפעם'}</div>` : `<div class="lbl-card">הקלף במרכז</div>`}
+      ${centerHtml}
+      <div class="msg ${cls}">${msg}</div>
+      <div class="lbl-card">הקלף שלך</div>
+      ${mineHtml}
+    </div>
+    ${s.status === 'finished' ? finishedBox(s) : ''}
+    ${s.me.isHost && s.status === 'playing' ? `<p style="text-align:center;margin:0 0 16px"><button class="linkish" style="font-size:.82rem;opacity:.8" id="stop">לסיים את המשחק עכשיו</button></p>` : ''}`;
+  app.querySelector('.stage').style.setProperty('--d', cardSize() + 'px');
+
+  if (revealed && shownRound !== s.round) {
+    shownRound = s.round; myTap = null;
+    // זמן התגובה נמדד מהפריים שבו הקלף באמת הופיע על המסך
+    requestAnimationFrame(() => { shownAt = performance.now(); });
+  }
+  if (revealed && !s.me.answered && !(myTap && myTap.ok)) app.querySelectorAll('.ppcard .sym').forEach(el => el.onclick = () => tap(Number(el.dataset.item), el));
+  const st = document.getElementById('stop'); if (st) st.onclick = async () => { if (confirm('לסיים את המשחק עכשיו? הניקוד הנוכחי הוא התוצאה.')) apply(await api(`/${code}/stop`, {})); };
+  if (s.status === 'finished' && s.me.isHost) { wireSeg(app); document.getElementById('again').onclick = async () => apply(await api(`/${code}/rematch`, { length: selLen(app) })); }
+}
+
+function finishedBox(s) {
+  const sorted = [...s.players].sort((a, b) => b.score - a.score);
+  return `<div class="wrap center-col" style="margin-bottom:18px"><div class="box"><h2>🏆 תוצאות</h2>
+    <ol class="score-final">${sorted.map((p, i) => `<li><span>${i === 0 ? '👑 ' : ''}${esc(p.name)}</span><span>${p.score} קלפים</span></li>`).join('')}</ol>
+    ${s.me.isHost ? `<label class="lbl">עוד סיבוב עם אותם שחקנים</label>${lenSeg(s.length)}<div class="row-btns"><button class="btn btn-grape" id="again">עוד משחק! 🔁</button></div>`
+      : `<p class="muted">${esc(s.players.find(p => p.isHost)?.name || '')} יכול/ה להתחיל משחק חוזר.</p>`}</div></div>`;
+}
+
+async function tap(item, el) {
+  const s = state;
+  if (!s || serverNow() < s.revealAt || s.me.frozenUntil > serverNow() || (myTap && myTap.round === s.round && (myTap.ok || myTap.pending))) return;
+  const rt = Math.round(performance.now() - shownAt);
+  myTap = { round: s.round, pending: true };
+  try {
+    const r = await api(`/${code}/answer`, { round: s.round, item, rt });
+    myTap = { round: s.round, ok: !!r.ok };
+    if (r.ok) { el.classList.add('hit'); navigator.vibrate && navigator.vibrate(40); }
+    else if (!r.late) { el.classList.add('miss'); navigator.vibrate && navigator.vibrate([60, 40, 60]); }
+    if (!r.late) { state = r; setTimeout(() => renderGame(state), r.ok ? 350 : 380); }
+  } catch (e) { myTap = null; toast(`<span>⚠️ ${esc(e.message)}</span>`); }
+}
+
+// ספירה לאחור גדולה: 3, 2, 1
+function tick() {
+  const s = state;
+  const box = document.getElementById('count');
+  if (s && s.status === 'playing') {
+    const left = s.revealAt - serverNow();
+    const n = left > 0 && left <= 3000 ? Math.ceil(left / 1000) : 0;
+    if (n !== countShown) { countShown = n; box.innerHTML = n ? `<span>${n}</span>` : ''; if (n === 0) renderGame(s); }
+    // מעבר מתצוגת תוצאה לספירה, והקפאה שנגמרת
+    const phase = (left > 3000 ? 'r' : left > 0 ? 'c' : 'p') + (s.me.frozenUntil > serverNow() ? 'f' + Math.ceil((s.me.frozenUntil - serverNow()) / 100) : '');
+    if (phase !== tick.phase) { tick.phase = phase; renderGame(s); }
+  } else if (countShown) { countShown = 0; box.innerHTML = ''; }
+  requestAnimationFrame(tick);
+}
+
+function apply(s) {
+  if (s.same) return;
+  const prev = state;
+  state = s;
+  if (s.status === 'lobby') { if (!prev || prev.status !== 'lobby' || prev.players.length !== s.players.length) renderLobby(s); }
+  else renderGame(s);
+}
+
+async function poll(force) {
+  clearTimeout(pollTimer);
+  try { apply(await api(`/${code}${!force && state ? '?v=' + state.version : ''}`)); }
+  catch (e) {
+    if (e.status === 403) { me = null; renderJoin(); return; }
+    if (e.status === 404) { shell(`<div class="box"><h2>לא מצאנו את השולחן</h2><p>בדקו את הקוד <b>${esc(code)}</b>.</p><a class="btn" href="/pampam.html">פתיחת שולחן חדש</a></div>`); return; }
+  }
+  const fast = state && state.status === 'playing';
+  pollTimer = setTimeout(poll, document.hidden ? 4000 : fast ? 350 : 1500);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && me && code) { syncClock(); poll(); } });
+window.addEventListener('resize', () => { if (state && state.status !== 'lobby') renderGame(state); });
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-rules]')) document.getElementById('rules-modal').classList.add('open');
+  if (e.target.closest('[data-close]') || e.target.id === 'rules-modal') document.getElementById('rules-modal').classList.remove('open');
+});
+
+(async () => {
+  if (!code) return renderHome();
+  if (!me) return renderJoin();
+  await syncClock();
+  poll(true);
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
