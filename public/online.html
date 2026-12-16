@@ -222,8 +222,14 @@ document.querySelector('[data-art=kings]').innerHTML = AchsheloArt.art('kings', 
         <li>👨‍👩‍👧‍👦 החברים שמצטרפים משחקים בחינם</li>
         <li>📅 היתרה נשמרת 12 חודשים מהשימוש האחרון</li>
       </ul>
-      <a class="btn ${p === best ? '' : 'btn-blue'}" href="/account.html?buy=${encodeURIComponent(p.id)}">לקניית ${esc(p.name)}</a>
+      <button class="btn ${p === best ? '' : 'btn-blue'}" data-add="${esc(p.id)}">🛒 הוספה לעגלה</button>
     </div>`).join('') || '<p class="muted">אין כרגע מנויים למכירה.</p>';
+    box.querySelectorAll('[data-add]').forEach(b => b.onclick = () => {
+      Cart.add('sub-' + b.dataset.add);
+      const name = plans.find(p => p.id === b.dataset.add).name;
+      toast(`<span>🛒 מנוי ${esc(name)} נוסף לעגלה</span><a href="/cart.html" class="btn btn-sm">לעגלה ←</a>`);
+      b.textContent = '✓ נוסף לעגלה'; setTimeout(() => b.textContent = '🛒 הוספה לעגלה', 2500);
+    });
   } catch { box.closest('section').remove(); }
 })();
 document.querySelector('[data-art=wars]').innerHTML = AchsheloArt.art('wars', 'J');

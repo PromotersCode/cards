@@ -67,6 +67,9 @@ app.use(express.static(path.join(__dirname, 'public')));
 async function orderPaidEmail(token, req, test, extra = {}) {
   try {
     const o = await store.getOrder(token);
+    if (o && !extra.pendingBit && o.status === 'paid') {
+      try { await members.creditOrder(o); } catch (e) { console.error('[order subscription credit]', o.number, e.message); }
+    }
     if (o) await mailer.notifyOrder(o, { test, adminUrl: baseUrl(req) + '/admin', ...extra });
   } catch (e) { console.error('[order mail]', e.message); }
 }
@@ -222,19 +225,19 @@ app.post('/api/checkout', async (req, res) => {
   if (fullName.split(' ').length < 2) throw userError('יש למלא שם מלא (שם פרטי ושם משפחה)');
   if (!/^05\d{8}$/.test(phone)) throw userError('מספר נייד לא תקין');
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw userError('כתובת אימייל לא תקינה');
-  if (delivery === 'ship' && !address) throw userError('יש למלא כתובת למשלוח');
-
   const q = await quote(items, couponCode, delivery);
+  if (q.delivery === 'ship' && !address) throw userError('יש למלא כתובת למשלוח');
+  if (q.hasSubs && !email) throw userError('יש למלא אימייל: המנוי נטען לחשבון של המייל הזה');
   if (q.couponError) throw userError(q.couponError);
   if (q.total <= 0) throw userError('סכום ההזמנה לא תקין');
 
   const token = crypto.randomBytes(16).toString('hex');
   const number = await store.createOrder(token, {
-    customer_name: fullName, phone, email, notes, delivery,
-    address: delivery === 'pickup' ? `איסוף עצמי — ${(await shippingSettings.get()).pickupLocation}` : address,
+    customer_name: fullName, phone, email, notes, delivery: q.delivery,
+    address: q.delivery === 'digital' ? 'מנוי דיגיטלי, בלי משלוח' : q.delivery === 'pickup' ? `איסוף עצמי — ${(await shippingSettings.get()).pickupLocation}` : address,
     subtotal: q.subtotal, discount: q.discount, shipping: q.shipping, total: q.total,
     coupon_code: q.coupon?.code || null, payment_method: method,
-    items: q.lines.map(l => ({ product_id: l.productId, name: l.name, unit_price: l.unitPrice, qty: l.qty })),
+    items: q.lines.map(l => ({ product_id: l.productId, name: l.name, unit_price: l.unitPrice, qty: l.qty, ...(l.digital ? { sub_value: l.subValue } : {}) })),
   });
   const order = { ...(await store.getOrder(token)), public_token: token, id: number };
 
@@ -257,7 +260,7 @@ app.post('/api/checkout', async (req, res) => {
 app.get('/api/orders/:token', async (req, res) => {
   const o = await store.getOrder(req.params.token);
   if (!o) return res.status(404).json({ error: 'ההזמנה לא נמצאה' });
-  const out = { id: o.number, status: o.status, delivery: o.delivery || 'ship', pickupLocation: o.delivery === 'pickup' ? String(o.address || '').replace(/^איסוף עצמי — /, '') : undefined, total: o.total, subtotal: o.subtotal, discount: o.discount, shipping: o.shipping,
+  const out = { id: o.number, status: o.status, delivery: o.delivery || 'ship', hasSubs: o.items.some(i => i.sub_value), email: o.items.some(i => i.sub_value) ? o.email : undefined, pickupLocation: o.delivery === 'pickup' ? String(o.address || '').replace(/^איסוף עצמי — /, '') : undefined, total: o.total, subtotal: o.subtotal, discount: o.discount, shipping: o.shipping,
     paymentMethod: o.payment_method, items: o.items.map(({ name, unit_price, qty }) => ({ name, unit_price, qty })) };
   if (o.payment_method === 'bitmanual') {
     const bm = await payments.bitManual();
@@ -485,7 +488,7 @@ app.put('/api/admin/orders/:key/status', async (req, res) => {
   if (!o) return res.status(404).json({ error: 'לא נמצא' });
   // ביט ידני: אחרי שראיתם את ההעברה מאשרים כאן, וזה מוריד מלאי ומעדכן קופון כמו תשלום רגיל
   if (o.status === 'pending' && s === 'paid' && o.payment_method === 'bitmanual') {
-    await store.markPaid(o.id, { transactionId: 'BIT-MANUAL', asmachta: '' });
+    if (await store.markPaid(o.id, { transactionId: 'BIT-MANUAL', asmachta: '' })) await members.creditOrder(await store.getOrder(o.id));
     return res.json({ ok: true });
   }
   if (o.status === 'pending' && s !== 'cancelled') throw userError('הזמנה שלא שולמה אפשר רק לבטל');
