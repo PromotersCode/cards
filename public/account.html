@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>החשבון שלי, משחקים אונליין | מנאטינג</title>
+<title>האזור האישי | מנאטינג</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -36,6 +36,8 @@
   table.ledger td, table.ledger th, table.prices td { padding: 7px 6px; border-bottom: 1px solid #eef2f5; text-align: right; }
   table.ledger td.amt { direction: ltr; text-align: left; white-space: nowrap; font-weight: 600; }
   .plus { color: #1e8a4c; } .minus { color: #c0392b; }
+  .status-line { border-radius: 14px; padding: 10px 14px; font-weight: 700; margin: 0 0 14px; }
+  .status-line.ok { background: #e3f8ea; color: #17663a; } .status-line.warn { background: #fff3c4; color: #6b4d00; }
   .notice { border-radius: 18px; padding: 14px 18px; font-weight: 600; }
   .notice.ok { background: #e3f8ea; } .notice.warn { background: #fff3c4; } .notice.bad { background: #fde2e0; }
   @media (max-width: 520px) { .panel { padding: 20px; } .bal .num { font-size: 2.1rem; } }
@@ -51,7 +53,7 @@
 </header>
 
 <section class="page-head">
-  <div class="wrap"><h1>🎮 החשבון שלי</h1></div>
+  <div class="wrap"><h1>👤 האזור האישי</h1></div>
   <svg class="wave" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0,40 C240,80 480,0 720,30 C960,60 1200,10 1440,40 L1440,70 L0,70 Z" fill="#fffbf2"/></svg>
 </section>
 
@@ -103,8 +105,8 @@ function pricesTable(prices) {
 function loginView(msg) {
   const plansP = mapi('/api/member/plans').catch(() => null);
   app.innerHTML = `${msg || ''}
-  <div class="panel"><h2>כניסה לחשבון</h2>
-    <p class="muted">כותבים מייל, מקבלים קוד של 6 ספרות ומקלידים אותו כאן. אין סיסמה לזכור.</p>
+  <div class="panel"><h2>כניסה לאזור האישי</h2>
+    <p class="muted">באזור האישי רואים את מצב המנוי, כמה יתרה נשארה וכל התנועות בחשבון, וקונים מנוי חדש. כותבים מייל, מקבלים קוד של 6 ספרות ומקלידים אותו כאן. אין סיסמה לזכור.</p>
     <form id="f1" class="row"><input type="email" id="email" required placeholder="המייל שלכם" autocomplete="email" value="${esc(Member.email())}">
       <button class="btn btn-blue" id="send">שליחת קוד</button></form>
     <form id="f2" class="row" hidden style="margin-top:14px"><input type="text" id="code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••">
@@ -139,10 +141,24 @@ function loginView(msg) {
     try {
       const r = await mapi('/api/member/verify', { email, code: document.getElementById('code').value.trim() });
       Member.save(r.token, r.email || email);
-      if (next && qs.get('need') !== 'balance') return location.href = next;
+      // לא קופצים ישר חזרה: קודם מראים את מצב המנוי והיתרה, ומשם כפתור "חזרה למשחק"
+      justIn = true;
       load();
     } catch (x) { err.textContent = x.message; b.disabled = false; }
   };
+}
+
+let justIn = false;
+// מצב המנוי במילים: פעיל או לא, וכמה משחקים היתרה מספיקה
+function statusLine(m) {
+  const paid = (m.prices || []).map(g => g.price).filter(Boolean);
+  const min = paid.length ? Math.min(...paid) : 0, max = paid.length ? Math.max(...paid) : 0;
+  if (!paid.length) return '<div class="status-line ok">🎉 כרגע כל המשחקים בחינם</div>';
+  if (m.balance >= min) {
+    const lo = Math.floor(m.balance / max), hi = Math.floor(m.balance / min);
+    return `<div class="status-line ok">✅ המנוי פעיל · היתרה מספיקה ל${lo === hi ? `-${hi}` : `-${lo} עד ${hi}`} משחקים</div>`;
+  }
+  return `<div class="status-line warn">⚠️ ${m.balance > 0 ? 'היתרה לא מספיקה למשחק נוסף' : 'אין יתרה במנוי'}. כדי לפתוח שולחן צריך לקנות מנוי (החברים שמצטרפים משחקים בחינם)</div>`;
 }
 
 function plansGrid(plans, canBuy) {
@@ -159,12 +175,12 @@ async function load() {
   let m;
   try { m = await mapi('/api/member/me'); }
   catch (e) { if (e.need === 'login') { Member.clear(); return loginView(note()); } app.innerHTML = `<div class="panel"><p class="err">${esc(e.message)}</p></div>`; return; }
-  const n = note(m);
+  const n = note(m) || (justIn ? `<div class="notice ok">👋 נכנסת בהצלחה בתור ${esc(m.email)}</div>` : '');
   app.innerHTML = `${n}
-  <div class="panel"><div class="bal"><div><div class="muted">היתרה שלי</div><div class="num">${nis(m.balance)}</div>
+  <div class="panel"><h2 style="margin-top:0">מצב המנוי שלי</h2>${statusLine(m)}<div class="bal"><div><div class="muted">היתרה שלי</div><div class="num">${nis(m.balance)}</div>
       ${m.balance > 0 && m.expires_at ? `<div class="muted">נשמרת עד ${date(m.expires_at)}, ומתחדשת בכל משחק או קנייה</div>` : ''}</div>
     <div style="text-align:left"><div class="muted">${esc(m.email)}</div><button class="btn btn-ghost btn-sm" id="logout">יציאה</button></div></div>
-    ${next ? `<p style="margin-top:14px"><a class="btn" href="${esc(next)}">⬅ חזרה למשחק</a></p>` : `<p style="margin-top:14px" class="row"><a class="btn btn-sm" href="/play.html">אחשלו</a><a class="btn btn-sm" href="/kings.html">מלכי יהודה</a><a class="btn btn-sm" href="/wars.html">מלחמות ישראל</a><a class="btn btn-sm" href="/pampam.html">פעם פעם</a><a class="btn btn-sm" href="/tarmil.html">תרמיל ומקל</a></p>`}
+    ${next ? `<p style="margin-top:14px"><a class="btn" href="${esc(next)}">⬅ חזרה למשחק</a></p>` : `<p style="margin-top:14px" class="row"><a class="btn btn-sm" href="/play.html">אחשלו</a><a class="btn btn-sm" href="/kings.html">מלכי יהודה</a><a class="btn btn-sm" href="/wars.html">מלחמות ישראל</a><a class="btn btn-sm" href="/pampam.html">פעם פעם</a><a class="btn btn-sm" href="/tarmil.html">תרמיל ומקל</a><a class="btn btn-sm" href="/dla.html">דְלֹאיָדַע</a></p>`}
   </div>
   <div class="panel" id="buy"><h2>קניית מנוי</h2>
     ${m.plans.length ? plansGrid(m.plans, true) : '<p class="muted">אין כרגע מנויים למכירה.</p>'}
@@ -200,7 +216,7 @@ function note(m) {
   }
   if (qs.get('cancelled')) return '<div class="notice bad">התשלום לא הושלם, ולא חויבתם. אפשר לנסות שוב.</div>';
   if (qs.get('need') === 'balance') return `<div class="notice warn">💡 אין מספיק יתרה כדי להתחיל את המשחק. אפשר לקנות מנוי כאן, ואז לחזור לשולחן.</div>`;
-  if (next && !m) return '<div class="notice warn">כדי לפתוח שולחן צריך להתחבר לחשבון המנוי.</div>';
+  if (next && !m) return '<div class="notice warn">כדי לפתוח שולחן במשחק אונליין, נכנסים קודם לאזור האישי.</div>';
   if (qs.get('buy') && !m) return '<div class="notice warn">👋 כדי לקנות מנוי, נכנסים קודם עם המייל. זה לוקח חצי דקה, ואז ממשיכים לקנייה.</div>';
   return '';
 }

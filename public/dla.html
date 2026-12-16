@@ -244,7 +244,7 @@ function home() {
       <label class="lbl">אורך המשחק</label><div class="seg" id="h-length">${Object.entries(R.DATA.lengths).map(([k, v], i) => `<button data-v="${k}" class="${i ? '' : 'on'}">${v.label}<br><small>עד ${v.target} נקודות</small></button>`).join('')}</div>
       ${hintsSeg('h-hints', true)}
       <div class="row-btns"><button class="btn gold" id="create">פתיחת שולחן ✨</button></div><p class="err" id="h-err"></p>
-      <p style="text-align:center;margin:6px 0 0;font-size:.9rem"><a href="/account.html" id="acc-link" style="color:inherit">👤 החשבון שלי</a></p>
+      <p style="text-align:center;margin:6px 0 0;font-size:.9rem"><a href="/account.html" id="acc-link" style="color:inherit">👤 האזור האישי</a></p>
     </div>
     <div class="panel" style="margin-top:14px">
       <label class="lbl" for="j-code" style="margin-top:0">יש לכם קוד של שולחן?</label>

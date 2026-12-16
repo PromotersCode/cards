@@ -196,7 +196,7 @@ function renderHome() {
     <div class="box"><h2>פותחים שולחן חדש</h2>
       <label class="lbl" for="h-name">השם שלך</label><input class="field" id="h-name" maxlength="16" autocomplete="nickname" value="${esc(store.get('pampam:name') || '')}">
       <label class="lbl" style="margin-top:12px">אורך המשחק</label>${lenSeg('normal')}
-      <div class="row-btns"><button class="btn btn-grape" id="create">פתיחת שולחן ✨</button></div><p class="err" id="h-err"></p><p style="text-align:center;margin:6px 0 0;font-size:.9rem"><a href="/account.html" id="acc-link" style="color:inherit">👤 החשבון שלי</a></p></div>
+      <div class="row-btns"><button class="btn btn-grape" id="create">פתיחת שולחן ✨</button></div><p class="err" id="h-err"></p><p style="text-align:center;margin:6px 0 0;font-size:.9rem"><a href="/account.html" id="acc-link" style="color:inherit">👤 האזור האישי</a></p></div>
     <div class="box"><h2>יש לכם קוד?</h2>
       <input class="field" id="j-code" maxlength="5" autocapitalize="characters" autocomplete="off" aria-label="קוד השולחן" style="letter-spacing:4px;direction:ltr;text-align:center;font-size:1.3rem">
       <div class="row-btns"><button class="btn btn-blue" id="go">הצטרפות</button></div><p class="err" id="j-err"></p></div>${rulesLink}`);

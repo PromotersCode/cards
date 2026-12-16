@@ -110,3 +110,26 @@ async function storeConfig() {
   document.querySelectorAll('[data-store-name]').forEach(el => el.textContent = cfg.storeName);
   return cfg;
 }
+
+// כפתור "האזור האישי" בכותרת של כל עמוד: "כניסה" למי שלא מחובר, והיתרה למי שמחובר
+(() => {
+  if (typeof document === 'undefined') return;
+  const add = () => {
+    const cart = document.querySelector('.topbar .cart-btn');
+    if (!cart || document.querySelector('.topbar .me-btn')) return;
+    let token = ''; try { token = localStorage.getItem('member:token') || ''; } catch {}
+    const a = document.createElement('a');
+    a.href = '/account.html'; a.className = 'btn me-btn';
+    a.setAttribute('aria-label', 'האזור האישי');
+    a.innerHTML = `👤 <span class="me-txt">${token ? 'האזור האישי' : 'כניסה'}</span>`;
+    if (location.pathname === '/account.html') a.setAttribute('aria-current', 'page');
+    cart.before(a);
+    if (!token) return;
+    fetch('/api/member/me', { headers: { 'x-member': token } }).then(r => r.ok ? r.json() : null).then(m => {
+      if (!m) return;
+      a.querySelector('.me-txt').textContent = '₪' + (m.balance / 100).toLocaleString('he-IL', { maximumFractionDigits: 2 });
+      a.title = `${m.email} · היתרה במנוי`;
+    }).catch(() => {});
+  };
+  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', add) : add();
+})();
