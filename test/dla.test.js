@@ -78,13 +78,16 @@ test('הצעת צלעות: suggest מחזיר את הצלע הנכונה לכל 
 
 // ───── מצבים לבדיקה ─────
 function game(n = 4, seed = 3, opt = {}) { return E.newGame({ level: 'easy', length: 'short', players: players(n), ...opt }, ctx(seed)); }
-// מעמיד את קלף הפעולה בראש הקופה ומושך אותו
+// מעמיד את קלף הפעולה בראש הקופה, השחקן שבתור מושך אותו ליד ומפעיל אותו
 function drawAction(s, key, seed = 5) {
   const id = R.DATA.actionCards.find(a => a.key === key).id;
   s = structuredClone(s); s.deck = [id, ...s.deck.filter(c => c !== id)];
   for (const p of s.players) p.hand = p.hand.filter(c => c !== id);
   s.discard = s.discard.filter(c => c !== id);
-  return E.applyAction(s, s.players[s.turn].pid, { type: 'take', from: 'deck' }, ctx(seed));
+  const pid = s.players[s.turn].pid;
+  s = E.applyAction(s, pid, { type: 'take', from: 'deck' }, ctx(seed));
+  assert.ok(s.players[s.turn].hand.includes(id), 'קלף הפעולה נכנס ליד');
+  return E.applyAction(s, pid, { type: 'play', card: id }, ctx(seed));
 }
 
 test('הכנה: מחלקים רק קלפי מילים, הערימה הגלויה נפתחת בקלף מילים, כל 54 הקלפים קיימים', () => {
@@ -231,13 +234,33 @@ for (const dir of [1, -1]) {
     assert.deepEqual({ pid: s.peeks[0].pid, card: s.peeks[0].card, until: s.peeks[0].until }, { pid: by.pid, card: t.hand[1], until: 6000 });
   });
 }
-test('קלף פעולה מהקופה: אחריו מושכים קלף נוסף, והפעולה מונחת בערימה', () => {
+test('קלף פעולה: נכנס ליד ולא מתבצע מיד; מפעילים מתי שרוצים, ואחר כך התור ממשיך', () => {
   let s = game(3, 31);
-  s = drawAction(s, 'venahafoch_hu');
-  const by = s.players[s.turn], n = by.hand.length;
+  const id = R.DATA.actionCards.find(a => a.key === 'venahafoch_hu').id;
+  s.deck = [id, ...s.deck.filter(c => c !== id)];
+  const by = s.players[s.turn];
+  s = E.applyAction(s, by.pid, { type: 'take', from: 'deck' }, ctx());
+  assert.equal(s.phase, 'main'); assert.ok(s.players[s.turn].hand.includes(id));
+  // אי אפשר להפעיל קלף פעולה בתור של מישהו אחר, ואי אפשר להכריז איתו
+  const other = s.players[(s.turn + 1) % 3];
+  assert.throws(() => E.applyAction(s, other.pid, { type: 'play', card: id }, ctx()), /לא התור/);
+  s = E.applyAction(s, by.pid, { type: 'play', card: id }, ctx());
+  assert.equal(s.phase, 'action');
   s = E.applyAction(s, by.pid, { type: 'choose', mode: 'reverse' }, ctx());
-  assert.ok(s.discard.includes(R.DATA.actionCards.find(a => a.key === 'venahafoch_hu').id));
-  if (s.phase === 'main') assert.equal(s.players.find(x => x.pid === by.pid).hand.length, n + 1);
+  assert.equal(s.phase, 'main'); assert.equal(s.discard.at(-1), id); assert.equal(s.dir, -1);
+  // אפשר גם להפעיל לפני הלקיחה, ואז ממשיכים ללקיחה
+  let t = game(3, 32); t.players[t.turn].hand.push(id); t.deck = t.deck.filter(c => c !== id);
+  t = E.applyAction(t, t.players[t.turn].pid, { type: 'play', card: id }, ctx());
+  t = E.applyAction(t, t.players[t.turn].pid, { type: 'choose', mode: 'reverse' }, ctx());
+  assert.equal(t.phase, 'take');
+});
+test('קלף פעולה אפשר גם להניח בלי להפעיל אותו', () => {
+  let s = game(3, 33);
+  const id = R.DATA.actionCards[0].id; s.deck = [id, ...s.deck.filter(c => c !== id)];
+  const by = s.players[s.turn];
+  s = E.applyAction(s, by.pid, { type: 'take', from: 'deck' }, ctx());
+  s = E.applyAction(s, by.pid, { type: 'place', card: id }, ctx());
+  assert.equal(s.discard.at(-1), id);
 });
 test('זמן: תור שנגמר מבוצע אוטומטית; בחירה מקבילה שנגמרה נבחרת אקראית', () => {
   let s = game(3, 41);

@@ -49,6 +49,9 @@ function bot(s, rng) {
     const useTop = top && R.isWord(top) && potential(s, [...p.hand, top]) > potential(s, p.hand) + 0.05;
     return [p.pid, { type: 'take', from: useTop ? 'discard' : 'deck' }];
   }
+  // בוט פשוט: מפעיל קלף פעולה ברגע שיש לו
+  const act = p.hand.find(c => R.isAction(c) && s.forced[p.pid] !== c);
+  if (act) return [p.pid, { type: 'play', card: act }];
   if (!s.declared) { const d = bestDeclare(s, p); if (d) return [p.pid, { type: 'declare', idiom: d.idiom, picks: d.picks }]; }
   const forced = s.forced[p.pid];
   return [p.pid, { type: 'place', card: forced && p.hand.includes(forced) ? forced : worst(s, p, rng) }];
