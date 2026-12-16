@@ -111,6 +111,18 @@
   .order-list { columns: 2; column-gap: 18px; padding-inline-start: 28px; margin: 10px 0; font-weight: 600; font-size: 1.05rem; }
   .order-list li { padding: 4px 0; }
   html[data-theme="wars"] .order-list { columns: 1; }
+  .scores { display: grid; gap: 10px; }
+  .sc-player { border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; }
+  .sc-player.lead { background: var(--sun-soft); }
+  .sc-head { display: flex; justify-content: space-between; align-items: center; }
+  .sc-hand { margin-top: 8px; }
+  .sc-label { font-size: .85rem; margin-bottom: 3px; }
+  .mini-row { --cw: 44px; display: flex; gap: 4px; direction: rtl; flex-wrap: nowrap; }
+  .mini-wrap { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+  .mini-wrap .card { box-shadow: 0 2px 0 rgba(0,0,0,.2); border-radius: 6px; }
+  .mini-wrap.used .card { outline: 3px solid #1fa25c; outline-offset: 1px; }
+  .mini-wrap.unused .card { opacity: .38; filter: grayscale(.6); }
+  .mini-wrap .as { font-size: .62rem; color: var(--ink-soft); white-space: nowrap; }
   .hchip { display: inline-block; background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; margin: 2px; font-size: .8rem; white-space: nowrap; }
   .score-final { list-style: none; padding: 0; margin: 10px 0; }
   .score-final li { display: flex; justify-content: space-between; padding: 10px 14px; border-radius: 14px; background: var(--paper); margin-bottom: 6px; font-weight: 600; }
@@ -401,10 +413,18 @@ function renderGame(s) {
 function scoreTable(s) {
   const sorted = [...s.players].sort((a, b) => b.score - a.score);
   const lead = sorted[0]?.score || 0;
-  return `<table class="scores"><thead><tr><th>שחקן</th><th>ידיים שסגר/ה</th><th>סה"כ</th></tr></thead><tbody>${sorted.map(p => `<tr${p.score === lead && lead > 0 ? ' class="lead"' : ''}>
-    <td><b>${p.score === lead && lead > 0 ? '👑 ' : ''}${esc(p.name)}</b></td>
-    <td>${(p.hands || []).length ? p.hands.map(h => `<span class="hchip">${esc(h.name)} <b>+${h.pts}</b></span>`).join('') : '<span class="muted">עדיין כלום</span>'}</td>
-    <td class="tot">${p.score}</td></tr>`).join('')}</tbody></table>`;
+  return `<div class="scores">${sorted.map(p => `<div class="sc-player${p.score === lead && lead > 0 ? ' lead' : ''}">
+    <div class="sc-head"><b>${p.score === lead && lead > 0 ? '👑 ' : ''}${esc(p.name)}</b><span class="tot">${p.score}</span></div>
+    ${(p.hands || []).length ? p.hands.map(handRow).join('') : '<p class="muted" style="margin:2px 0">עדיין לא סגר/ה שורה</p>'}
+  </div>`).join('')}</div>`;
+}
+// יד שנסגרה: 5 הקלפים לפי הסדר בשורה, והקלפים שנתנו את הניקוד מסומנים
+function handRow(h) {
+  if (!h.cards) return `<div class="sc-hand"><span class="hchip">${esc(h.name)} <b>+${h.pts}</b></span></div>`;
+  const used = new Set(h.used || []), as = h.as || {};
+  const names = R.THEMES[THEME].short || R.THEMES[THEME].names;
+  return `<div class="sc-hand"><div class="sc-label">${esc(h.name)} <b>+${h.pts}</b></div>
+    <div class="mini-row">${h.cards.map((id, i) => `<div class="mini-wrap ${used.has(i) ? 'used' : 'unused'}">${cardHtml(id)}${as[i] != null ? `<small class="as">= ${esc(names[as[i] - 1])}</small>` : ''}</div>`).join('')}</div></div>`;
 }
 function showScores() {
   if (!state) return;

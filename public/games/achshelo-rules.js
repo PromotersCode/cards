@@ -75,14 +75,16 @@
     const anyOrder = () => { const s = T.slice().sort((a, b) => a - b); return s.every((t, i) => i === 0 || t === s[i - 1] + 1); };
     const straight = mode === 'hard' ? ordered() : anyOrder();
 
-    if (straight && oneColor) return 10;
+    const ALL = [0, 1, 2, 3, 4].slice(0, n);
+    const ofTribe = t => ALL.filter(i => T[i] === t);
+    if (straight && oneColor) return { pts: 10, used: ALL };
     const tribeOfMust = T[must];
-    for (const t in counts) if (counts[t] >= 4 && Number(t) === tribeOfMust) return 8;
+    for (const t in counts) if (counts[t] >= 4 && Number(t) === tribeOfMust) return { pts: 8, used: ofTribe(tribeOfMust) };
     const cv = Object.values(counts).sort((a, b) => b - a);
-    if (cv[0] === 3 && cv[1] === 2) return 6;
-    if (oneColor) return 5;
-    if (straight) return 4;
-    if (counts[tribeOfMust] === 3) return 3;
+    if (cv[0] === 3 && cv[1] === 2) return { pts: 6, used: ALL };
+    if (oneColor) return { pts: 5, used: ALL };
+    if (straight) return { pts: 4, used: ALL };
+    if (counts[tribeOfMust] === 3) return { pts: 3, used: ofTribe(tribeOfMust) };
 
     // זוג = שני שבטים עוקבים. במסלול המאתגר הם גם יושבים צמודים בשורה
     const pairs = [];
@@ -93,27 +95,30 @@
     }
     const withMust = pairs.filter(p => p.includes(must));
     for (const p of withMust) for (const q of pairs)
-      if (q !== p && !q.includes(p[0]) && !q.includes(p[1])) return 2;
-    if (withMust.length) return 1;
-    return 0;
+      if (q !== p && !q.includes(p[0]) && !q.includes(p[1])) return { pts: 2, used: [...p, ...q].sort((a, b) => a - b) };
+    if (withMust.length) return { pts: 1, used: withMust[0] };
+    return { pts: 0, used: [] };
   }
 
   const memo = new Map();
-  // cards: 5 מזהי קלפים לפי הסדר בשורה. מחזיר { pts, name } או pts=0 אם אין יד חוקית
+  // cards: 5 מזהי קלפים לפי הסדר בשורה. מחזיר { pts, name, used, as } או pts=0 אם אין יד חוקית.
+  // used: האינדקסים של הקלפים שיוצרים את היד. as: איזה שבט כל ג'וקר שבשימוש מייצג
   function scoreLine(cards, mode, must) {
     const key = cards.join(',') + '|' + mode + '|' + must;
     if (memo.has(key)) return memo.get(key);
     const P = cards.map(parse);
     const jokers = P.map((p, i) => (p.joker ? i : -1)).filter(i => i >= 0);
     const T = P.map(p => (p.joker ? 0 : p.t)), C = P.map(p => (p.joker ? null : p.c));
-    let best = 0;
+    let best = { pts: 0, used: [] }, bestT = T.slice();
     const assign = k => {
-      if (best === 10) return;
-      if (k === jokers.length) { best = Math.max(best, bestFixed(T, C, mode, must)); return; }
+      if (best.pts === 10) return;
+      if (k === jokers.length) { const f = bestFixed(T, C, mode, must); if (f.pts > best.pts) { best = f; bestT = T.slice(); } return; }
       for (let t = 1; t <= 12; t++) { T[jokers[k]] = t; assign(k + 1); }
     };
     assign(0);
-    const r = { pts: best, name: best ? handByPts[best].name : '' };
+    const as = {};
+    for (const j of jokers) if (best.used.includes(j)) as[j] = bestT[j];
+    const r = { pts: best.pts, name: best.pts ? handByPts[best.pts].name : '', used: best.used, as };
     if (memo.size > 5000) memo.clear();
     memo.set(key, r);
     return r;
@@ -162,7 +167,7 @@
       const cards = cells.map(c => m.get(keyOf(c.x, c.y)));
       const must = cells.findIndex(c => c.x === x && c.y === y);
       const s = scoreLine(cards, mode, must);
-      lines.push({ kind, cells, cards, pts: s.pts, name: s.name });
+      lines.push({ kind, cells, cards, pts: s.pts, name: s.name, used: s.used, as: s.as });
     }
     // חוק הקלף החמישי: מותר להשלים רק שורה שיש בה יד מהטבלה
     const legal = lines.every(l => l.pts > 0);
