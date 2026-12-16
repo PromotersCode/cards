@@ -34,7 +34,7 @@
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; }
   .chips span { background: var(--soft, var(--green-soft)); border-radius: 99px; padding: 4px 12px; font-size: .9rem; font-weight: 600; }
   .game .btn { background: var(--c, var(--green)); box-shadow: 0 5px 0 rgba(0,0,0,.18); }
-  .plans-sec { margin: 10px 0 40px; text-align: center; }
+  .plans-sec { margin: 40px 0 20px; text-align: center; }
   .plans-sec h2 { font-family: Fredoka, Rubik, sans-serif; font-size: 2rem; margin: 0 0 6px; }
   .on-plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px; margin: 22px 0 14px; text-align: center; }
   .on-plan { background: #fff; border-radius: 28px; padding: 24px 20px; box-shadow: var(--shadow); border: 3px solid transparent; display: flex; flex-direction: column; gap: 8px; position: relative; }
@@ -47,6 +47,11 @@
   .on-plan li { padding: 3px 0; }
   .on-plan .btn { margin-top: auto; }
   .plans-terms { color: var(--ink-soft); font-size: .95rem; max-width: 720px; margin: 0 auto; }
+  .have-sub { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; background: linear-gradient(135deg, #fff4d6, #ffe7a3); border: 3px dashed var(--sun); border-radius: 26px; padding: 18px 24px; margin: 10px 0 0; }
+  .have-sub b { display: block; font-family: Fredoka, Rubik, sans-serif; font-size: 1.5rem; }
+  .have-sub span { color: var(--ink-soft); }
+  .have-sub .btn { font-size: 1.1rem; }
+  @media (max-width: 720px) { .have-sub { text-align: center; justify-content: center; } }
   .family-note { text-align: center; margin: 10px auto 50px; max-width: 680px; }
   .family-note h2 { font-family: Fredoka, Rubik, sans-serif; }
   @media (max-width: 720px) {
@@ -89,6 +94,18 @@
       <div class="on-step"><b class="n">1</b><div><b>פותחים שולחן</b><br><span class="muted">בוחרים משחק ולוחצים "פתיחת שולחן"</span></div></div>
       <div class="on-step"><b class="n">2</b><div><b>שולחים קוד</b><br><span class="muted">קישור אחד בוואטסאפ לכל המשפחה</span></div></div>
       <div class="on-step"><b class="n">3</b><div><b>משחקים יחד</b><br><span class="muted">כל אחד מהטלפון שלו, בזמן אמת</span></div></div>
+    </div>
+
+    <section class="plans-sec" id="plans">
+      <h2>💳 המנויים</h2>
+      <p class="muted">רק מי שפותח את השולחן צריך מנוי. כל החברים שמצטרפים עם הקוד משחקים בחינם.</p>
+      <div class="on-plans" id="plans-list"><div class="spinner"></div></div>
+      <p class="plans-terms">היתרה נשמרת 12 חודשים מהשימוש האחרון בה (קנייה או משחק), ומתאפסת אם לא משתמשים בה 12 חודשים. אין החזרים על מנוי שנרכש.</p>
+    </section>
+
+    <div class="have-sub">
+      <div><b>🎟️ יש לכם כבר מנוי?</b><span>בחרו משחק ופתחו שולחן. החברים מצטרפים בחינם עם הקוד.</span></div>
+      <a href="#games" class="btn">פתחו שולחן ←</a>
     </div>
 
     <div class="games" id="games">
@@ -174,12 +191,6 @@
       </article>
     </div>
 
-    <section class="plans-sec" id="plans">
-      <h2>💳 המנויים</h2>
-      <p class="muted">רק מי שפותח את השולחן צריך מנוי. כל החברים שמצטרפים עם הקוד משחקים בחינם.</p>
-      <div class="on-plans" id="plans-list"><div class="spinner"></div></div>
-      <p class="plans-terms">היתרה נשמרת 12 חודשים מהשימוש האחרון בה (קנייה או משחק), ומתאפסת אם לא משתמשים בה 12 חודשים. אין החזרים על מנוי שנרכש.</p>
-    </section>
 
     <div class="family-note panel">
       <h2>🎉 למה זה כיף?</h2>
