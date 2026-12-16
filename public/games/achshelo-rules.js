@@ -10,6 +10,23 @@
   const FATHERS = { A: 'אברהם', I: 'יצחק', Y: 'יעקב' };
   const SIZE = 5; // הרשת לעולם לא יותר מ-5 לרוחב ו-5 לגובה
 
+  // וריאציות: אותם כללים, 12 קלפים אחרים בסדר משלהם וג'וקר משלהם.
+  // short: השם הקצר שנכנס על הקלף (כשהשם המלא ארוך)
+  const THEMES = {
+    tribes: { names: TRIBES, jokers: FATHERS },
+    kings: {
+      names: ['דוד', 'שלמה', 'רחבעם', 'אסא', 'יהושפט', 'יואש', 'עוזיהו', 'אחז', 'חזקיהו', 'מנשה', 'יאשיהו', 'צדקיהו'],
+      jokers: { A: 'שמואל', I: 'שמואל', Y: 'שמואל' },
+    },
+    wars: {
+      names: ['מלחמת העצמאות', 'מבצע קדש', 'מלחמת ששת הימים', 'מלחמת ההתשה', 'מלחמת יום הכיפורים', 'מבצע אנטבה',
+        'מבצע ליטני', 'מלחמת לבנון הראשונה', 'מבצע דין וחשבון', 'מבצע ענבי זעם', 'מבצע חומת מגן', 'מלחמת לבנון השנייה'],
+      short: ['העצמאות', 'קדש', 'ששת הימים', 'ההתשה', 'יום כיפור', 'אנטבה', 'ליטני', "לבנון א'", 'דין וחשבון', 'ענבי זעם', 'חומת מגן', "לבנון ב'"],
+      jokers: { A: 'יהודה המכבי', I: 'יהודה המכבי', Y: 'יהודה המכבי' },
+    },
+  };
+  const themeOf = t => THEMES[t] || THEMES.tribes;
+
   const HANDS = [
     { pts: 10, name: 'רצף בצבע' },
     { pts: 8, name: 'רביעייה' },
@@ -29,10 +46,11 @@
     for (const f of Object.keys(FATHERS)) d.push('J' + f + '1', 'J' + f + '2');
     return d;
   }
-  function parse(id) {
-    if (id[0] === 'J') return { joker: true, name: FATHERS[id[1]] };
+  function parse(id, theme) {
+    const th = themeOf(theme);
+    if (id[0] === 'J') return { joker: true, name: th.jokers[id[1]] };
     const t = parseInt(id, 10), c = id.slice(String(t).length);
-    return { joker: false, t, c, name: TRIBES[t - 1], color: COLORS[c] };
+    return { joker: false, t, c, name: th.names[t - 1], short: (th.short || th.names)[t - 1], color: COLORS[c] };
   }
   function shuffle(arr, rand = Math.random) {
     const a = arr.slice();
@@ -158,5 +176,5 @@
     return hand.some(card => legalCells(board, card, mode).length > 0);
   }
 
-  return { TRIBES, COLORS, FATHERS, HANDS, SIZE, makeDeck, parse, shuffle, scoreLine, openCells, evaluateMove, legalCells, hasLegalMove, bounds };
+  return { TRIBES, THEMES, COLORS, FATHERS, HANDS, SIZE, makeDeck, parse, shuffle, scoreLine, openCells, evaluateMove, legalCells, hasLegalMove, bounds };
 });

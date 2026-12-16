@@ -42,6 +42,7 @@
   .table-top .chip { background: rgba(0,0,0,.18); border-radius: 999px; padding: 5px 12px; white-space: nowrap; }
   .table-top button { background: rgba(255,255,255,.95); color: var(--ink); box-shadow: none; padding: 6px 9px; font-size: .8rem; white-space: nowrap; }
   .table-top .chip { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .table-top .chip:first-child { flex: none; }
   .players { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 2px 10px 8px; }
   .pl { background: rgba(255,255,255,.14); color: #fff; border-radius: 999px; padding: 3px 10px; border: 2px solid transparent; transition: background .2s; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
   .pl.turn { background: #fff; color: var(--ink); border-color: var(--sun); box-shadow: 0 0 0 4px rgba(255,201,60,.45); }
@@ -102,8 +103,14 @@
   .scores td { padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
   .scores tr.lead td { background: var(--sun-soft); }
   .scores .tot { font-family: 'Fredoka', sans-serif; font-size: 1.3rem; text-align: center; }
+  .card.art { justify-content: flex-start; padding: 3px 2px 2px; }
+  .card.art .pic { width: 92%; aspect-ratio: 1; display: block; }
+  .card.art .pic svg { width: 100%; height: 100%; display: block; }
+  .card.art .nm { font-size: calc(var(--cw) * .15); line-height: 1.05; margin-top: auto; padding-bottom: 1px; }
+  .order-list .pic { display: inline-block; width: 34px; height: 34px; vertical-align: middle; margin-inline-end: 6px; }
   .order-list { columns: 2; column-gap: 18px; padding-inline-start: 28px; margin: 10px 0; font-weight: 600; font-size: 1.05rem; }
   .order-list li { padding: 4px 0; }
+  html[data-theme="wars"] .order-list { columns: 1; }
   .hchip { display: inline-block; background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; margin: 2px; font-size: .8rem; white-space: nowrap; }
   .score-final { list-style: none; padding: 0; margin: 10px 0; }
   .score-final li { display: flex; justify-content: space-between; padding: 10px 14px; border-radius: 14px; background: var(--paper); margin-bottom: 6px; font-weight: 600; }
@@ -126,7 +133,7 @@
 
 <div class="modal" id="order-modal" role="dialog" aria-modal="true" aria-labelledby="order-title">
   <div class="box"><h2 id="order-title">🔢 סדר הקלפים</h2>
-    <p class="muted">רצף וזוג הולכים לפי הסדר הזה. האבות (ג'וקרים) יכולים להיות כל אחד מהם, בכל צבע.</p>
+    <p class="muted" data-g="רצף וזוג הולכים לפי הסדר הזה. {joker} (ג'וקר) יכול להיות כל אחד מהם, בכל צבע.">רצף וזוג הולכים לפי הסדר הזה.</p>
     <ol class="order-list" id="order-list"></ol>
     <div class="row-btns"><button class="btn" data-close>חזרה למשחק</button></div></div>
 </div>
@@ -136,34 +143,34 @@
 </div>
 <div class="modal" id="rules-modal" role="dialog" aria-modal="true" aria-labelledby="rules-title">
   <div class="box rules">
-    <h2 id="rules-title">אַחְשֶׁלּוֹ: הוראות המשחק</h2>
+    <h2 id="rules-title" data-g="{title}: הוראות המשחק">אַחְשֶׁלּוֹ: הוראות המשחק</h2>
     <p class="muted">משחק קלפים ל-2 עד 6 שחקנים · כ-20 דקות</p>
     <h3>מטרת המשחק</h3>
     <p>מניחים קלפים ברשת משותפת, ומשלימים שורות ועמודות של 5 קלפים שיוצרות יד שמזכה בנקודות.</p>
     <h3>בחפיסה</h3>
-    <ul><li>48 קלפי שבטים: 12 השבטים בארבעה צבעים (אדום, כחול, חום, לבן).</li><li>6 קלפי אבות: אברהם, יצחק ויעקב הם ג'וקרים, כל אחד יכול להיות כל שבט בכל צבע.</li></ul>
+    <ul><li data-g="{count} בארבעה צבעים (אדום, כחול, חום, לבן)."></li><li data-g="{jokerCount} ({jokers}) הם ג'וקרים: כל אחד מהם יכול להיות כל {one} בכל צבע."></li></ul>
     <h3>מהלך תור</h3>
     <ul><li>בוחרים קלף מהיד ומניחים אותו צמוד לקלף שעל השולחן, לא באלכסון.</li><li>היד מושלמת ל-3 קלפים מהחפיסה אוטומטית.</li><li>הרשת גדלה לכל כיוון, אבל לעולם לא יותר מ-5 לרוחב ו-5 לגובה.</li></ul>
     <h3>צוברים נקודות</h3>
     <ul><li>מי שמניח את הקלף החמישי בשורה או בעמודה מקבל את הנקודות על היד שבה, והשורה יוצאת מהשולחן.</li><li>קלף שמשלים גם שורה וגם עמודה מזכה על שתיהן, ושתיהן יוצאות.</li><li>אם השולחן התרוקן, הופכים קלף מהחפיסה למרכז.</li></ul>
     <h3>חוק הקלף החמישי</h3>
     <p>מותר להשלים שורה או עמודה רק אם הקלף החמישי הוא חלק מאחת הידיים שבטבלה.</p>
-    <p>המשחק לא מגלה מראש כמה שווה הקלף החמישי: מניחים איפה שחושבים, והניקוד מתגלה אחרי ההנחה. אם הקלף לא סוגר יד, תופיע הודעה ותוכלו לנסות מקום או קלף אחר. אב (ג'וקר) בשורה מקבל תמיד את השבט והצבע שנותנים הכי הרבה נקודות.</p>
+    <p>המשחק לא מגלה מראש כמה שווה הקלף החמישי: מניחים איפה שחושבים, והניקוד מתגלה אחרי ההנחה. אם הקלף לא סוגר יד, תופיע הודעה ותוכלו לנסות מקום או קלף אחר. ג'וקר בשורה מקבל תמיד את הקלף והצבע שנותנים הכי הרבה נקודות.</p>
     <h3>טבלת ניקוד</h3>
     <table>
-      <tr><td><b>10</b></td><td>רצף בצבע</td><td>5 שבטים לפי הסדר ובאותו צבע</td></tr>
-      <tr><td><b>8</b></td><td>רביעייה</td><td>שבט אחד ב-4 צבעים</td></tr>
-      <tr><td><b>6</b></td><td>פול האוס</td><td>3 + 2 מאותו שבט</td></tr>
+      <tr><td><b>10</b></td><td>רצף בצבע</td><td data-g="5 {many} לפי הסדר ובאותו צבע"></td></tr>
+      <tr><td><b>8</b></td><td>רביעייה</td><td data-g="{one} אחד ב-4 צבעים"></td></tr>
+      <tr><td><b>6</b></td><td>פול האוס</td><td data-g="3 + 2 מאותו {one}"></td></tr>
       <tr><td><b>5</b></td><td>צבע</td><td>5 באותו צבע</td></tr>
-      <tr><td><b>4</b></td><td>רצף</td><td>5 שבטים לפי הסדר</td></tr>
-      <tr><td><b>3</b></td><td>שלישייה</td><td>3 מאותו שבט</td></tr>
+      <tr><td><b>4</b></td><td>רצף</td><td data-g="5 {many} לפי הסדר"></td></tr>
+      <tr><td><b>3</b></td><td>שלישייה</td><td data-g="3 מאותו {one}"></td></tr>
       <tr><td><b>2</b></td><td>שני זוגות</td><td>2 זוגות לפי הסדר</td></tr>
-      <tr><td><b>1</b></td><td>זוג</td><td>2 שבטים לפי הסדר</td></tr>
+      <tr><td><b>1</b></td><td>זוג</td><td data-g="2 {many} לפי הסדר"></td></tr>
     </table>
-    <h3>סדר השבטים</h3>
-    <p>1 ראובן · 2 שמעון · 3 לוי · 4 יהודה · 5 דן · 6 נפתלי · 7 גד · 8 אשר · 9 יששכר · 10 זבולון · 11 יוסף · 12 בנימין</p>
+    <h3 data-g="סדר ה{many}">סדר השבטים</h3>
+    <p id="rules-order"></p>
     <h3>שני מסלולי משחק</h3>
-    <ul><li><b>קל:</b> מספיק שבין 5 הקלפים יש שבטים עוקבים, בכל מקום בשורה.</li><li><b>מאתגר:</b> השבטים העוקבים צריכים לשבת צמודים ובסדר גם על השולחן (בכל כיוון).</li></ul>
+    <ul><li data-g="<b>קל:</b> מספיק שבין 5 הקלפים יש {many} עוקבים, בכל מקום בשורה."></li><li data-g="<b>מאתגר:</b> ה{many} העוקבים צריכים לשבת צמודים ובסדר גם על השולחן (בכל כיוון)."></li></ul>
     <h3>אין מהלך חוקי?</h3>
     <p>אם אף קלף ביד לא יכול להיכנס לשולחן, זורקים קלף אחד ומשלימים מהחפיסה.</p>
     <h3>סוף המשחק</h3>
@@ -174,8 +181,22 @@
 
 <script src="/common.js"></script>
 <script src="/games/achshelo-rules.js"></script>
+<script src="/games/achshelo-art.js"></script>
 <script>
 const R = window.Achshelo;
+// אותו עמוד משמש את אחשלו ואת הווריאציות שלו (השרת מגיש אותו גם ב-/kings.html וב-/wars.html)
+const THEME = { kings: 'kings', wars: 'wars' }[document.documentElement.dataset.theme] || 'tribes';
+const G = {
+  tribes: { title: 'אַחְשֶׁלּוֹ', name: 'אחשלו', icon: '🃏', page: '/play.html', one: 'שבט', many: 'שבטים', count: '48 קלפי שבטים: 12 השבטים', joker: 'אבות', jokers: 'אברהם, יצחק ויעקב', jokerCount: '6 קלפי אבות' },
+  kings: { title: 'מלכי יהודה', name: 'אחשלו: מלכי יהודה', icon: '👑', page: '/kings.html', one: 'מלך', many: 'מלכים', count: '48 קלפי מלכים: 12 מלכי בית דוד', joker: 'שמואל השופט', jokers: 'שמואל השופט, שמשח את המלכים', jokerCount: '6 קלפי שמואל' },
+  wars: { title: 'מלחמות ישראל', name: 'אחשלו: מלחמות ישראל', icon: '🎖️', page: '/wars.html', one: 'מלחמה', many: 'מלחמות', count: '48 קלפי מלחמות: 12 מלחמות ומבצעים', joker: 'יהודה המכבי', jokers: 'יהודה המכבי, גיבור החשמונאים', jokerCount: '6 קלפי יהודה המכבי' },
+}[THEME];
+const ART = window.AchsheloArt;
+const parse = id => R.parse(id, THEME);
+const orderNames = () => R.THEMES[THEME].names;
+// טקסטים בהוראות לפי הווריאציה
+document.querySelectorAll('[data-g]').forEach(el => { el.innerHTML = el.dataset.g.replace(/\{(\w+)\}/g, (m, k) => G[k]); });
+document.getElementById('rules-order').textContent = R.THEMES[THEME].names.join(' · ');
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
 const code = (params.get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
@@ -201,21 +222,26 @@ async function gapi(path, body) {
 
 // ───── קלף ─────
 function cardHtml(id, extra = '') {
-  const c = R.parse(id);
+  const c = parse(id);
+  if (THEME !== 'tribes') {
+    const cls = c.joker ? 'j' : id.slice(String(c.t).length);
+    return `<div class="card art ${cls} ${extra}" data-card="${id}" title="${c.joker ? c.name + " (ג'וקר)" : c.name + ' ' + c.color}"><span class="pic">${ART.art(THEME, c.joker ? 'J' : c.t)}</span><span class="nm">${c.joker ? c.name : c.short}</span></div>`;
+  }
   if (c.joker) return `<div class="card j ${extra}" data-card="${id}" title="${c.name} (ג'וקר)"><span class="star">★</span><span class="nm">${c.name}</span></div>`;
   return `<div class="card ${id.slice(String(c.t).length)} ${extra}" data-card="${id}" title="${c.name} ${c.color}"><span class="nm">${c.name}</span></div>`;
 }
 
 // ───── מסכים ─────
 function shell(inner) { app.innerHTML = `<div class="play-main"><div class="wrap center-col">${inner}</div></div>`; }
+const modeNote = m => m === 'hard' ? `ה${G.many} העוקבים צריכים לשבת צמודים ובסדר על השולחן.` : `מספיק שבין 5 הקלפים יש ${G.many} עוקבים, בכל מקום בשורה.`;
 const modeSeg = (sel) => `<div class="seg" role="group" aria-label="מסלול משחק">
   <button type="button" data-mode="easy" aria-pressed="${sel === 'easy'}">קל</button>
   <button type="button" data-mode="hard" aria-pressed="${sel === 'hard'}">מאתגר</button></div>
-  <p class="seg-note" id="mode-note">${sel === 'hard' ? 'השבטים העוקבים צריכים לשבת צמודים ובסדר על השולחן.' : 'מספיק שבין 5 הקלפים יש שבטים עוקבים, בכל מקום בשורה.'}</p>`;
+  <p class="seg-note" id="mode-note">${modeNote(sel)}</p>`;
 function wireSeg(root, onChange) {
   root.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
     root.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b));
-    root.querySelector('#mode-note').textContent = b.dataset.mode === 'hard' ? 'השבטים העוקבים צריכים לשבת צמודים ובסדר על השולחן.' : 'מספיק שבין 5 הקלפים יש שבטים עוקבים, בכל מקום בשורה.';
+    root.querySelector('#mode-note').textContent = modeNote(b.dataset.mode);
     onChange && onChange(b.dataset.mode);
   });
 }
@@ -224,7 +250,7 @@ const selMode = root => root.querySelector('[data-mode][aria-pressed="true"]')?.
 function renderHome() {
   document.body.classList.add('game');
   shell(`
-    <div class="hero-mini"><h1>🃏 אַחְשֶׁלּוֹ</h1><p>כל אחד מהטלפון שלו, כולם סביב אותו שולחן</p></div>
+    <div class="hero-mini"><h1>${G.icon} ${G.title}</h1><p>כל אחד מהטלפון שלו, כולם סביב אותו שולחן</p></div>
     <div class="box"><h2>פותחים שולחן חדש</h2>
       <label class="lbl" for="h-name">השם שלך</label><input class="field" id="h-name" maxlength="16" autocomplete="nickname" value="${esc(lastName())}">
       <label class="lbl" style="margin-top:12px">מסלול משחק</label>${modeSeg('easy')}
@@ -239,25 +265,25 @@ function renderHome() {
   document.getElementById('create').onclick = async e => {
     const name = document.getElementById('h-name').value.trim();
     e.target.disabled = true;
-    try { const r = await gapi('', { name, mode: selMode(app) }); saveName(name); setId(r.code, { pid: r.pid, secret: r.secret }); location.href = '/play.html?c=' + r.code; }
+    try { const r = await gapi('', { name, mode: selMode(app), theme: THEME }); saveName(name); setId(r.code, { pid: r.pid, secret: r.secret }); location.href = G.page + '?c=' + r.code; }
     catch (err) { document.getElementById('h-err').textContent = err.message; e.target.disabled = false; }
   };
   document.getElementById('go').onclick = () => {
     const c = document.getElementById('j-code').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (c.length !== 5) { document.getElementById('j-err').textContent = 'הקוד הוא 5 תווים'; return; }
-    location.href = '/play.html?c=' + c;
+    location.href = G.page + '?c=' + c;
   };
 }
 
 function renderJoin(msg = '') {
   document.body.classList.add('game');
   shell(`
-    <div class="hero-mini"><h1>🃏 אַחְשֶׁלּוֹ</h1><p>הוזמנתם לשולחן <b style="letter-spacing:2px;direction:ltr;display:inline-block">${esc(code)}</b></p></div>
+    <div class="hero-mini"><h1>${G.icon} ${G.title}</h1><p>הוזמנתם לשולחן <b style="letter-spacing:2px;direction:ltr;display:inline-block">${esc(code)}</b></p></div>
     <div class="box"><h2>איך קוראים לך?</h2>
       <input class="field" id="name" maxlength="16" autocomplete="nickname" value="${esc(lastName())}" aria-label="השם שלך">
       <div class="row-btns"><button class="btn" id="join">כניסה לשולחן</button></div><p class="err" id="err">${esc(msg)}</p>
     </div>
-    <p style="text-align:center;margin-top:14px"><button class="linkish" style="color:#fff" data-rules>📖 איך משחקים?</button> · <a href="/play.html" style="color:#fff">פתיחת שולחן אחר</a></p>`);
+    <p style="text-align:center;margin-top:14px"><button class="linkish" style="color:#fff" data-rules>📖 איך משחקים?</button> · <a href="${G.page}" style="color:#fff">פתיחת שולחן אחר</a></p>`);
   const go = async e => {
     const name = document.getElementById('name').value.trim();
     e && (e.target.disabled = true);
@@ -275,9 +301,9 @@ function playerList(s) {
 function renderLobby(s) {
   document.body.classList.add('game');
   const link = location.origin + '/g/' + s.code;
-  const wa = 'https://wa.me/?text=' + encodeURIComponent(`בואו לשחק איתי אחשלו! 🃏\nקוד השולחן: ${s.code}\n${link}`);
+  const wa = 'https://wa.me/?text=' + encodeURIComponent(`בואו לשחק איתי ${G.name}! ${G.icon}\nקוד השולחן: ${s.code}\n${link}`);
   shell(`
-    <div class="hero-mini"><h1>🃏 אַחְשֶׁלּוֹ</h1><p>השולחן מוכן. שלחו את הקוד לשחקנים</p></div>
+    <div class="hero-mini"><h1>${G.icon} ${G.title}</h1><p>השולחן מוכן. שלחו את הקוד לשחקנים</p></div>
     <div class="box">
       <div class="code-big" aria-label="קוד השולחן">${esc(s.code)}</div>
       <p class="muted" style="text-align:center;margin:8px 0 0">נכנסים ל-<b style="direction:ltr;display:inline-block">${esc(location.host)}/g/${esc(s.code)}</b></p>
@@ -419,6 +445,7 @@ async function send(action, body) {
 
 function apply(s) {
   if (s.same) return;
+  if (s.theme && s.theme !== THEME) { location.replace(({ kings: '/kings.html', wars: '/wars.html' }[s.theme] || '/play.html') + '?c=' + s.code); return; }
   const prev = state;
   state = s;
   if (s.status === 'lobby') renderLobby(s);
@@ -435,7 +462,7 @@ async function poll(force) {
     if (!busy) apply(s);
   } catch (e) {
     if (e.status === 403) { me = null; renderJoin(); return; }
-    if (e.status === 404) { shell(`<div class="box"><h2>לא מצאנו את השולחן</h2><p>בדקו את הקוד <b>${esc(code)}</b>.</p><a class="btn" href="/play.html">פתיחת שולחן חדש</a></div>`); return; }
+    if (e.status === 404) { shell(`<div class="box"><h2>לא מצאנו את השולחן</h2><p>בדקו את הקוד <b>${esc(code)}</b>.</p><a class="btn" href="${G.page}">פתיחת שולחן חדש</a></div>`); return; }
   }
   pollTimer = setTimeout(poll, document.hidden ? 5000 : 1500);
 }
@@ -446,7 +473,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-rules]')) document.getElementById('rules-modal').classList.add('open');
   if (e.target.closest('[data-close]') || e.target.id === 'rules-modal') document.getElementById('rules-modal').classList.remove('open');
   if (e.target.closest('[data-scores]')) showScores();
-  if (e.target.closest('[data-order]')) { document.getElementById('order-list').innerHTML = R.TRIBES.map(t => `<li>${t}</li>`).join(''); document.getElementById('order-modal').classList.add('open'); }
+  if (e.target.closest('[data-order]')) { document.getElementById('order-list').innerHTML = orderNames().map((t, i) => `<li>${ART && THEME !== 'tribes' ? `<span class="pic">${ART.art(THEME, i + 1)}</span>` : ''}${t}</li>`).join('') + (THEME !== 'tribes' ? `<li style="list-style:'★ '"><span class="pic">${ART.art(THEME, 'J')}</span>${G.joker} (ג'וקר)</li>` : ''); document.getElementById('order-modal').classList.add('open'); }
   if (e.target.closest('[data-close]') || e.target.id === 'order-modal') document.getElementById('order-modal').classList.remove('open');
   if (e.target.closest('[data-close]') || e.target.id === 'scores-modal') document.getElementById('scores-modal').classList.remove('open');
 });
