@@ -11,7 +11,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>
   :root { --cream: #FBF6EA; --navy: #14284F; --ink: #2A1A12; --top: #1F4E9C; --right: #E2B33C; --bottom: #A8263B; --left: #1D6F6A;
-    --soft: #efe6d2; --muted: #7a6a5a; --ok: #1f8a4c; --cw: 104px; }
+    --soft: #efe6d2; --muted: #7a6a5a; --ok: #1f8a4c; --base: 104px; --zoom: 1; --cw: calc(var(--base) * var(--zoom)); --pw: calc(var(--cw) * .9); }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--cream); color: var(--ink); font-family: Heebo, sans-serif; -webkit-tap-highlight-color: transparent; }
   body { min-height: 100dvh; }
@@ -111,7 +111,21 @@
   .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%) translateY(120px); background: var(--navy); color: #fff; padding: 10px 18px; border-radius: 99px; z-index: 40; transition: transform .3s; max-width: 92vw; text-align: center; }
   .toast.show { transform: translateX(-50%) translateY(0); }
   .rules p, .rules li { line-height: 1.6; }
-  @media (min-width: 560px) { :root { --cw: 120px; } }
+  @media (min-width: 560px) { :root { --base: 124px; } }
+  /* דסקטופ: קלפים גדולים הרבה יותר ושולחן רחב */
+  @media (min-width: 900px) {
+    :root { --base: 160px; }
+    .wrap.tablewrap { max-width: 1180px; }
+    .topword { font-size: 1.25rem; }
+    .status { font-size: 1.2rem; }
+    .seat { min-width: 120px; font-size: 1rem; }
+    .reveal .cards { --cw: 110px; }
+    .reveal .box { max-width: 820px; }
+    .sheet { max-width: 900px; }
+  }
+  @media (max-width: 440px) { .bar .name { display: none; } .bar { gap: 5px; } .bar .chip { padding: 5px 9px; } }
+  .zoom { display: flex; gap: 4px; flex: none; }
+  .zoom button { width: 32px; height: 30px; border-radius: 9px; background: rgba(255,255,255,.16); color: #fff; font-weight: 800; font-size: 1.05rem; }
 </style>
 </head>
 <body>
@@ -135,7 +149,7 @@
   <p><b>קלפי פעולה:</b> נכנסים ליד, ומפעילים אותם בתור שלכם מתי שרוצים. אפשר גם להניח אותם בלי להפעיל. באונליין "משלוח מנות", "רעשן" ו"מתנות לאביונים" קורים מיד, כדי שאף אחד לא יחכה.</p>
   <ul id="r-actions"></ul>
   <p><b>רמזים:</b> מי שפותח את השולחן בוחר אם להפעיל אותם. עם רמזים, המילים שיש לכם ביד מסומנות במגילת הביטויים, וכפתור "סיבוב אוטומטי" מסמן ומסובב בשבילכם את הקלפים המתאימים. בלי רמזים, מחפשים לבד, כמו בשולחן.</p>
-  <p class="muted">על כל תור יש 45 שניות. מי שלא שיחק בזמן, המשחק לוקח בשבילו מהקופה ומניח קלף אקראי.</p>
+  <p class="muted">על כל תור יש דקה ורבע. מי שלא שיחק בזמן, המשחק לוקח בשבילו מהקופה ומניח קלף אקראי.</p>
   <div class="row-btns"><button class="btn ghost" data-close>סגירה</button><button class="btn red sm" id="leave-btn" hidden>יציאה מהשולחן</button></div></div></div>
 <!-- קלף פעולה -->
 <div class="modal" id="m-action"><div class="sheet" id="action-body"></div></div>
@@ -312,13 +326,14 @@ function table(s) {
   app.innerHTML = `
     <div class="bar"><span class="name">דְלֹאיָדַע</span>
       <span class="chip">🎯 ${s.target}</span><span class="chip">${esc(R.DATA.levels[s.level].label)}</span>
-      <button class="chip" data-idioms>📜 ביטויים</button><button class="chip" data-scores>🏆 ניקוד</button><button class="chip" data-rules>📖</button></div>
-    <div class="wrap" style="padding-top:4px">
+      <button class="chip" data-idioms>📜 ביטויים</button><button class="chip" data-scores>🏆 ניקוד</button><button class="chip" data-rules>📖</button>
+      <span class="zoom"><button data-zoom="-1" aria-label="הקטנת הקלפים">−</button><button data-zoom="1" aria-label="הגדלת הקלפים">+</button></span></div>
+    <div class="wrap tablewrap" style="padding-top:4px">
       <div class="seats">${s.table.map(p => `<div class="seat ${p.pid === s.turnPid ? 'turn' : ''} ${p.pid === s.me.pid ? 'me' : ''}"><b>${esc(p.name)}</b>🃏 ${p.cards} · ⭐ ${p.score}</div>`).join('')}</div>
       <div class="dir">כיוון המשחק: ${s.dir === 1 ? '⬅️ לפי סדר הישיבה' : '➡️ הפוך'}</div>
       <div class="center">
-        <div class="pile"><button class="tap ${canTake && !topIsAction && top ? 'can' : ''}" id="take-discard" ${canTake && top && !topIsAction ? '' : 'disabled'} aria-label="לקיחה מהערימה">${top ? cardHTML(top, { side: R.isAction(top) ? null : 'top' }).replace('class="wcard', 'style="--cw:92px" class="wcard').replace('class="acard', 'style="--cw:92px" class="acard') : '<div class="acard" style="--cw:92px;background:#eee"></div>'}</button>ערימה גלויה (${s.discardCount})</div>
-        <div class="pile"><button class="tap ${canTake ? 'can' : ''}" id="take-deck" ${canTake ? '' : 'disabled'} aria-label="לקיחה מהקופה">${backHTML('92px')}</button>קופה (${s.deckCount})</div>
+        <div class="pile"><button class="tap ${canTake && !topIsAction && top ? 'can' : ''}" id="take-discard" ${canTake && top && !topIsAction ? '' : 'disabled'} aria-label="לקיחה מהערימה">${top ? cardHTML(top, { side: R.isAction(top) ? null : 'top' }).replace('class="wcard', 'style="--cw:var(--pw)" class="wcard').replace('class="acard', 'style="--cw:var(--pw)" class="acard') : '<div class="acard" style="--cw:var(--pw);background:#eee"></div>'}</button>ערימה גלויה (${s.discardCount})</div>
+        <div class="pile"><button class="tap ${canTake ? 'can' : ''}" id="take-deck" ${canTake ? '' : 'disabled'} aria-label="לקיחה מהקופה">${backHTML('var(--pw)')}</button>קופה (${s.deckCount})</div>
       </div>
       <div class="status" id="status">${statusLine(s)}</div>
       ${forcedHere ? '<div class="banner">🎭 עד דלא ידע: את הקלף המסומן חייבים להניח בתור הזה</div>' : ''}
@@ -411,7 +426,7 @@ function renderAction(s) {
   const c = R.cards.get(pd.card), mine = pd.waitingFor.includes(s.me.pid);
   const head = `<div style="display:flex;gap:12px;align-items:center"><div class="acard" style="--cw:84px"><img src="${actionImg(pd.card)}" alt=""></div><div><h2 style="margin:0">${esc(c.title)}</h2><p style="margin:4px 0 0">${esc(actText(pd.card))}</p><p class="muted" style="margin:4px 0 0">הפעיל/ה: ${esc(nameOf(pd.by))}</p></div></div>`;
   let inner = '';
-  const handPick = (label, btn) => `<p><b>${label}</b></p><div class="hand" style="--cw:84px">${s.hand.map(h => `<button class="slot ${actionSel.card === h ? 'sel' : ''}" data-a-card="${h}" style="padding:0;background:none">${cardHTML(h)}</button>`).join('')}</div>
+  const handPick = (label, btn) => `<p><b>${label}</b></p><div class="hand" style="--cw:calc(var(--base) * var(--zoom) * .8)">${s.hand.map(h => `<button class="slot ${actionSel.card === h ? 'sel' : ''}" data-a-card="${h}" style="padding:0;background:none">${cardHTML(h)}</button>`).join('')}</div>
     <div class="row-btns"><button class="btn gold" id="a-go" ${actionSel.card ? '' : 'disabled'}>${btn}</button></div>`;
   if (!mine) inner = `<p class="status">${pd.step === 'parallel' && pd.myChoice ? '✓ בחרת. מחכים לשאר השחקנים…' : `מחכים ל${pd.waitingFor.map(nameOf).map(esc).join(', ')}…`}</p>`;
   else if (pd.step === 'parallel') inner = handPick(pd.key === 'mishloach_manot' ? `בחרו קלף להעביר ל${esc(nameOf(pd.prev === s.me.pid ? '' : prevOf(s, s.me.pid)))}` : 'בחרו קלף להניח בערימה', 'בחירה');
@@ -527,6 +542,17 @@ async function poll(first) {
 // שעון שיורד בין בדיקות
 setInterval(() => { if (state?.deadlineIn != null && state.status === 'playing') { state.deadlineIn = Math.max(0, state.deadlineIn - 1000); const t = $('timer'); if (t) t.textContent = '⏱️ ' + Math.ceil(state.deadlineIn / 1000); } }, 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+
+// ───── גודל הקלפים: נשמר בטלפון/מחשב הזה ─────
+const ZOOMS = [0.75, 0.875, 1, 1.15, 1.3, 1.5, 1.75];
+let zoomI = 2; try { const z = Number(localStorage.getItem('dla:zoom')); if (ZOOMS.includes(z)) zoomI = ZOOMS.indexOf(z); } catch {}
+const setZoom = () => { document.documentElement.style.setProperty('--zoom', ZOOMS[zoomI]); try { localStorage.setItem('dla:zoom', ZOOMS[zoomI]); } catch {} };
+setZoom();
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-zoom]'); if (!b) return;
+  zoomI = Math.max(0, Math.min(ZOOMS.length - 1, zoomI + Number(b.dataset.zoom))); setZoom();
+  toast(`גודל הקלפים: ${Math.round(ZOOMS[zoomI] * 100)}%`);
+});
 
 // ───── חלונות ─────
 function open(id) { $(id).classList.add('open'); }
