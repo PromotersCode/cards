@@ -4,7 +4,9 @@
   "description": "",
   "main": "server.js",
   "scripts": {
-    "start": "node --no-warnings --env-file-if-exists=.env server.js"
+    "start": "node --no-warnings --env-file-if-exists=.env server.js",
+    "test": "node --test test/*.test.js",
+    "sim:dla": "node scripts/dla-sim.js 1000"
   },
   "dependencies": {
     "@google-cloud/firestore": "^9.4.1",

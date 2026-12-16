@@ -1,0 +1,861 @@
+{
+ "name": "דְלֹאיָדַע",
+ "edition": "מהדורת פורים",
+ "colors": {
+  "top": "#1F4E9C",
+  "right": "#E2B33C",
+  "bottom": "#A8263B",
+  "left": "#1D6F6A",
+  "cream": "#FBF6EA",
+  "ink": "#2A1A12",
+  "navy": "#14284F"
+ },
+ "levels": {
+  "easy": {
+   "label": "קל",
+   "handSize": 7,
+   "partialMin": 3
+  },
+  "medium": {
+   "label": "בינוני",
+   "handSize": 6,
+   "partialMin": 4
+  },
+  "hard": {
+   "label": "קשה",
+   "handSize": 5,
+   "partialMin": 5
+  }
+ },
+ "lengths": {
+  "short": {
+   "label": "קצר",
+   "target": 20
+  },
+  "normal": {
+   "label": "סביר",
+   "target": 30
+  },
+  "long": {
+   "label": "ארוך",
+   "target": 40
+  }
+ },
+ "idioms": [
+  {
+   "id": "I01",
+   "text": "ומתנות לאביונים",
+   "words": [
+    "ומתנות",
+    "לאביונים"
+   ],
+   "length": 2,
+   "source": "אסתר ט, כב",
+   "meaning": "מצוות היום"
+  },
+  {
+   "id": "I02",
+   "text": "ונהפוך הוא",
+   "words": [
+    "ונהפוך",
+    "הוא"
+   ],
+   "length": 2,
+   "source": "אסתר ט, א",
+   "meaning": "המצב התהפך לטובה"
+  },
+  {
+   "id": "I03",
+   "text": "והעיר שושן נבוכה",
+   "words": [
+    "והעיר",
+    "שושן",
+    "נבוכה"
+   ],
+   "length": 3,
+   "source": "אסתר ג, טו",
+   "meaning": "מבוכה ובהלה בעיר"
+  },
+  {
+   "id": "I04",
+   "text": "וכאשר אבדתי אבדתי",
+   "words": [
+    "וכאשר",
+    "אבדתי",
+    "אבדתי"
+   ],
+   "length": 3,
+   "source": "אסתר ד, טז",
+   "meaning": "מוכנות להקריב הכול"
+  },
+  {
+   "id": "I05",
+   "text": "עד דלא ידע",
+   "words": [
+    "עד",
+    "דלא",
+    "ידע"
+   ],
+   "length": 3,
+   "source": "מגילה ז ע\"ב",
+   "meaning": "מעבר לדעת ולהבחנה"
+  },
+  {
+   "id": "I06",
+   "text": "עד חצי המלכות",
+   "words": [
+    "עד",
+    "חצי",
+    "המלכות"
+   ],
+   "length": 3,
+   "source": "אסתר ה, ו",
+   "meaning": "כמעט כל דבר"
+  },
+  {
+   "id": "I07",
+   "text": "פור הוא הגורל",
+   "words": [
+    "פור",
+    "הוא",
+    "הגורל"
+   ],
+   "length": 3,
+   "source": "אסתר ג, ז",
+   "meaning": "מקור השם פורים"
+  },
+  {
+   "id": "I08",
+   "text": "והעיר שושן צהלה ושמחה",
+   "words": [
+    "והעיר",
+    "שושן",
+    "צהלה",
+    "ושמחה"
+   ],
+   "length": 4,
+   "source": "אסתר ח, טו",
+   "meaning": "שמחה בכל העיר"
+  },
+  {
+   "id": "I09",
+   "text": "חייב איניש לבסומי בפוריא",
+   "words": [
+    "חייב",
+    "איניש",
+    "לבסומי",
+    "בפוריא"
+   ],
+   "length": 4,
+   "source": "מגילה ז ע\"ב",
+   "meaning": "חובת השמחה בפורים"
+  },
+  {
+   "id": "I10",
+   "text": "משלוח מנות איש לרעהו",
+   "words": [
+    "משלוח",
+    "מנות",
+    "איש",
+    "לרעהו"
+   ],
+   "length": 4,
+   "source": "אסתר ט, כב",
+   "meaning": "מצוות היום"
+  },
+  {
+   "id": "I11",
+   "text": "משנכנס אדר מרבין בשמחה",
+   "words": [
+    "משנכנס",
+    "אדר",
+    "מרבין",
+    "בשמחה"
+   ],
+   "length": 4,
+   "source": "תענית כט ע\"א",
+   "meaning": "אדר הוא חודש של שמחה"
+  },
+  {
+   "id": "I12",
+   "text": "נכנס יין יצא סוד",
+   "words": [
+    "נכנס",
+    "יין",
+    "יצא",
+    "סוד"
+   ],
+   "length": 4,
+   "source": "עירובין סה ע\"א",
+   "meaning": "השיכור מגלה סודות"
+  },
+  {
+   "id": "I13",
+   "text": "איש יהודי היה בשושן הבירה",
+   "words": [
+    "איש",
+    "יהודי",
+    "היה",
+    "בשושן",
+    "הבירה"
+   ],
+   "length": 5,
+   "source": "אסתר ב, ה",
+   "meaning": "פתיחת סיפור מרדכי"
+  },
+  {
+   "id": "I14",
+   "text": "ומרדכי לא יכרע ולא ישתחווה",
+   "words": [
+    "ומרדכי",
+    "לא",
+    "יכרע",
+    "ולא",
+    "ישתחווה"
+   ],
+   "length": 5,
+   "source": "אסתר ג, ב",
+   "meaning": "עמידה איתנה"
+  },
+  {
+   "id": "I15",
+   "text": "כל הפושט יד נותנים לו",
+   "words": [
+    "כל",
+    "הפושט",
+    "יד",
+    "נותנים",
+    "לו"
+   ],
+   "length": 5,
+   "source": "שו\"ע או\"ח תרצד, ג",
+   "meaning": "במתנות לאביונים לא בודקים"
+  },
+  {
+   "id": "I16",
+   "text": "זכור את אשר עשה לך עמלק",
+   "words": [
+    "זכור",
+    "את",
+    "אשר",
+    "עשה",
+    "לך",
+    "עמלק"
+   ],
+   "length": 6,
+   "source": "דברים כה, יז",
+   "meaning": "מצוות הזכירה"
+  },
+  {
+   "id": "I17",
+   "text": "ליהודים הייתה אורה ושמחה וששון ויקר",
+   "words": [
+    "ליהודים",
+    "הייתה",
+    "אורה",
+    "ושמחה",
+    "וששון",
+    "ויקר"
+   ],
+   "length": 6,
+   "source": "אסתר ח, טז",
+   "meaning": "גאולה ושמחה גדולה"
+  },
+  {
+   "id": "I18",
+   "text": "מי יודע אם לעת כזאת הגעת למלכות",
+   "words": [
+    "מי",
+    "יודע",
+    "אם",
+    "לעת",
+    "כזאת",
+    "הגעת",
+    "למלכות"
+   ],
+   "length": 7,
+   "source": "אסתר ד, יד",
+   "meaning": "אולי זו השליחות שלך"
+  }
+ ],
+ "wordCards": [
+  {
+   "id": "W01",
+   "type": "word",
+   "words": {
+    "top": "יד",
+    "bottom": "ולא",
+    "right": "לעת",
+    "left": "והעיר"
+   },
+   "image": "word_01.png"
+  },
+  {
+   "id": "W02",
+   "type": "word",
+   "words": {
+    "top": "בשושן",
+    "bottom": "שושן",
+    "right": "לא",
+    "left": "זכור"
+   },
+   "image": "word_02.png"
+  },
+  {
+   "id": "W03",
+   "type": "word",
+   "words": {
+    "top": "למלכות",
+    "bottom": "היה",
+    "right": "יכרע",
+    "left": "יד"
+   },
+   "image": "word_03.png"
+  },
+  {
+   "id": "W04",
+   "type": "word",
+   "words": {
+    "top": "נבוכה",
+    "bottom": "המלכות",
+    "right": "מרבין",
+    "left": "הגעת"
+   },
+   "image": "word_04.png"
+  },
+  {
+   "id": "W05",
+   "type": "word",
+   "words": {
+    "top": "לרעהו",
+    "bottom": "בשמחה",
+    "right": "עד",
+    "left": "עמלק"
+   },
+   "image": "word_05.png"
+  },
+  {
+   "id": "W06",
+   "type": "word",
+   "words": {
+    "top": "ושמחה",
+    "bottom": "יודע",
+    "right": "הבירה",
+    "left": "הפושט"
+   },
+   "image": "word_06.png"
+  },
+  {
+   "id": "W07",
+   "type": "word",
+   "words": {
+    "top": "איניש",
+    "bottom": "נותנים",
+    "right": "אם",
+    "left": "דלא"
+   },
+   "image": "word_07.png"
+  },
+  {
+   "id": "W08",
+   "type": "word",
+   "words": {
+    "top": "לעת",
+    "bottom": "הגורל",
+    "right": "עד",
+    "left": "חייב"
+   },
+   "image": "word_08.png"
+  },
+  {
+   "id": "W09",
+   "type": "word",
+   "words": {
+    "top": "לא",
+    "bottom": "עשה",
+    "right": "בפוריא",
+    "left": "דלא"
+   },
+   "image": "word_09.png"
+  },
+  {
+   "id": "W10",
+   "type": "word",
+   "words": {
+    "top": "נותנים",
+    "bottom": "נכנס",
+    "right": "עד",
+    "left": "יהודי"
+   },
+   "image": "word_10.png"
+  },
+  {
+   "id": "W11",
+   "type": "word",
+   "words": {
+    "top": "הבירה",
+    "bottom": "ליהודים",
+    "right": "הוא",
+    "left": "איניש"
+   },
+   "image": "word_11.png"
+  },
+  {
+   "id": "W12",
+   "type": "word",
+   "words": {
+    "top": "בשושן",
+    "bottom": "אדר",
+    "right": "נכנס",
+    "left": "שושן"
+   },
+   "image": "word_12.png"
+  },
+  {
+   "id": "W13",
+   "type": "word",
+   "words": {
+    "top": "חייב",
+    "bottom": "ידע",
+    "right": "אבדתי",
+    "left": "בשושן"
+   },
+   "image": "word_13.png"
+  },
+  {
+   "id": "W14",
+   "type": "word",
+   "words": {
+    "top": "אדר",
+    "bottom": "נבוכה",
+    "right": "עד",
+    "left": "עמלק"
+   },
+   "image": "word_14.png"
+  },
+  {
+   "id": "W15",
+   "type": "word",
+   "words": {
+    "top": "יהודי",
+    "bottom": "זכור",
+    "right": "הפושט",
+    "left": "לאביונים"
+   },
+   "image": "word_15.png"
+  },
+  {
+   "id": "W16",
+   "type": "word",
+   "words": {
+    "top": "ישתחווה",
+    "bottom": "היה",
+    "right": "שושן",
+    "left": "אורה"
+   },
+   "image": "word_16.png"
+  },
+  {
+   "id": "W17",
+   "type": "word",
+   "words": {
+    "top": "בפוריא",
+    "bottom": "ידע",
+    "right": "והעיר",
+    "left": "לך"
+   },
+   "image": "word_17.png"
+  },
+  {
+   "id": "W18",
+   "type": "word",
+   "words": {
+    "top": "וכאשר",
+    "bottom": "פור",
+    "right": "אורה",
+    "left": "יין"
+   },
+   "image": "word_18.png"
+  },
+  {
+   "id": "W19",
+   "type": "word",
+   "words": {
+    "top": "ישתחווה",
+    "bottom": "לאביונים",
+    "right": "איש",
+    "left": "צהלה"
+   },
+   "image": "word_19.png"
+  },
+  {
+   "id": "W20",
+   "type": "word",
+   "words": {
+    "top": "המלכות",
+    "bottom": "אבדתי",
+    "right": "נותנים",
+    "left": "יצא"
+   },
+   "image": "word_20.png"
+  },
+  {
+   "id": "W21",
+   "type": "word",
+   "words": {
+    "top": "ושמחה",
+    "bottom": "מי",
+    "right": "משלוח",
+    "left": "ומרדכי"
+   },
+   "image": "word_21.png"
+  },
+  {
+   "id": "W22",
+   "type": "word",
+   "words": {
+    "top": "חייב",
+    "bottom": "ויקר",
+    "right": "לאביונים",
+    "left": "סוד"
+   },
+   "image": "word_22.png"
+  },
+  {
+   "id": "W23",
+   "type": "word",
+   "words": {
+    "top": "משנכנס",
+    "bottom": "עד",
+    "right": "כזאת",
+    "left": "לבסומי"
+   },
+   "image": "word_23.png"
+  },
+  {
+   "id": "W24",
+   "type": "word",
+   "words": {
+    "top": "מנות",
+    "bottom": "הוא",
+    "right": "כל",
+    "left": "איניש"
+   },
+   "image": "word_24.png"
+  },
+  {
+   "id": "W25",
+   "type": "word",
+   "words": {
+    "top": "ונהפוך",
+    "bottom": "לרעהו",
+    "right": "שושן",
+    "left": "למלכות"
+   },
+   "image": "word_25.png"
+  },
+  {
+   "id": "W26",
+   "type": "word",
+   "words": {
+    "top": "ולא",
+    "bottom": "משנכנס",
+    "right": "איש",
+    "left": "וכאשר"
+   },
+   "image": "word_26.png"
+  },
+  {
+   "id": "W27",
+   "type": "word",
+   "words": {
+    "top": "איש",
+    "bottom": "יכרע",
+    "right": "כזאת",
+    "left": "ומתנות"
+   },
+   "image": "word_27.png"
+  },
+  {
+   "id": "W28",
+   "type": "word",
+   "words": {
+    "top": "יין",
+    "bottom": "משלוח",
+    "right": "אבדתי",
+    "left": "ושמחה"
+   },
+   "image": "word_28.png"
+  },
+  {
+   "id": "W29",
+   "type": "word",
+   "words": {
+    "top": "לו",
+    "bottom": "וששון",
+    "right": "ידע",
+    "left": "היה"
+   },
+   "image": "word_29.png"
+  },
+  {
+   "id": "W30",
+   "type": "word",
+   "words": {
+    "top": "וכאשר",
+    "bottom": "יצא",
+    "right": "חצי",
+    "left": "צהלה"
+   },
+   "image": "word_30.png"
+  },
+  {
+   "id": "W31",
+   "type": "word",
+   "words": {
+    "top": "סוד",
+    "bottom": "הייתה",
+    "right": "שושן",
+    "left": "הגורל"
+   },
+   "image": "word_31.png"
+  },
+  {
+   "id": "W32",
+   "type": "word",
+   "words": {
+    "top": "משנכנס",
+    "bottom": "לך",
+    "right": "ושמחה",
+    "left": "הבירה"
+   },
+   "image": "word_32.png"
+  },
+  {
+   "id": "W33",
+   "type": "word",
+   "words": {
+    "top": "צהלה",
+    "bottom": "הגעת",
+    "right": "בשמחה",
+    "left": "יהודי"
+   },
+   "image": "word_33.png"
+  },
+  {
+   "id": "W34",
+   "type": "word",
+   "words": {
+    "top": "בפוריא",
+    "bottom": "מנות",
+    "right": "מי",
+    "left": "סוד"
+   },
+   "image": "word_34.png"
+  },
+  {
+   "id": "W35",
+   "type": "word",
+   "words": {
+    "top": "פור",
+    "bottom": "אדר",
+    "right": "את",
+    "left": "כל"
+   },
+   "image": "word_35.png"
+  },
+  {
+   "id": "W36",
+   "type": "word",
+   "words": {
+    "top": "הוא",
+    "bottom": "לא",
+    "right": "המלכות",
+    "left": "אשר"
+   },
+   "image": "word_36.png"
+  },
+  {
+   "id": "W37",
+   "type": "word",
+   "words": {
+    "top": "מרבין",
+    "bottom": "כל",
+    "right": "וששון",
+    "left": "נבוכה"
+   },
+   "image": "word_37.png"
+  },
+  {
+   "id": "W38",
+   "type": "word",
+   "words": {
+    "top": "יד",
+    "bottom": "הגורל",
+    "right": "ישתחווה",
+    "left": "איש"
+   },
+   "image": "word_38.png"
+  },
+  {
+   "id": "W39",
+   "type": "word",
+   "words": {
+    "top": "הייתה",
+    "bottom": "ומתנות",
+    "right": "ומרדכי",
+    "left": "ונהפוך"
+   },
+   "image": "word_39.png"
+  },
+  {
+   "id": "W40",
+   "type": "word",
+   "words": {
+    "top": "ויקר",
+    "bottom": "והעיר",
+    "right": "לבסומי",
+    "left": "בשמחה"
+   },
+   "image": "word_40.png"
+  },
+  {
+   "id": "W41",
+   "type": "word",
+   "words": {
+    "top": "עשה",
+    "bottom": "יצא",
+    "right": "משלוח",
+    "left": "הוא"
+   },
+   "image": "word_41.png"
+  },
+  {
+   "id": "W42",
+   "type": "word",
+   "words": {
+    "top": "יכרע",
+    "bottom": "הפושט",
+    "right": "יין",
+    "left": "ונהפוך"
+   },
+   "image": "word_42.png"
+  },
+  {
+   "id": "W43",
+   "type": "word",
+   "words": {
+    "top": "מרבין",
+    "bottom": "והעיר",
+    "right": "אשר",
+    "left": "דלא"
+   },
+   "image": "word_43.png"
+  },
+  {
+   "id": "W44",
+   "type": "word",
+   "words": {
+    "top": "נכנס",
+    "bottom": "איש",
+    "right": "ומרדכי",
+    "left": "פור"
+   },
+   "image": "word_44.png"
+  },
+  {
+   "id": "W45",
+   "type": "word",
+   "words": {
+    "top": "את",
+    "bottom": "הוא",
+    "right": "חצי",
+    "left": "לרעהו"
+   },
+   "image": "word_45.png"
+  },
+  {
+   "id": "W46",
+   "type": "word",
+   "words": {
+    "top": "ומתנות",
+    "bottom": "אם",
+    "right": "לו",
+    "left": "חצי"
+   },
+   "image": "word_46.png"
+  },
+  {
+   "id": "W47",
+   "type": "word",
+   "words": {
+    "top": "מנות",
+    "bottom": "ולא",
+    "right": "והעיר",
+    "left": "ליהודים"
+   },
+   "image": "word_47.png"
+  },
+  {
+   "id": "W48",
+   "type": "word",
+   "words": {
+    "top": "יודע",
+    "bottom": "לבסומי",
+    "right": "לו",
+    "left": "ושמחה"
+   },
+   "image": "word_48.png"
+  }
+ ],
+ "actionCards": [
+  {
+   "id": "A01",
+   "type": "action",
+   "key": "mishloach_manot",
+   "title": "משלוח מנות",
+   "text": "כל שחקן מעביר קלף אחד לשחקן ששיחק לפניו.",
+   "image": "action_01.png"
+  },
+  {
+   "id": "A02",
+   "type": "action",
+   "key": "raashan",
+   "title": "רעשן",
+   "text": "כל שחקן מניח קלף אחד בערימה הגלויה ומושך קלף חדש מהקופה.",
+   "image": "action_02.png"
+  },
+  {
+   "id": "A03",
+   "type": "action",
+   "key": "venahafoch_hu",
+   "title": "ונהפוך הוא",
+   "text": "כיוון המשחק מתהפך, או ששני שחקנים מחליפים ביניהם את כל היד.",
+   "image": "action_03.png"
+  },
+  {
+   "id": "A04",
+   "type": "action",
+   "key": "ad_dela_yada",
+   "title": "עד דלא ידע",
+   "text": "אתה בוחר איזה קלף יניח השחקן שאחריך בערימה הגלויה.",
+   "image": "action_04.png"
+  },
+  {
+   "id": "A05",
+   "type": "action",
+   "key": "matanot_laevyonim",
+   "title": "מתנות לאביונים",
+   "text": "אתה מציע קלף לשחקן ששיחק לפניך ואם הוא רוצה בו הוא יכול לקחת אותו (ולתת לך אחר במקומו)",
+   "image": "action_05.png"
+  },
+  {
+   "id": "A06",
+   "type": "action",
+   "key": "nadda_shnat_hamelech",
+   "title": "נדדה שנת המלך",
+   "text": "באפשרותך להציץ בקלף אחד של שחקן אחר",
+   "image": "action_06.png"
+  }
+ ]
+}
