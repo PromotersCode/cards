@@ -210,6 +210,26 @@
           <a href="/dla.html" class="btn">לפתיחת שולחן ←</a>
         </div>
       </article>
+
+      <article class="game" style="--c:#1D3557;--soft:#FFF8EC">
+        <div class="logo-badge" aria-hidden="true">
+          <svg viewBox="0 0 120 120"><g transform="rotate(7 60 60)">
+            <rect x="22" y="22" width="76" height="76" rx="9" fill="#FFF8EC" stroke="#1e2a3a" stroke-width="2.5"/>
+            <polygon points="24,24 96,24 60,60" fill="#2E5E8C"/><polygon points="96,24 96,96 60,60" fill="#E08A2E"/>
+            <polygon points="96,96 24,96 60,60" fill="#7B3F8C"/><polygon points="24,96 24,24 60,60" fill="#2F8F5B"/>
+            <circle cx="60" cy="60" r="10" fill="#FFF8EC" stroke="#E08A2E" stroke-width="2.5"/>
+            <text x="60" y="66" text-anchor="middle" font-size="18" font-weight="900" fill="#1D3557" font-family="serif">״</text>
+            <text x="60" y="40" text-anchor="middle" font-size="11" font-weight="700" fill="#fff" font-family="serif">מתוק</text></g>
+          </svg>
+        </div>
+        <div>
+          <h2>קלאסביט</h2>
+          <p class="sub">פתגמים וביטויים קלאסיים: מסובבים, מרכיבים וצועקים "פתגם!"</p>
+          <p>אותו מנגנון של דְלֹאיָדַע, הפעם עם 20 פתגמים וביטויים שכולנו מכירים, מהתנ"ך, מחז"ל ומהשפה העממית: "מעז יצא מתוק", "אין חדש תחת השמש", "טוב ציפור אחת ביד משתיים על העץ" ואפילו "איסתרא בלגינא קיש קיש קריא". מסובבים את הקלפים ביד עד שהמילה הנכונה למעלה, ומרכיבים פתגם שלם. וקלפי פעולה כמו "יד רוחצת יד", "הפוך על הפוך" ו"עין רואה" מערבבים את השולחן.</p>
+          <div class="chips"><span>👥 2–6 שחקנים</span><span>📚 20 פתגמים</span><span>🔄 שלוש רמות</span><span>🧠 מגיל 10</span></div>
+          <a href="/klasbit.html" class="btn">לפתיחת שולחן ←</a>
+        </div>
+      </article>
     </div>
 
 
@@ -224,7 +244,7 @@
 <footer class="footer">
   <div class="wrap">
     <a href="/" class="logo" aria-label="מנאטינג, לעמוד הבית"><span class="logo-mark"></span><span class="logo-text"><b data-store-name>מנאטינג</b><small data-tagline>חנות קלפים</small></span></a>
-    <div><a href="/play.html">אחשלו</a><a href="/kings.html">מלכי יהודה</a><a href="/wars.html">מלחמות ישראל</a><a href="/pampam.html">פעם פעם</a><a href="/tarmil.html">תרמיל ומקל</a><a href="/dla.html">דְלֹאיָדַע</a><a href="/#contact">צור קשר</a></div>
+    <div><a href="/play.html">אחשלו</a><a href="/kings.html">מלכי יהודה</a><a href="/wars.html">מלחמות ישראל</a><a href="/pampam.html">פעם פעם</a><a href="/tarmil.html">תרמיל ומקל</a><a href="/dla.html">דְלֹאיָדַע</a><a href="/klasbit.html">קלאסביט</a><a href="/#contact">צור קשר</a></div>
     <div class="copy">© <span data-year></span> <span data-store-name>מנאטינג</span> · menating.store</div>
   </div>
 </footer>
@@ -240,7 +260,7 @@ document.querySelector('[data-art=kings]').innerHTML = AchsheloArt.art('kings', 
   try {
     const r = await (await fetch('/api/member/plans')).json();
     const plans = r.plans || [], g = k => (r.prices.find(x => x.key === k) || {}).price || 0;
-    const ach = g('achshelo'), pam = g('pampam'), dla = g('dla');
+    const ach = g('achshelo'), pam = g('pampam'), dla = g('dla'), kb = g('klasbit');
     const best = plans.length > 1 ? plans.reduce((a, p) => p.value / p.price > a.value / a.price ? p : a) : null;
     const games = (v, p) => p ? Math.floor(v / p) : null;
     box.innerHTML = plans.map(p => `<div class="on-plan ${p === best ? 'best' : ''}">
@@ -249,10 +269,10 @@ document.querySelector('[data-art=kings]').innerHTML = AchsheloArt.art('kings', 
       <div class="pprice">${money(p.price)}</div>
       <div class="pval">מקבלים ${money(p.value)} למשחקים${p.value > p.price ? ` (🎁 ${money(p.value - p.price)} מתנה)` : ''}</div>
       <ul>
-        ${ach && ach === pam && ach === dla ? `<li>🎲 כ-${games(p.value, ach)} משחקים, בכל אחד מהמשחקים שבעמוד</li>` : `
+        ${ach && ach === pam && ach === dla && ach === kb ? `<li>🎲 כ-${games(p.value, ach)} משחקים, בכל אחד מהמשחקים שבעמוד</li>` : `
         ${ach ? `<li>🃏 כ-${games(p.value, ach)} משחקי אחשלו, מלכי יהודה או מלחמות ישראל</li>` : ''}
         ${pam ? `<li>⚡ ${ach ? 'או ' : ''}כ-${games(p.value, pam)} משחקי פעם פעם ותרמיל ומקל</li>` : ''}
-        ${dla ? `<li>🎭 או כ-${games(p.value, dla)} משחקי דְלֹאיָדַע</li>` : ''}`}
+        ${dla && dla === kb ? `<li>🎭 או כ-${games(p.value, dla)} משחקי דְלֹאיָדַע או קלאסביט</li>` : `${dla ? `<li>🎭 או כ-${games(p.value, dla)} משחקי דְלֹאיָדַע</li>` : ''}${kb ? `<li>📚 או כ-${games(p.value, kb)} משחקי קלאסביט</li>` : ''}`}`}
         <li>👨‍👩‍👧‍👦 החברים שמצטרפים משחקים בחינם</li>
         <li>📅 היתרה נשמרת 12 חודשים מהשימוש האחרון</li>
       </ul>

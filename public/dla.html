@@ -42,6 +42,13 @@
   .wcard svg text { font-family: 'Frank Ruhl Libre', serif; font-weight: 700; }
   .acard { width: var(--cw); height: var(--cw); border-radius: 9px; overflow: hidden; flex: none; filter: drop-shadow(0 3px 2px rgba(0,0,0,.18)); background: #fff; }
   .acard img { width: 100%; height: 100%; display: block; }
+  .aface { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4%; text-align: center;
+    background: linear-gradient(160deg, var(--cream), #fff); border: 3px solid var(--navy); border-radius: 9px; padding: 6%; }
+  .aface .em { font-size: calc(var(--cw) * .36); line-height: 1; }
+  .aface b { font-family: 'Frank Ruhl Libre', serif; font-size: calc(var(--cw) * .14); color: var(--navy); line-height: 1.1; }
+  .kback { width: 100%; height: 100%; border-radius: 9px; display: grid; place-items: center; border: 3px solid var(--cream);
+    background: repeating-linear-gradient(45deg, var(--navy) 0 8px, color-mix(in srgb, var(--navy) 80%, var(--right)) 8px 16px); }
+  .kback span { background: var(--cream); color: var(--navy); font-family: 'Frank Ruhl Libre', serif; font-weight: 900; padding: 4px 8px; border-radius: 8px; font-size: calc(var(--cw) * .15); transform: rotate(-12deg); }
   .slot { display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; }
   .slot.sel .wcard, .slot.sel .acard { outline: 4px solid var(--right); outline-offset: 2px; border-radius: 10px; }
   .slot.forced::after { content: '🎭'; position: absolute; top: -8px; left: -6px; font-size: 1.1rem; }
@@ -129,20 +136,20 @@
 </style>
 </head>
 <body>
-<div id="app"><div class="wrap"><h1 class="title">דְלֹאיָדַע</h1><p class="sub">טוען...</p></div></div>
+<div id="app"><div class="wrap"><p class="sub" style="margin-top:40px">טוען...</p></div></div>
 
 <!-- מגילת הביטויים -->
-<div class="modal" id="m-idioms"><div class="sheet"><h2>📜 מגילת הביטויים</h2><p class="muted" style="margin-top:0" id="idioms-note">מילים שיש לכם ביד מסומנות.</p><div id="idioms-list"></div>
+<div class="modal" id="m-idioms"><div class="sheet"><h2 id="book-title">📜 מגילת הביטויים</h2><p class="muted" style="margin-top:0" id="idioms-note">מילים שיש לכם ביד מסומנות.</p><div id="idioms-list"></div>
   <div class="row-btns"><button class="btn ghost" data-close>סגירה</button></div></div></div>
 <!-- ניקוד -->
 <div class="modal" id="m-scores"><div class="sheet"><h2>🏆 ניקוד</h2><div id="scores-body"></div><div class="row-btns"><button class="btn ghost" data-close>סגירה</button></div></div></div>
 <!-- חוקים -->
 <div class="modal" id="m-rules"><div class="sheet rules"><h2>📖 איך משחקים</h2>
-  <p><b>המטרה:</b> להרכיב ביטויים של פורים מהמילים שעל הקלפים, ולהגיע ראשונים ליעד הנקודות.</p>
+  <p><b>המטרה:</b> <span id="r-goal">להרכיב ביטויים של פורים</span> מהמילים שעל הקלפים, ולהגיע ראשונים ליעד הנקודות.</p>
   <p><b>הקלף:</b> על כל קלף 4 מילים, אחת בכל צלע. <b>המילה שלמעלה היא הפעילה</b>, ומסובבים את הקלף עם הכפתור ⟳ (עם כיוון השעון). מכל קלף משתמשים במילה אחת בלבד.</p>
   <ol>
     <li><b>לוקחים קלף:</b> מהערימה הגלויה או מהקופה. קלף פעולה בראש הערימה אי אפשר לקחת.</li>
-    <li><b>מכריזים (רשות):</b> לוחצים "ביטוי!", בוחרים קלפים וביטוי מהמגילה. הסדר לא משנה. נקודה לכל מילה. מותרת הכרזה אחת בתור.</li>
+    <li><b>מכריזים (רשות):</b> לוחצים "<span class="p-shout">ביטוי!</span>", בוחרים קלפים וביטוי מהרשימה. הסדר לא משנה. נקודה לכל מילה. מותרת הכרזה אחת בתור.</li>
     <li><b>מניחים</b> קלף אחד בערימה הגלויה, והיד מתמלאת מהקופה.</li>
   </ol>
   <p><b>ביטוי חלקי:</b> מותר רק בביטוי ארוך, ועם מספר מינימלי של מילים לפי הרמה (<span id="r-partial"></span>). ביטוי קצר מורידים שלם.</p>
@@ -154,8 +161,8 @@
 <!-- קלף פעולה -->
 <div class="modal" id="m-action"><div class="sheet" id="action-body"></div></div>
 <!-- הכרזה -->
-<div class="modal" id="m-declare"><div class="sheet"><h2>✨ ביטוי!</h2>
-  <p class="muted" style="margin-top:0">1. בחרו ביטוי. 2. סמנו ביד את הקלפים, וסובבו כך שהמילה הנכונה למעלה.</p>
+<div class="modal" id="m-declare"><div class="sheet"><h2>✨ <span class="p-shout">ביטוי!</span></h2>
+  <p class="muted" style="margin-top:0">1. בחרו <span class="p-word">ביטוי</span>. 2. סמנו ביד את הקלפים, וסובבו כך שהמילה הנכונה למעלה.</p>
   <div id="declare-list"></div>
   <div class="row-btns"><button class="btn ghost" data-close>חזרה ליד</button></div></div></div>
 
@@ -166,6 +173,16 @@
 <script src="/member.js"></script>
 <script src="/games/dla-rules.js"></script>
 <script>
+// ───── איזה משחק: דְלֹאיָדַע או קלאסביט (אותו עמוד, חבילת נתונים אחרת) ─────
+const PACK = location.pathname.startsWith('/klasbit') ? 'klasbit' : 'dla';
+const P = {
+  dla: { name: 'דְלֹאיָדַע', sub: 'משחק הביטויים של פורים', book: '📜 מגילת הביטויים', chip: '📜 ביטויים', shout: 'ביטוי!', word: 'ביטוי',
+    goal: 'להרכיב ביטויים של פורים', images: true },
+  klasbit: { name: 'קלאסביט', sub: 'משחק הפתגמים והביטויים הקלאסיים', book: '📚 אוצר הפתגמים', chip: '📚 פתגמים', shout: 'פתגם!', word: 'פתגם',
+    goal: 'להרכיב פתגמים וביטויים קלאסיים', images: false },
+}[PACK];
+document.title = `${P.name} אונליין | מנאטינג`;
+
 // ───── עזרים ─────
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -173,7 +190,7 @@ let toastT;
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2600); }
 const qs = new URLSearchParams(location.search);
 let code = (qs.get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
-const idKey = c => 'dla:' + c;
+const idKey = c => PACK + ':' + c;
 const getId = c => { try { return JSON.parse(localStorage.getItem(idKey(c)) || 'null'); } catch { return null; } };
 const setId = (c, v) => { try { localStorage.setItem(idKey(c), JSON.stringify(v)); } catch {} };
 const lastName = () => { try { return localStorage.getItem('dla:name') || localStorage.getItem('achshelo:name') || ''; } catch { return ''; } };
@@ -181,7 +198,7 @@ const saveName = n => { try { localStorage.setItem('dla:name', n); } catch {} };
 let me = code ? getId(code) : null;
 
 async function api(path, body) {
-  const res = await fetch('/api/dla' + path, {
+  const res = await fetch('/api/' + PACK + path, {
     method: body === undefined ? 'GET' : 'POST',
     headers: { 'Content-Type': 'application/json', ...Member.headers(), ...(me ? { 'x-player': me.pid + '.' + me.secret } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -205,6 +222,12 @@ const ONLINE_TEXT = {
 };
 const actText = id => ONLINE_TEXT[R.cards.get(id).key] || R.cards.get(id).text;
 const actionImg = id => '/games/dla/' + R.cards.get(id).image.replace('.png', '.webp');
+// פני קלף פעולה: תמונה אם יש בחבילה, אחרת קלף מצויר עם אמוג'י ושם
+function actionFace(id) {
+  const c = R.cards.get(id);
+  if (c.image) return `<img src="${actionImg(id)}" alt="${esc(c.title)}">`;
+  return `<div class="aface"><span class="em">${c.emoji || '✨'}</span><b>${esc(c.title)}</b></div>`;
+}
 
 function wordCardSVG(id, highlightSide) {
   const c = R.cards.get(id), w = c.words;
@@ -213,20 +236,20 @@ function wordCardSVG(id, highlightSide) {
   const pos = { top: [50, 21, 0], right: [79, 50, 90], bottom: [50, 79, 180], left: [21, 50, -90] };
   const fill = { top: '#fff', right: '#2A1A12', bottom: '#fff', left: '#fff' };
   return `<svg viewBox="0 0 100 100" aria-hidden="true">
-    <rect width="100" height="100" rx="9" fill="#FBF6EA"/>
-    ${['top', 'right', 'bottom', 'left'].map(s => `<polygon points="${tri[s]}" fill="${COLOR[s]}" stroke="#FBF6EA" stroke-width="1.6" ${highlightSide && highlightSide !== s ? 'opacity=".55"' : ''}/>`).join('')}
+    <rect width="100" height="100" rx="9" fill="var(--cream)"/>
+    ${['top', 'right', 'bottom', 'left'].map(s => `<polygon points="${tri[s]}" fill="${COLOR[s]}" stroke="var(--cream)" stroke-width="1.6" ${highlightSide && highlightSide !== s ? 'opacity=".55"' : ''}/>`).join('')}
     ${['top', 'right', 'bottom', 'left'].map(s => { const [x, y, r] = pos[s]; return `<text x="${x}" y="${y}" transform="rotate(${r} ${x} ${y})" text-anchor="middle" dominant-baseline="central" font-size="${fs(w[s])}" fill="${fill[s]}">${esc(w[s])}</text>`; }).join('')}
-    <circle cx="50" cy="50" r="9" fill="#FBF6EA" stroke="#E2B33C" stroke-width="2"/><path d="M44.5 53 l0-6 3 3 2.5-4 2.5 4 3-3 0 6z" fill="#E2B33C" stroke="#2A1A12" stroke-width=".8"/>
+    <circle cx="50" cy="50" r="9" fill="var(--cream)" stroke="var(--right)" stroke-width="2"/>${PACK === 'dla' ? '<path d="M44.5 53 l0-6 3 3 2.5-4 2.5 4 3-3 0 6z" fill="#E2B33C" stroke="#2A1A12" stroke-width=".8"/>' : '<text x="50" y="55.5" text-anchor="middle" font-size="15" font-weight="900" fill="var(--navy)" font-family="Frank Ruhl Libre, serif">״</text>'}
   </svg>`;
 }
 // קלף כפי שהוא ביד (מסובב). side: איזו צלע למעלה (אם לא נתון: לפי הסיבוב ביד)
 function cardHTML(id, { side, cls = '' } = {}) {
   if (!id) return '';
-  if (R.isAction(id)) return `<div class="acard ${cls}" title="${esc(R.cards.get(id).title)}"><img src="${actionImg(id)}" alt="${esc(R.cards.get(id).title)}"></div>`;
+  if (R.isAction(id)) return `<div class="acard ${cls}" title="${esc(R.cards.get(id).title)}">${actionFace(id)}</div>`;
   const s = side || topSide(id), turns = SIDE_AT_TOP.indexOf(s);
   return `<div class="wcard ${cls}" style="transform:rotate(${turns * 90}deg)">${wordCardSVG(id)}</div>`;
 }
-const backHTML = (w = '') => `<div class="acard" ${w ? `style="--cw:${w}"` : ''}><img src="/games/dla/back.webp" alt="קלף הפוך"></div>`;
+const backHTML = (w = '') => `<div class="acard" ${w ? `style="--cw:${w}"` : ''}>${P.images ? '<img src="/games/dla/back.webp" alt="קלף הפוך">' : `<div class="kback" aria-label="קלף הפוך"><span>${esc(P.name)}</span></div>`}</div>`;
 
 // ───── מצב ─────
 let state = null, pollT = null, selected = new Set(), declareIdiom = null, lastReveal = 0, busy = false, lastPeek = '';
@@ -237,7 +260,7 @@ const nameOf = pid => (state.table || state.players).find(p => p.pid === pid)?.n
 // ───── מסך פתיחה ─────
 function home() {
   app.innerHTML = `<div class="wrap">
-    <h1 class="title">דְלֹאיָדַע</h1><p class="sub">משחק הביטויים של פורים · כל אחד מהטלפון שלו</p>
+    <h1 class="title">${P.name}</h1><p class="sub">${P.sub} · כל אחד מהטלפון שלו</p>
     <div class="panel">
       <label class="lbl" for="h-name">איך קוראים לך?</label><input class="field" id="h-name" maxlength="16" value="${esc(lastName())}">
       <label class="lbl">רמה</label><div class="seg" id="h-level">${Object.entries(R.DATA.levels).map(([k, v], i) => `<button data-v="${k}" class="${i ? '' : 'on'}">${v.label}<br><small>${v.handSize} קלפים ביד</small></button>`).join('')}</div>
@@ -263,7 +286,7 @@ function home() {
       history.replaceState(null, '', '?c=' + code); poll(true);
     } catch (err) { $('h-err').textContent = err.message; e.target.disabled = false; }
   };
-  $('go-join').onclick = () => { const c = $('j-code').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c) location.href = '/dla.html?c=' + c; };
+  $('go-join').onclick = () => { const c = $('j-code').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c) location.href = `/${PACK}.html?c=` + c; };
 }
 function hintsSeg(id, on) {
   return `<label class="lbl">רמזים</label><div class="seg" id="${id}"><button data-v="1" class="${on ? 'on' : ''}">💡 עם רמזים<br><small>מסמנים מילים מהיד וסיבוב אוטומטי</small></button><button data-v="0" class="${on ? '' : 'on'}">🙈 בלי רמזים<br><small>מחפשים לבד, כמו בשולחן</small></button></div>`;
@@ -272,7 +295,7 @@ function wireSeg(root) { root.querySelectorAll('.seg').forEach(s => s.querySelec
 const segVal = id => $(id)?.querySelector('.on')?.dataset.v;
 
 function joinScreen() {
-  app.innerHTML = `<div class="wrap"><h1 class="title">דְלֹאיָדַע</h1><p class="sub">הוזמנתם לשולחן <b style="direction:ltr;display:inline-block">${esc(code)}</b></p>
+  app.innerHTML = `<div class="wrap"><h1 class="title">${P.name}</h1><p class="sub">הוזמנתם לשולחן <b style="direction:ltr;display:inline-block">${esc(code)}</b></p>
     <div class="panel"><label class="lbl" for="j-name" style="margin-top:0">איך קוראים לך?</label><input class="field" id="j-name" maxlength="16" value="${esc(lastName())}">
     <div class="row-btns"><button class="btn gold" id="join">הצטרפות לשולחן</button></div><p class="err" id="err"></p></div>
     <p style="text-align:center"><button class="btn ghost sm" data-rules>📖 איך משחקים</button></p></div>`;
@@ -287,9 +310,9 @@ function joinScreen() {
 function lobby(s) {
   const link = location.origin + '/g/' + code;
   const lv = R.DATA.levels[s.level], ln = R.DATA.lengths[s.length];
-  app.innerHTML = `<div class="wrap"><h1 class="title">דְלֹאיָדַע</h1>
+  app.innerHTML = `<div class="wrap"><h1 class="title">${P.name}</h1>
     <div class="panel"><p class="muted" style="text-align:center;margin:0">קוד השולחן</p><div class="code-big">${esc(code)}</div>
-      <div class="row-btns"><a class="btn gold" href="https://wa.me/?text=${encodeURIComponent(`בואו לשחק איתי דְלֹאיָדַע! ${link}`)}" target="_blank" rel="noopener" style="text-decoration:none">שליחה בוואטסאפ</a><button class="btn ghost" id="copy">העתקת קישור</button></div>
+      <div class="row-btns"><a class="btn gold" href="https://wa.me/?text=${encodeURIComponent(`בואו לשחק איתי ${P.name}! ${link}`)}" target="_blank" rel="noopener" style="text-decoration:none">שליחה בוואטסאפ</a><button class="btn ghost" id="copy">העתקת קישור</button></div>
       <ul class="lobby-list">${s.players.map(p => `<li>${p.isHost ? '👑 ' : ''}${esc(p.name)}${p.pid === s.me.pid ? ' (את/ה)' : ''}</li>`).join('')}</ul>
       <p class="muted" style="text-align:center">${s.players.length} מתוך 6 שחקנים · משחקים 2 עד 6</p>
       ${s.me.isHost ? `<label class="lbl">רמה</label><div class="seg" id="l-level">${Object.entries(R.DATA.levels).map(([k, v]) => `<button data-v="${k}" class="${k === s.level ? 'on' : ''}">${v.label}</button>`).join('')}</div>
@@ -314,7 +337,7 @@ function statusLine(s) {
   }
   if (!isMyTurn()) return `התור של ${esc(nameOf(s.turnPid))}${tt}`;
   if (s.phase === 'take') return `התור שלך: קחו קלף מהערימה או מהקופה${tt}`;
-  return `${s.declared ? 'עכשיו מניחים קלף אחד בערימה' : 'אפשר להכריז "ביטוי!", ואז מניחים קלף אחד'}${tt}`;
+  return `${s.declared ? 'עכשיו מניחים קלף אחד בערימה' : `אפשר להכריז "${P.shout}", ואז מניחים קלף אחד`}${tt}`;
 }
 function table(s) {
   const n = s.table.length, myI = s.table.findIndex(p => p.pid === s.me.pid);
@@ -324,9 +347,9 @@ function table(s) {
   const sel = [...selected].filter(c => s.hand.includes(c));
   const one = sel.length === 1 ? sel[0] : null;
   app.innerHTML = `
-    <div class="bar"><span class="name">דְלֹאיָדַע</span>
+    <div class="bar"><span class="name">${P.name}</span>
       <span class="chip">🎯 ${s.target}</span><span class="chip">${esc(R.DATA.levels[s.level].label)}</span>
-      <button class="chip" data-idioms>📜 ביטויים</button><button class="chip" data-scores>🏆 ניקוד</button><button class="chip" data-rules>📖</button>
+      <button class="chip" data-idioms>${P.chip}</button><button class="chip" data-scores>🏆 ניקוד</button><button class="chip" data-rules>📖</button>
       <span class="zoom"><button data-zoom="-1" aria-label="הקטנת הקלפים">−</button><button data-zoom="1" aria-label="הגדלת הקלפים">+</button></span></div>
     <div class="wrap tablewrap" style="padding-top:4px">
       <div class="seats">${s.table.map(p => `<div class="seat ${p.pid === s.turnPid ? 'turn' : ''} ${p.pid === s.me.pid ? 'me' : ''}"><b>${esc(p.name)}</b>🃏 ${p.cards} · ⭐ ${p.score}</div>`).join('')}</div>
@@ -353,7 +376,7 @@ function myActions(s, one) {
   const canPlay = one && R.isAction(one) && s.forced !== one;
   if (canPlay) out.push(`<button class="btn gold" id="play-act">✨ הפעלת "${esc(R.cards.get(one).title)}"</button>`);
   if (s.phase === 'main') {
-    if (!s.declared) out.push(`<button class="btn red" id="declare">ביטוי!</button>`);
+    if (!s.declared) out.push(`<button class="btn red" id="declare">${P.shout}</button>`);
     out.push(`<button class="btn" id="place" ${one ? '' : 'disabled'}>${one ? 'הנחה בערימה' : 'בחרו קלף להנחה'}</button>`);
   }
   return out.join('');
@@ -394,7 +417,7 @@ function renderDeclare() {
   $('declare-list').innerHTML = (chosen ? `
     <div class="panel" style="margin-bottom:10px"><div class="idiom on" style="margin:0"><div><div class="txt">${idiomText(chosen, have)}</div><small>${chosen.length} מילים · ${chosen.length > pm ? `אפשר גם חלקי, לפחות ${pm} מילים` : 'רק שלם'}</small></div></div>
       <p style="margin:10px 0 6px">סימנתם <b>${sel.length}</b> קלפים. המילים למעלה: ${sel.map(c => `<b>${esc(R.wordOf(c, topSide(c)))}</b>`).join(' · ') || '—'}</p>
-      <div class="row-btns" style="margin-top:6px">${s.hints !== false ? '<button class="btn gold sm" id="d-auto">🔄 סיבוב אוטומטי</button>' : ''}<button class="btn red" id="d-go" ${sel.length ? '' : 'disabled'}>הכרזה! (+${sel.length})</button><button class="btn ghost sm" id="d-change">ביטוי אחר</button></div>
+      <div class="row-btns" style="margin-top:6px">${s.hints !== false ? '<button class="btn gold sm" id="d-auto">🔄 סיבוב אוטומטי</button>' : ''}<button class="btn red" id="d-go" ${sel.length ? '' : 'disabled'}>הכרזה! (+${sel.length})</button><button class="btn ghost sm" id="d-change">${P.word} אחר</button></div>
       <p class="err" id="d-err"></p></div>
     <p class="muted">סמנו קלפים בלחיצה על היד (אפשר לגלול למטה) וסובבו כך שהמילה הנכונה למעלה${s.hints !== false ? ', או לחצו "סיבוב אוטומטי" כדי שנסמן ונסובב בשבילכם' : ''}.</p>` :
     R.DATA.idioms.map(i => `<button class="idiom" data-idiom="${i.id}"><div><div class="txt">${idiomText(i, have)}</div><small>${i.length} מילים</small></div><span class="n">${i.length}</span></button>`).join(''));
@@ -405,10 +428,10 @@ function renderDeclare() {
     // התאמה דו-צדדית: אם סימנתם קלפים, מסובבים אותם; אחרת בוחרים את הכיסוי הטוב ביותר מהיד
     const pool = sel.length ? sel : s.hand.filter(c => R.isWord(c) && c !== s.forced);
     const r = R.bestCover(pool, chosen.id);
-    if (!r.size) { $('d-err').textContent = 'אין ביד מילים מהביטוי הזה'; return; }
+    if (!r.size) { $('d-err').textContent = `אין ביד מילים מה${P.word} הזה`; return; }
     selected = new Set(r.picks.map(p => p.card));
     for (const p of r.picks) rot[p.card] = SIDE_AT_TOP.indexOf(p.side);
-    if (sel.length && r.size < sel.length) $('d-err').textContent = 'חלק מהקלפים שסימנתם לא מתאימים לביטוי, הורדנו אותם';
+    if (sel.length && r.size < sel.length) $('d-err').textContent = `חלק מהקלפים שסימנתם לא מתאימים ל${P.word}, הורדנו אותם`;
     renderDeclare(); render();
   };
   $('d-go').onclick = async () => {
@@ -424,7 +447,7 @@ function renderAction(s) {
   const pd = s.pending, body = $('action-body');
   if (!pd) { close('m-action'); actionSel = {}; return; }
   const c = R.cards.get(pd.card), mine = pd.waitingFor.includes(s.me.pid);
-  const head = `<div style="display:flex;gap:12px;align-items:center"><div class="acard" style="--cw:84px"><img src="${actionImg(pd.card)}" alt=""></div><div><h2 style="margin:0">${esc(c.title)}</h2><p style="margin:4px 0 0">${esc(actText(pd.card))}</p><p class="muted" style="margin:4px 0 0">הפעיל/ה: ${esc(nameOf(pd.by))}</p></div></div>`;
+  const head = `<div style="display:flex;gap:12px;align-items:center"><div class="acard" style="--cw:84px">${actionFace(pd.card)}</div><div><h2 style="margin:0">${esc(c.title)}</h2><p style="margin:4px 0 0">${esc(actText(pd.card))}</p><p class="muted" style="margin:4px 0 0">הפעיל/ה: ${esc(nameOf(pd.by))}</p></div></div>`;
   let inner = '';
   const handPick = (label, btn) => `<p><b>${label}</b></p><div class="hand" style="--cw:calc(var(--base) * var(--zoom) * .8)">${s.hand.map(h => `<button class="slot ${actionSel.card === h ? 'sel' : ''}" data-a-card="${h}" style="padding:0;background:none">${cardHTML(h)}</button>`).join('')}</div>
     <div class="row-btns"><button class="btn gold" id="a-go" ${actionSel.card ? '' : 'disabled'}>${btn}</button></div>`;
@@ -496,7 +519,7 @@ function scoresHTML(s) {
   return `<table class="scores-t">${rows.map(p => `<tr><td><b>${p.pid === s.winner ? '🏆 ' : ''}${esc(p.name)}</b><div class="idl">${p.idioms.length ? p.idioms.map(i => `${esc(i.text)}${i.full ? '' : ' (חלקי)'} <b>+${i.points}</b>`).join('<br>') : 'עדיין לא הוריד/ה ביטוי'}</div></td><td class="tot">${p.score}</td></tr>`).join('')}</table>`;
 }
 function finished(s) {
-  app.innerHTML = `<div class="wrap"><h1 class="title">דְלֹאיָדַע</h1>
+  app.innerHTML = `<div class="wrap"><h1 class="title">${P.name}</h1>
     <div class="panel"><h2 class="serif" style="text-align:center;margin:0 0 8px">🏆 ${esc(nameOf(s.winner))} ניצח/ה!</h2>${scoresHTML(s)}
     ${s.me.isHost ? `<label class="lbl">רמה</label><div class="seg" id="l-level">${Object.entries(R.DATA.levels).map(([k, v]) => `<button data-v="${k}" class="${k === s.level ? 'on' : ''}">${v.label}</button>`).join('')}</div>
       <label class="lbl">אורך</label><div class="seg" id="l-length">${Object.entries(R.DATA.lengths).map(([k, v]) => `<button data-v="${k}" class="${k === s.length ? 'on' : ''}">${v.label} (${v.target})</button>`).join('')}</div>
@@ -512,7 +535,7 @@ function render() {
   const s = state; if (!s) return;
   if (s.status === 'lobby') return lobby(s);
   if (s.status === 'finished' && s.winner) return finished(s);
-  if (s.status === 'finished') { app.innerHTML = '<div class="wrap"><h1 class="title">דְלֹאיָדַע</h1><div class="panel"><p>השולחן נסגר.</p><a class="btn" href="/dla.html">שולחן חדש</a></div></div>'; return; }
+  if (s.status === 'finished') { app.innerHTML = `<div class="wrap"><h1 class="title">${P.name}</h1><div class="panel"><p>השולחן נסגר.</p><a class="btn" href="/${PACK}.html">שולחן חדש</a></div></div>`; return; }
   table(s);
 }
 function apply(s) {
@@ -535,7 +558,7 @@ async function poll(first) {
   if (!me) { joinScreen(); return; }
   try { apply(await api(`/${code}` + (first || !state ? '' : `?v=${state.version}`))); }
   catch (e) {
-    if (e.status === 403 || e.status === 404) { setId(code, null); me = null; if (e.status === 404) { app.innerHTML = `<div class="wrap"><h1 class="title">דְלֹאיָדַע</h1><div class="panel"><p>${esc(e.message)}</p><a class="btn" href="/dla.html">לשולחן חדש</a></div></div>`; return; } joinScreen(); return; }
+    if (e.status === 403 || e.status === 404) { setId(code, null); me = null; if (e.status === 404) { app.innerHTML = `<div class="wrap"><h1 class="title">${P.name}</h1><div class="panel"><p>${esc(e.message)}</p><a class="btn" href="/dla.html">לשולחן חדש</a></div></div>`; return; } joinScreen(); return; }
   }
   pollT = setTimeout(poll, document.hidden ? 4000 : 1300);
 }
@@ -567,12 +590,18 @@ document.addEventListener('click', e => {
 $('leave-btn').onclick = async () => {
   if (!confirm('לצאת מהשולחן? הקלפים שלך יחזרו לקופה')) return;
   try { await api(`/${code}/leave`, {}); } catch {}
-  setId(code, null); location.href = '/dla.html';
+  setId(code, null); location.href = `/${PACK}.html`;
 };
 
 // ───── התחלה ─────
 (async () => {
-  R = DlaRules.create(await (await fetch('/games/dla-data.json')).json());
+  R = DlaRules.create(await (await fetch(`/games/${PACK}-data.json`)).json());
+  // צבעי החבילה
+  const C = R.DATA.colors || {}, root = document.documentElement.style;
+  for (const k of ['top', 'right', 'bottom', 'left', 'cream', 'navy', 'ink']) if (C[k]) root.setProperty('--' + k, C[k]);
+  $('book-title').textContent = P.book; $('r-goal').textContent = P.goal;
+  document.querySelectorAll('.p-shout').forEach(e => e.textContent = P.shout);
+  document.querySelectorAll('.p-word').forEach(e => e.textContent = P.word);
   $('r-partial').textContent = Object.values(R.DATA.levels).map(l => `${l.label}: ${l.partialMin}`).join(' · ');
   $('r-actions').innerHTML = R.DATA.actionCards.map(a => `<li><b>${esc(a.title)}:</b> ${esc(actText(a.id))}</li>`).join('');
   if (!code) return home();

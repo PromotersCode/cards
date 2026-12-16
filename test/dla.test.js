@@ -331,3 +331,35 @@ for (const dir of [1, -1]) {
     assert.equal(got.length, 1); assert.ok(prevHand.includes(got[0])); assert.equal(B.hand.length, bySize);
   });
 }
+
+// ───── קלאסביט: אותו מנוע, חבילת פתגמים ─────
+const KB = require('../public/games/klasbit-data.json');
+const KR = require('../public/games/dla-rules').create(KB);
+const KE = require('../lib/dla-engine').make(KR);
+test('קלאסביט: נתונים תקינים, וכל פתגם אפשר להרכיב מהקלפים', () => {
+  const all = KB.wordCards.map(c => c.id), words = new Set(KB.idioms.flatMap(i => i.words));
+  assert.equal(KB.idioms.length, 20);
+  for (const c of KB.wordCards) {
+    const w = Object.values(c.words);
+    assert.equal(new Set(w).size, 4, c.id);
+    for (const x of w) assert.ok(words.has(x), x);
+  }
+  for (const i of KB.idioms) assert.equal(KR.bestCover(all, i.id).size, i.length, i.text);
+  assert.deepEqual(KB.actionCards.map(a => a.key).sort(), R.DATA.actionCards.map(a => a.key).sort());
+});
+test('קלאסביט: משחק מתחיל, והכרזה על פתגם שלם מזכה בנקודות', () => {
+  let s = KE.newGame({ level: 'easy', length: 'short', players: players(2) }, ctx(80));
+  assert.equal(s.deck.length + s.discard.length + s.players.reduce((n, p) => n + p.hand.length, 0), KB.wordCards.length + 6);
+  const p = s.players[s.turn], idm = KB.idioms.find(i => i.text === 'מעז יצא מתוק');
+  // מעמידים ביד קלפים שמכסים את הפתגם
+  const cover = KR.bestCover(KB.wordCards.map(c => c.id), idm.id).picks;
+  const ids = cover.map(x => x.card);
+  for (const q of s.players) q.hand = q.hand.filter(c => !ids.includes(c));
+  s.deck = s.deck.filter(c => !ids.includes(c)); s.discard = s.discard.filter(c => !ids.includes(c));
+  p.hand = [...ids, ...p.hand].slice(0, 7);
+  s.deck.push(...p.hand.splice(7));
+  s = KE.applyAction(s, p.pid, { type: 'take', from: 'deck' }, ctx());
+  s = KE.applyAction(s, p.pid, { type: 'declare', idiom: idm.id, picks: cover }, ctx());
+  assert.equal(s.players.find(x => x.pid === p.pid).score, 3);
+  assert.match(s.log.at(-1).text + s.reveal.text, /מעז יצא מתוק/);
+});

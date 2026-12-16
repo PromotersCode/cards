@@ -13,6 +13,7 @@ const hyp = require('./lib/hyp');
 const sumit = require('./lib/sumit');
 const members = require('./lib/members');
 const dla = require('./lib/dla');
+const klasbit = dla.makeTable('klasbit', require('./public/games/klasbit-data.json'));
 const payments = require('./lib/payments');
 const auth = require('./lib/auth');
 const mailer = require('./lib/mailer');
@@ -62,6 +63,13 @@ app.get('/tarmil.html', (req, res) => {
   }
   res.type('html').set('Cache-Control', 'no-cache').send(tarmilPage);
 });
+// קלאסביט משתמש באותו עמוד של דְלֹאיָדַע; העמוד בוחר חבילה לפי הכתובת
+const klasbitPage = () => require('fs').readFileSync(path.join(__dirname, 'public', 'dla.html'), 'utf8')
+  .replace(/<title>[^<]*<\/title>/, '<title>קלאסביט אונליין | מנאטינג</title>')
+  .replace(/<meta name="description" content="[^"]*">/, '<meta name="description" content="קלאסביט אונליין: משחק קלפים של פתגמים וביטויים קלאסיים. מסובבים את הקלפים, מרכיבים פתגמים כמו &quot;מעז יצא מתוק&quot; ו&quot;אין חדש תחת השמש&quot;, וכל אחד משחק מהטלפון שלו.">')
+  .replace('<meta name="theme-color" content="#14284F">', '<meta name="theme-color" content="#1D3557">');
+let klasbitHtml = null;
+app.get('/klasbit.html', (req, res) => { if (!klasbitHtml || process.env.DB === 'local') klasbitHtml = klasbitPage(); res.type('html').send(klasbitHtml); });
 app.use(express.static(path.join(__dirname, 'public')));
 
 // מייל לבעלי החנות אחרי תשלום. לא מעכב ולא מפיל את התשובה ל-Grow
@@ -83,7 +91,7 @@ app.get('/g/:code', async (req, res) => {
   const code = games.cleanCode(req.params.code);
   const g = await store.getGame(code).catch(() => null);
   const ach = { kings: 'kings', wars: 'wars' }[g?.theme] || 'play';
-  if (g?.game === 'dla') return res.redirect(`/dla.html?c=${code}`);
+  if (g?.game === 'dla' || g?.game === 'klasbit') return res.redirect(`/${g.game}.html?c=${code}`);
   res.redirect(`/${g?.game === 'pampam' ? (g.deck === 'tarmil' ? 'tarmil' : 'pampam') : ach}.html?c=${code}`);
 });
 // שעון השרת, לסנכרון רגע החשיפה בין הטלפונים
@@ -142,24 +150,27 @@ for (const action of ['start', 'rematch', 'stop']) {
     res.json(await pampam.view(games.cleanCode(req.params.code), player(req)));
   });
 }
-// דְלֹאיָדַע
-app.use('/api/dla', (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
-app.post('/api/dla', async (req, res) => {
-  const ip = req.ip, t = Date.now(), hits = (gameHits.get(ip) || []).filter(x => t - x < 3600e3);
-  if (hits.length >= 30) return res.status(429).json({ error: 'פתחתם הרבה שולחנות. נסו שוב בעוד שעה' });
-  gameHits.set(ip, [...hits, t]);
-  await requireMemberIfPaid(req);
-  res.json(await dla.create(req.body));
-});
-app.post('/api/dla/:code/join', async (req, res) => res.json(await dla.join(req.params.code, req.body)));
-app.get('/api/dla/:code', async (req, res) => res.json(await dla.view(req.params.code, player(req), req.query.v)));
-for (const action of ['start', 'rematch', 'move', 'leave']) {
-  app.post(`/api/dla/:code/${action}`, async (req, res) => {
-    const code = dla.cleanCode(req.params.code);
-    const run = () => dla[action](code, player(req), req.body);
-    await (action === 'start' || action === 'rematch' ? paidStart(code, req, run) : run());
-    res.json(await dla.view(code, player(req)));
+// דְלֹאיָדַע וקלאסביט: אותו מנוע, חבילת נתונים אחרת
+for (const T of [dla, klasbit]) {
+  const base = '/api/' + T.game;
+  app.use(base, (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+  app.post(base, async (req, res) => {
+    const ip = req.ip, t = Date.now(), hits = (gameHits.get(ip) || []).filter(x => t - x < 3600e3);
+    if (hits.length >= 30) return res.status(429).json({ error: 'פתחתם הרבה שולחנות. נסו שוב בעוד שעה' });
+    gameHits.set(ip, [...hits, t]);
+    await requireMemberIfPaid(req);
+    res.json(await T.create(req.body));
   });
+  app.post(base + '/:code/join', async (req, res) => res.json(await T.join(req.params.code, req.body)));
+  app.get(base + '/:code', async (req, res) => res.json(await T.view(req.params.code, player(req), req.query.v)));
+  for (const action of ['start', 'rematch', 'move', 'leave']) {
+    app.post(`${base}/:code/${action}`, async (req, res) => {
+      const code = T.cleanCode(req.params.code);
+      const run = () => T[action](code, player(req), req.body);
+      await (action === 'start' || action === 'rematch' ? paidStart(code, req, run) : run());
+      res.json(await T.view(code, player(req)));
+    });
+  }
 }
 for (const action of ['start', 'play', 'discard', 'skip', 'rematch']) {
   app.post(`/api/games/:code/${action}`, async (req, res) => {

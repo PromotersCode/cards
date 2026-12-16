@@ -1,7 +1,7 @@
 // דְלֹאיָדַע: חוקים משותפים לשרת ולדפדפן. כל הנתונים (קלפים, מילים, ביטויים) נטענים מ-dla-data.json,
 // לא מוקלדים כאן. בשרת: require. בדפדפן: DlaRules.create(await (await fetch('/games/dla-data.json')).json()).
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./dla-data.json'));
+  if (typeof module === 'object' && module.exports) module.exports = Object.assign(factory(require('./dla-data.json')), { create: factory });
   else root.DlaRules = { create: factory };
 })(typeof self !== 'undefined' ? self : this, function (DATA) {
   const SIDES = ['top', 'right', 'bottom', 'left'];

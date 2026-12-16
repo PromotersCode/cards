@@ -1,7 +1,9 @@
 // סימולציה של דְלֹאיָדַע עם בוטים פשוטים: בודקת שכל משחק מסתיים בניצחון, בלי מצב תקוע ובלי חריגה,
-// ומודדת כמה סיבובים לוקח להגיע ליעד. מריצים: node scripts/dla-sim.js [מספר משחקים]
-const E = require('../lib/dla-engine');
+// ומודדת כמה סיבובים לוקח להגיע ליעד. מריצים: node scripts/dla-sim.js [מספר משחקים] [dla|klasbit]
+const PACK = process.argv[3] || 'dla';
+const E = PACK === 'dla' ? require('../lib/dla-engine') : require('../lib/dla-engine').make(require('../public/games/dla-rules').create(require(`../public/games/${PACK}-data.json`)));
 const R = E.R;
+const TOTAL = R.DATA.wordCards.length + R.DATA.actionCards.length;
 
 const seeded = seed => () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
@@ -74,9 +76,9 @@ function play(level, length, n, seed) {
     if (++steps > 20000) return { stuck: true, turns: s.turns };
     const [pid, a] = bot(s, rng);
     s = E.applyAction(s, pid, a, { rng, now: steps });
-    // שמירת הקלפים: 54 קלפים, כל אחד במקום אחד בלבד
+    // שמירת הקלפים: כל הקלפים בחבילה, כל אחד במקום אחד בלבד
     const all = [...s.deck, ...s.discard, ...s.players.flatMap(p => p.hand), ...(s.pending ? [s.pending.card] : [])];
-    if (all.length !== 54 || new Set(all).size !== 54) return { broken: true, turns: s.turns, count: all.length };
+    if (all.length !== TOTAL || new Set(all).size !== TOTAL) return { broken: true, turns: s.turns, count: all.length };
     if (s.players.some(p => p.hand.length > s.handSize + 2)) return { broken: true, turns: s.turns, overflow: true };
   }
   const w = s.players.find(p => p.pid === s.winner);
