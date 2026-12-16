@@ -55,7 +55,7 @@
   .ppcard.flip { animation: flip .35s ease-out; }
   @keyframes flip { from { transform: rotateY(90deg) scale(.9); } }
   .sym { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; cursor: pointer; user-select: none; -webkit-user-select: none; padding: 2px; border-radius: 14px; }
-  .sym .e { line-height: 1; display: block; }
+  .sym .e { display: block; aspect-ratio: 1; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }
   .sym .n { font-size: max(10px, calc(var(--d) * .036)); font-weight: 600; color: var(--ink); background: rgba(255,255,255,.8); border-radius: 6px; padding: 0 4px; margin-top: 1px; white-space: nowrap; }
   .sym.hit { background: rgba(43,182,115,.25); box-shadow: 0 0 0 3px var(--green); }
   .sym.miss { animation: shake .35s; background: rgba(255,107,107,.25); }
@@ -69,7 +69,8 @@
   .msg { color: #fff; text-align: center; font-weight: 600; min-height: 1.6em; padding: 0 12px; }
   .msg.good { color: #7ff0b4; } .msg.bad { color: #ffb3b3; }
   .result { color: var(--ink); background: #fff; border-radius: 18px; padding: 8px 16px; font-weight: 600; text-align: center; box-shadow: var(--shadow); max-width: 92%; }
-  .result .big { font-size: 1.7rem; vertical-align: middle; }
+  .result .big { width: 1.9rem; height: 1.9rem; object-fit: contain; vertical-align: middle; }
+  .result .found { white-space: nowrap; }
   .score-final { list-style: none; padding: 0; margin: 10px 0; }
   .score-final li { display: flex; justify-content: space-between; padding: 10px 14px; border-radius: 14px; background: var(--paper); margin-bottom: 6px; font-weight: 600; }
   .score-final li:first-child { background: var(--sun-soft); border: 2px solid var(--sun); font-size: 1.15rem; }
@@ -117,6 +118,8 @@
 <script src="/games/pampam-data.js"></script>
 <script>
 const D = window.PamPam;
+// טוענים מראש את כל האיורים, כדי שהקלף יופיע שלם ברגע החשיפה
+D.ITEMS.forEach(I => { const im = new Image(); im.src = I.img; });
 const app = document.getElementById('app');
 const code = (new URLSearchParams(location.search).get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
 const AV = ['#ff6b6b', '#2f80ed', '#2bb673', '#9b5de5', '#f4a300', '#00a7b5', '#e84393', '#6c5ce7'];
@@ -158,9 +161,9 @@ function cardHtml(cardId, cls = '', answerItem = null) {
   const r = rng(cardId + 7);
   const items = [...D.DECK[cardId]].sort(() => r() - .5);
   return `<div class="ppcard ${cls}" data-card="${cardId}">${items.map((it, i) => {
-    const [x, y] = SLOTS[i], size = .12 + r() * .07, rot = Math.round(r() * 300 - 150), I = D.ITEMS[it];
+    const [x, y] = SLOTS[i], size = .17 + r() * .06, rot = Math.round(r() * 120 - 60), I = D.ITEMS[it];
     return `<div class="sym${it === answerItem ? ' answer' : ''}" data-item="${it}" style="left:${50 + x * 100}%;top:${50 + y * 100}%" role="button" aria-label="${I.name}">
-      <span class="e" style="font-size:calc(var(--d) * ${size.toFixed(3)});transform:rotate(${rot}deg)">${I.emoji}</span><span class="n">${I.name}</span></div>`;
+      <img class="e" src="${I.img}" alt="" draggable="false" style="width:calc(var(--d) * ${size.toFixed(3)});transform:rotate(${rot}deg)"><span class="n">${I.name}</span></div>`;
   }).join('')}</div>`;
 }
 
@@ -260,7 +263,7 @@ function renderGame(s) {
       <span class="chip">${s.status === 'finished' ? 'סיום' : `נשארו ${s.left + (revealed ? 0 : 1)} קלפים`}</span><button data-rules>📖</button></div>
     <div class="players">${s.players.map(p => `<div class="pl ${winner && winner.pid === p.pid ? 'won' : ''}"><b>${p.pid === s.me.pid ? '⭐ ' : ''}${esc(p.name)}</b><span class="pts">${p.score}</span></div>`).join('')}</div>
     <div class="stage" style="--d:200px">
-      ${showResult ? `<div class="result">${winner ? `${esc(winner.name)} ${winner.pid === s.me.pid ? '(את/ה!) ' : ''}מצא/ה: <span class="big">${D.ITEMS[s.result.symbol].emoji}</span> ${esc(D.ITEMS[s.result.symbol].name)} · ${(s.result.rt / 1000).toFixed(2)} שנ'` : 'אף אחד לא מצא הפעם'}</div>` : `<div class="lbl-card">הקלף במרכז</div>`}
+      ${showResult ? `<div class="result">${winner ? `${esc(winner.name)} ${winner.pid === s.me.pid ? '(את/ה!) ' : ''}מצא/ה: <span class="found"><img class="big" src="${D.ITEMS[s.result.symbol].img}" alt=""> ${esc(D.ITEMS[s.result.symbol].name)}</span> · ${(s.result.rt / 1000).toFixed(2)} שנ'` : 'אף אחד לא מצא הפעם'}</div>` : `<div class="lbl-card">הקלף במרכז</div>`}
       ${centerHtml}
       <div class="msg ${cls}">${msg}</div>
       <div class="lbl-card">הקלף שלך</div>
