@@ -180,6 +180,7 @@
 </div>
 
 <script src="/common.js"></script>
+<script src="/member.js"></script>
 <script src="/games/achshelo-rules.js"></script>
 <script src="/games/achshelo-art.js"></script>
 <script>
@@ -212,11 +213,11 @@ let state = null, selected = null, pollTimer = null, busy = false, lastSeenMove 
 async function gapi(path, body) {
   const res = await fetch('/api/games' + path, {
     method: body === undefined ? 'GET' : 'POST',
-    headers: { 'Content-Type': 'application/json', ...(me ? { 'x-player': me.pid + '.' + me.secret } : {}) },
+    headers: { 'Content-Type': 'application/json', ...Member.headers(), ...(me ? { 'x-player': me.pid + '.' + me.secret } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) { const e = new Error(data.error || 'שגיאה, נסו שוב'); e.status = res.status; throw e; }
+  if (!res.ok) { const e = new Error(data.error || 'שגיאה, נסו שוב'); e.status = res.status; e.need = data.need; if (Member.handle(e)) { e.message = 'מעבירים לחשבון המנוי…'; } throw e; }
   return data;
 }
 
@@ -254,7 +255,7 @@ function renderHome() {
     <div class="box"><h2>פותחים שולחן חדש</h2>
       <label class="lbl" for="h-name">השם שלך</label><input class="field" id="h-name" maxlength="16" autocomplete="nickname" value="${esc(lastName())}">
       <label class="lbl" style="margin-top:12px">מסלול משחק</label>${modeSeg('easy')}
-      <div class="row-btns"><button class="btn" id="create">פתיחת שולחן ✨</button></div><p class="err" id="h-err"></p>
+      <div class="row-btns"><button class="btn" id="create">פתיחת שולחן ✨</button></div><p class="err" id="h-err"></p><p style="text-align:center;margin:6px 0 0;font-size:.9rem"><a href="/account.html" id="acc-link" style="color:inherit">👤 החשבון שלי</a></p>
     </div>
     <div class="box"><h2>יש לכם קוד?</h2>
       <label class="lbl" for="j-code">קוד השולחן</label><input class="field" id="j-code" maxlength="5" autocapitalize="characters" autocomplete="off" style="letter-spacing:4px;direction:ltr;text-align:center;font-size:1.3rem">

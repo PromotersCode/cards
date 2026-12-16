@@ -47,6 +47,7 @@
       <button data-tab="messages">פניות <span id="msgBadge"></span></button>
       <button data-tab="shipping">משלוח</button>
       <button data-tab="payments">סליקה</button>
+      <button data-tab="subs">מנויים</button>
     </nav>
     <p id="flash"></p>
 
@@ -238,6 +239,27 @@
     </section>
 
     <!-- פניות -->
+    <section id="subs">
+      <div class="card" style="max-width:860px;margin-bottom:16px">
+        <h3>מנויים למשחקים אונליין</h3>
+        <p><label><input id="subOn" type="checkbox" style="width:auto"> <b>החיוב פעיל</b>: פתיחת שולחן דורשת כניסה לחשבון, והתחלת משחק מורידה מהיתרה של מי שפתח את השולחן</label></p>
+        <p class="muted">כשהחיוב כבוי, כולם משחקים בחינם ובלי חשבון. לפני שמפעילים, ודאו שמיילים עם קוד הכניסה מגיעים לכל כתובת.</p>
+        <h4>סוגי מנויים</h4>
+        <table><thead><tr><th>שם</th><th>מחיר (₪)</th><th>שווי ביתרה (₪)</th><th>בונוס</th><th>פעיל</th><th></th></tr></thead><tbody id="planRows"></tbody></table>
+        <p><button class="btn-sm" style="background:#888" onclick="addPlan()">+ סוג מנוי</button></p>
+        <h4>מחיר לכל משחק</h4>
+        <table><thead><tr><th>משחק</th><th>מחיר למשחק (₪)</th><th>משחקים בכל מנוי</th></tr></thead><tbody id="gameRows"></tbody></table>
+        <p style="margin-top:16px"><button onclick="saveSubs()">שמירה</button></p>
+        <p id="subMsg"></p>
+      </div>
+      <div class="card">
+        <h3>מנויים רשומים</h3>
+        <div class="row" style="margin-bottom:10px"><div style="max-width:280px"><input id="memQ" placeholder="חיפוש לפי מייל" oninput="renderMembers()"></div></div>
+        <table><thead><tr><th>מייל</th><th>יתרה</th><th>נשמרת עד</th><th>סה"כ שילם</th><th>פעילות אחרונה</th><th>נרשם</th><th></th></tr></thead><tbody id="memList"></tbody></table>
+        <div id="memLedger"></div>
+      </div>
+    </section>
+
     <section id="messages">
       <table><thead><tr><th>תאריך</th><th>שם</th><th>טלפון / אימייל</th><th>הודעה</th><th>טופל</th><th></th></tr></thead><tbody id="mList"></tbody></table>
     </section>
@@ -271,10 +293,76 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   if (b.dataset.tab === 'orders') loadOrders();
   if (b.dataset.tab === 'messages') loadMessages();
   if (b.dataset.tab === 'shipping') loadShipping();
+  if (b.dataset.tab === 'subs') { loadSubs(); loadMembers(); }
   if (b.dataset.tab === 'payments') { loadGrow(); loadHyp(); loadSumit(); loadProvider(); loadBitManual(); }
 });
 
 // ── ביט ידני ──
+// ── מנויים ──
+let subs = null, mems = [];
+const nis2 = a => (a / 100).toString();
+const dt = s => s ? new Date(s).toLocaleDateString('he-IL') : '—';
+async function loadSubs() { subs = await api('/api/admin/subscriptions'); subOn.checked = subs.enabled; subMsg.textContent = ''; renderSubs(); }
+function readPlans() {
+  return [...planRows.querySelectorAll('tr')].map(tr => ({ id: tr.dataset.id, name: tr.querySelector('[data-k=name]').value,
+    price: tr.querySelector('[data-k=price]').value, value: tr.querySelector('[data-k=value]').value, active: tr.querySelector('[data-k=active]').checked }));
+}
+function renderSubs() {
+  planRows.innerHTML = subs.plans.map((p, i) => `<tr data-id="${esc(p.id || '')}">
+    <td><input data-k="name" value="${esc(p.name)}" style="min-width:90px"></td>
+    <td><input data-k="price" type="number" min="1" step="0.01" value="${nis2(p.price)}" oninput="bonusCalc(this)"></td>
+    <td><input data-k="value" type="number" min="0" step="0.01" value="${nis2(p.value)}" oninput="bonusCalc(this)"></td>
+    <td data-k="bonus" style="white-space:nowrap">${p.value > p.price ? '+' + money(p.value - p.price) : '—'}</td>
+    <td><input data-k="active" type="checkbox" style="width:auto" ${p.active !== false ? 'checked' : ''}></td>
+    <td><button class="btn-sm" style="background:#c0392b" onclick="removePlan(${i})">מחיקה</button></td></tr>`).join('');
+  const vals = subs.plans.filter(p => p.active !== false);
+  gameRows.innerHTML = subs.gameList.map(g => `<tr><td>${esc(g.name)}</td>
+    <td><input data-game="${g.key}" type="number" min="0" step="0.01" value="${nis2(subs.games[g.key] || 0)}"></td>
+    <td class="muted">${subs.games[g.key] ? vals.map(p => esc(p.name) + ': ' + Math.floor(p.value / subs.games[g.key])).join(' · ') : 'חינם'}</td></tr>`).join('');
+}
+function bonusCalc(el) {
+  const tr = el.closest('tr'), pr = +tr.querySelector('[data-k=price]').value, v = +tr.querySelector('[data-k=value]').value;
+  tr.querySelector('[data-k=bonus]').textContent = v > pr ? '+₪' + (Math.round((v - pr) * 100) / 100) : '—';
+}
+function addPlan() { subs.plans = readPlans().map(p => ({ ...p, price: p.price * 100, value: p.value * 100 })); subs.plans.push({ name: '', price: 0, value: 0, active: true }); renderSubs(); }
+function removePlan(i) { subs.plans = readPlans().map(p => ({ ...p, price: p.price * 100, value: p.value * 100 })); subs.plans.splice(i, 1); renderSubs(); }
+async function saveSubs() {
+  try {
+    const games = {}; gameRows.querySelectorAll('[data-game]').forEach(i => games[i.dataset.game] = i.value === '' ? 0 : +i.value);
+    if (subOn.checked && !subs.enabled && !confirm('להפעיל את החיוב? מעכשיו כדי לפתוח שולחן צריך חשבון ויתרה.')) return;
+    subs = await api('/api/admin/subscriptions', { method: 'PUT', body: { enabled: subOn.checked, plans: readPlans(), games } });
+    renderSubs(); subMsg.className = 'ok'; subMsg.textContent = '✓ נשמר. ייכנס לתוקף באתר תוך כחצי דקה.';
+  } catch (e) { subMsg.className = 'error'; subMsg.textContent = e.message; }
+}
+async function loadMembers() { mems = await api('/api/admin/members'); renderMembers(); }
+function renderMembers() {
+  const q = memQ.value.trim().toLowerCase();
+  const list = mems.filter(m => !q || m.email.includes(q));
+  memList.innerHTML = list.length ? list.map(m => `<tr><td>${esc(m.email)}</td><td><b>${money(m.balance)}</b></td>
+    <td>${m.balance > 0 ? dt(m.expires_at) : '—'}</td><td>${money(m.purchased)}</td><td>${dt(m.last_activity)}</td><td>${dt(m.created_at)}</td>
+    <td style="white-space:nowrap"><button class="btn-sm" onclick="editBalance('${m.id}')">עריכת יתרה</button>
+      <button class="btn-sm" style="background:#888" onclick="showLedger('${m.id}')">תנועות</button></td></tr>`).join('')
+    : `<tr><td colspan="7" class="muted">${mems.length ? 'אין תוצאות' : 'עדיין אין מנויים רשומים'}</td></tr>`;
+}
+async function editBalance(id) {
+  const m = mems.find(x => x.id === id);
+  const v = prompt(`יתרה חדשה ל-${m.email} (בש"ח).\nכרגע: ${money(m.balance)}`, nis2(m.balance));
+  if (v == null) return;
+  const note = prompt('סיבה (תופיע בתנועות של המנוי, לא חובה):', '') || '';
+  try { await api(`/api/admin/members/${id}/balance`, { method: 'PUT', body: { balance: +v, note } }); await loadMembers(); flashMsg('✓ היתרה עודכנה'); showLedger(id); }
+  catch (e) { alert(e.message); }
+}
+async function showLedger(id) {
+  const m = mems.find(x => x.id === id), l = await api(`/api/admin/members/${id}/ledger`);
+  const kind = { purchase: 'קנייה', game: 'משחק', refund: 'החזר משחק', admin: 'עדכון ידני', expired: 'פקיעה' };
+  memLedger.innerHTML = `<h4 style="margin-top:20px">תנועות: ${esc(m.email)}</h4>
+    <table><thead><tr><th>תאריך</th><th>סוג</th><th>פירוט</th><th>סכום</th><th>יתרה אחרי</th></tr></thead><tbody>
+    ${l.map(e => `<tr><td>${new Date(e.at).toLocaleString('he-IL')}</td><td>${kind[e.type] || e.type}</td><td>${esc(e.note || '')}</td>
+      <td style="direction:ltr;text-align:right;color:${e.amount >= 0 ? '#1e8a4c' : '#c0392b'}">${e.amount >= 0 ? '+' : '-'}${money(Math.abs(e.amount))}</td><td>${money(e.balance_after)}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">אין תנועות</td></tr>'}</tbody></table>`;
+  memLedger.scrollIntoView({ behavior: 'smooth' });
+}
+function flashMsg(t) { flash.className = 'ok'; flash.textContent = t; setTimeout(() => flash.textContent = '', 3000); }
+
 // ── משלוח ──
 async function loadShipping() {
   const s = await api('/api/admin/shipping');

@@ -11,6 +11,7 @@ const shippingSettings = require('./lib/shipping');
 const grow = require('./lib/grow');
 const hyp = require('./lib/hyp');
 const sumit = require('./lib/sumit');
+const members = require('./lib/members');
 const payments = require('./lib/payments');
 const auth = require('./lib/auth');
 const mailer = require('./lib/mailer');
@@ -86,11 +87,32 @@ app.use('/api/games', (req, res, next) => { res.setHeader('Cache-Control', 'no-s
 // מזהה השחקן נשלח בכותרת: "pid.secret"
 const player = req => { const [pid, secret] = String(req.get('x-player') || '').split('.'); return { pid, secret }; };
 const gameHits = new Map();
+// ── מנויים: פתיחת שולחן דורשת חשבון, והתחלת משחק מורידה מהיתרה של מי שפתח (כשהחיוב פעיל בניהול) ──
+const needLogin = () => Object.assign(new Error('כדי לפתוח שולחן ולהתחיל משחק צריך להתחבר לחשבון המנוי'), { isUser: true, status: 401, need: 'login' });
+async function requireMemberIfPaid(req) {
+  if ((await members.settings()).enabled && !members.memberFromReq(req)) throw needLogin();
+}
+async function paidStart(code, req, run) {
+  const s = await members.settings();
+  const g = s.enabled ? await store.getGame(code) : null;
+  const price = g ? s.games[members.gameKey(g)] || 0 : 0;
+  // רק מי שפתח את השולחן מתחיל משחק. אם זה מישהו אחר, המנוע כבר יחזיר את השגיאה המתאימה
+  // לא מחייבים כשהמהלך ממילא ייכשל (המשחק כבר רץ, או שאין עדיין 2 שחקנים), כדי שלא יופיעו חיוב והחזר מיותרים
+  if (!price || g.host !== player(req).pid || g.status === 'playing' || (g.players || []).length < 2) return run();
+  const mid = members.memberFromReq(req);
+  if (!mid) throw needLogin();
+  const key = `${code}-v${g.version}`;
+  const name = members.GAMES.find(x => x.key === members.gameKey(g)).name;
+  const c = await members.charge(mid, price, key, `${name} · שולחן ${code}`);
+  try { return await run(); }
+  catch (e) { if (c.charged) await members.refundCharge(mid, key, `ביטול: המשחק לא התחיל (שולחן ${code})`); throw e; }
+}
 app.post('/api/games', async (req, res) => {
   const ip = req.ip, t = Date.now(), hits = (gameHits.get(ip) || []).filter(x => t - x < 3600e3);
   if (hits.length >= 30) return res.status(429).json({ error: 'פתחתם הרבה שולחנות. נסו שוב בעוד שעה' });
   gameHits.set(ip, [...hits, t]);
   if (gameHits.size > 5000) gameHits.clear();
+  await requireMemberIfPaid(req);
   res.json(await games.create(req.body));
 });
 app.post('/api/games/:code/join', async (req, res) => res.json(await games.join(req.params.code, req.body)));
@@ -101,6 +123,7 @@ app.post('/api/pam', async (req, res) => {
   const ip = req.ip, t = Date.now(), hits = (gameHits.get(ip) || []).filter(x => t - x < 3600e3);
   if (hits.length >= 30) return res.status(429).json({ error: 'פתחתם הרבה שולחנות. נסו שוב בעוד שעה' });
   gameHits.set(ip, [...hits, t]);
+  await requireMemberIfPaid(req);
   res.json(await pampam.create(req.body));
 });
 app.post('/api/pam/:code/join', async (req, res) => res.json(await pampam.join(games.cleanCode(req.params.code), req.body)));
@@ -108,13 +131,16 @@ app.get('/api/pam/:code', async (req, res) => res.json(await pampam.view(games.c
 app.post('/api/pam/:code/answer', async (req, res) => res.json(await pampam.answer(games.cleanCode(req.params.code), player(req), req.body)));
 for (const action of ['start', 'rematch', 'stop']) {
   app.post(`/api/pam/:code/${action}`, async (req, res) => {
-    await pampam[action](games.cleanCode(req.params.code), player(req), req.body);
+    const code = games.cleanCode(req.params.code);
+    const run = () => pampam[action](code, player(req), req.body);
+    await (action === 'stop' ? run() : paidStart(code, req, run));
     res.json(await pampam.view(games.cleanCode(req.params.code), player(req)));
   });
 }
 for (const action of ['start', 'play', 'discard', 'skip', 'rematch']) {
   app.post(`/api/games/:code/${action}`, async (req, res) => {
-    await games[action](req.params.code, player(req), req.body);
+    const run = () => games[action](req.params.code, player(req), req.body);
+    await (action === 'start' || action === 'rematch' ? paidStart(games.cleanCode(req.params.code), req, run) : run());
     res.json(await games.view(req.params.code, player(req)));
   });
 }
@@ -302,6 +328,54 @@ app.get('/api/sumit/return', async (req, res) => {
   res.redirect('/cart.html?cancelled=1');
 });
 
+// ───────────────────────── מנויים: חשבון, כניסה ורכישה ─────────────────────────
+app.use('/api/member', (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+const memberOnly = req => { const id = members.memberFromReq(req); if (!id) throw Object.assign(new Error('צריך להתחבר'), { isUser: true, status: 401, need: 'login' }); return id; };
+app.get('/api/member/plans', async (req, res) => {
+  const s = await members.settings();
+  res.json({ enabled: s.enabled, plans: s.plans.filter(p => p.active), prices: members.GAMES.map(g => ({ ...g, price: s.games[g.key] || 0 })) });
+});
+app.post('/api/member/code', async (req, res) => res.json(await members.requestCode(req.body.email, req.ip)));
+app.post('/api/member/verify', async (req, res) => res.json(await members.verifyCode(req.body.email, req.body.code)));
+app.get('/api/member/me', async (req, res) => {
+  const m = await members.me(memberOnly(req));
+  if (!m) throw Object.assign(new Error('החשבון לא נמצא'), { isUser: true, status: 401, need: 'login' });
+  res.json(m);
+});
+app.post('/api/member/buy', async (req, res) => {
+  if (!req.body.agree) throw userError('צריך לאשר את תנאי המנוי');
+  res.json(await members.startPurchase(memberOnly(req), String(req.body.plan || ''), { baseUrl: baseUrl(req), payments, sumit }));
+});
+async function subscriptionPaid(done, req, test) {
+  if (!done) return;
+  try { await mailer.notifySubscription({ email: done.email, plan: done.plan, adminUrl: baseUrl(req) + '/admin', test }); }
+  catch (e) { console.error('[subscription email]', e.message); }
+}
+// חזרה מדף התשלום של SUMIT אחרי רכישת מנוי
+app.get('/api/sumit/sub-return', async (req, res) => {
+  const o = await members.getSubOrder(String(req.query.t || ''));
+  if (!o) return res.redirect('/account.html?cancelled=1');
+  if (o.status === 'paid') return res.redirect('/account.html?paid=1');
+  let r = null;
+  try { r = await sumit.verifyPayment(req.query['OG-PaymentID']); } catch (e) { console.error('[sumit sub-return]', e.message); }
+  const sumOk = r?.amount != null && Math.round(Number(r.amount) * 100) === o.plan.price;
+  const mine = !r?.externalId || r.externalId === o.id;
+  if (r?.ok && sumOk && mine && (r.currency == null || r.currency === 0)) {
+    await subscriptionPaid(await members.completePurchase(o.id, { paymentId: 'sumit-' + r.paymentId, auth: r.authNumber }), req, false);
+    return res.redirect('/account.html?paid=1');
+  }
+  console.warn('[sumit sub-return] לא אושר', { ok: r?.ok, sumOk, mine, status: r?.status, reason: r?.reason });
+  res.redirect('/account.html?cancelled=1');
+});
+// מצב בדיקה בלבד: תשלום מדומה על מנוי
+app.post('/api/member/mock-pay', async (req, res) => {
+  if (!(await payments.isMock())) return res.status(404).end();
+  const o = await members.getSubOrder(String(req.body.token || ''));
+  if (!o) return res.status(404).json({ error: 'לא נמצא' });
+  if (req.body.result === 'success') await subscriptionPaid(await members.completePurchase(o.id, { paymentId: 'MOCK-' + o.id }), req, true);
+  res.json({ ok: true });
+});
+
 // מצב בדיקה בלבד: דף תשלום מדומה
 app.post('/api/mock/complete', async (req, res) => {
   if (!(await payments.isMock())) return res.status(404).end();
@@ -441,6 +515,11 @@ app.post('/api/admin/grow/test', async (req, res) => {
 });
 
 // ── Hyp וספק פעיל ──
+app.get('/api/admin/subscriptions', async (req, res) => res.json(await members.adminSettings()));
+app.put('/api/admin/subscriptions', async (req, res) => res.json(await members.saveSettings(req.body)));
+app.get('/api/admin/members', async (req, res) => res.json(await members.listMembers()));
+app.get('/api/admin/members/:id/ledger', async (req, res) => res.json(await members.ledger(String(req.params.id))));
+app.put('/api/admin/members/:id/balance', async (req, res) => res.json(await members.adminSetBalance(req.params.id, req.body.balance, req.body.note)));
 app.get('/api/admin/sumit', async (req, res) => res.json(await sumit.publicSettings()));
 app.put('/api/admin/sumit', async (req, res) => res.json(await sumit.saveSettings(req.body)));
 app.post('/api/admin/sumit/test', async (req, res) => {
@@ -466,7 +545,7 @@ app.delete('/api/admin/messages/:id', async (req, res) => { await store.deleteMe
 // ── שגיאות ──
 app.use('/api', (req, res) => res.status(404).json({ error: 'לא נמצא' }));
 app.use((err, req, res, next) => {
-  if (err.isUser) return res.status(err.status || 400).json({ error: err.message });
+  if (err.isUser) return res.status(err.status || 400).json({ error: err.message, ...(err.need ? { need: err.need } : {}) });
   if (err instanceof multer.MulterError) return res.status(400).json({ error: 'התמונה גדולה מדי (עד 5MB)' });
   console.error(err);
   res.status(500).json({ error: 'שגיאת שרת' });

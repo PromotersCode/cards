@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>החשבון שלי, משחקים אונליין | מנאטינג</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<style>
+  .acc { max-width: 760px; margin: 0 auto; display: grid; gap: 22px; }
+  .acc h2 { margin: 0 0 10px; font-family: Fredoka, Rubik, sans-serif; }
+  .acc .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .acc input[type=email], .acc input[type=text] { flex: 1 1 220px; padding: 12px 14px; border-radius: 14px; border: 2px solid #d8e2ea; font: inherit; font-size: 1.05rem; }
+  .acc input.code { letter-spacing: .4em; text-align: center; direction: ltr; font-size: 1.3rem; max-width: 220px; }
+  .acc .err { color: #c0392b; min-height: 1.3em; margin: 8px 0 0; }
+  .acc .muted { color: #5b6b7b; }
+  .bal { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .bal .num { font-family: Fredoka, Rubik, sans-serif; font-size: 2.6rem; font-weight: 700; color: var(--green-dark, #1e8a4c); line-height: 1; }
+  .plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+  .plan { border: 3px solid #e3ecf2; border-radius: 22px; padding: 18px; text-align: center; display: grid; gap: 6px; background: #fff; }
+  .plan.best { border-color: var(--blue, #2f80ed); }
+  .plan .pname { font-weight: 700; font-size: 1.15rem; }
+  .plan .pprice { font-family: Fredoka, Rubik, sans-serif; font-size: 2rem; font-weight: 700; }
+  .plan .pval { color: #1e8a4c; font-weight: 600; }
+  .plan .bonus { display: inline-block; background: #fff3c4; border-radius: 99px; padding: 2px 10px; font-size: .85rem; margin: 0 auto; }
+  .terms { background: #fffbf2; border: 2px dashed #f0c35b; border-radius: 18px; padding: 14px 18px; }
+  .terms li { margin: 4px 0; }
+  .agree { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; font-weight: 500; }
+  .agree input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
+  table.ledger, table.prices { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  table.ledger td, table.ledger th, table.prices td { padding: 7px 6px; border-bottom: 1px solid #eef2f5; text-align: right; }
+  table.ledger td.amt { direction: ltr; text-align: left; white-space: nowrap; font-weight: 600; }
+  .plus { color: #1e8a4c; } .minus { color: #c0392b; }
+  .notice { border-radius: 18px; padding: 14px 18px; font-weight: 600; }
+  .notice.ok { background: #e3f8ea; } .notice.warn { background: #fff3c4; } .notice.bad { background: #fde2e0; }
+  @media (max-width: 520px) { .panel { padding: 20px; } .bal .num { font-size: 2.1rem; } }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <a href="/" class="logo" aria-label="מנאטינג, לעמוד הבית"><span class="logo-mark"></span><span class="logo-text"><b data-store-name>מנאטינג</b><small data-tagline>חנות קלפים</small></span></a>
+    <a href="/cart.html" class="btn cart-btn" aria-label="סל הקניות">🛒 <span class="cart-count" id="cart-count">0</span></a>
+  </div>
+</header>
+
+<section class="page-head">
+  <div class="wrap"><h1>🎮 החשבון שלי</h1></div>
+  <svg class="wave" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0,40 C240,80 480,0 720,30 C960,60 1200,10 1440,40 L1440,70 L0,70 Z" fill="#fffbf2"/></svg>
+</section>
+
+<main class="page-body">
+  <div class="wrap"><div class="acc" id="app"><div class="panel"><div class="spinner"></div></div></div></div>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <a href="/" class="logo" aria-label="מנאטינג, לעמוד הבית"><span class="logo-mark"></span><span class="logo-text"><b data-store-name>מנאטינג</b><small data-tagline>חנות קלפים</small></span></a>
+    <div><a href="/play.html">אחשלו</a><a href="/pampam.html">פעם פעם</a><a href="/#contact">צור קשר</a></div>
+    <div class="copy">© <span data-year></span> <span data-store-name>מנאטינג</span> · menating.store</div>
+  </div>
+</footer>
+
+<script src="/common.js"></script>
+<script src="/member.js"></script>
+<script>
+storeConfig();
+const app = document.getElementById('app');
+const qs = new URLSearchParams(location.search);
+const next = /^\/[a-z0-9\/._-]*(\?[a-zA-Z0-9=&._-]*)?$/i.test(qs.get('next') || '') ? qs.get('next') : '';
+const nis = a => '₪' + (a / 100).toLocaleString('he-IL', { minimumFractionDigits: a % 100 ? 2 : 0, maximumFractionDigits: 2 });
+const date = s => s ? new Date(s).toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+
+async function mapi(url, body) {
+  const res = await fetch(url, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: { 'Content-Type': 'application/json', ...Member.headers() },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { const e = new Error(data.error || 'שגיאה, נסו שוב'); e.need = data.need; throw e; }
+  return data;
+}
+
+const TERMS = `<div class="terms"><b>📌 תנאי המנוי</b><ul>
+  <li>היתרה במנוי <b>נשמרת 12 חודשים</b> מהשימוש האחרון בה (קנייה או משחק). אם לא נעשה בה שימוש במשך 12 חודשים, <b>היתרה מתאפסת</b>.</li>
+  <li><b>אין החזרים</b> על מנוי שנרכש, גם אם לא נעשה בו שימוש.</li>
+  <li>רק מי שפותח את השולחן משלם. החברים שמצטרפים עם הקוד משחקים בחינם.</li>
+  <li>המחיר יורד מהיתרה ברגע שמתחילים משחק (גם "עוד סיבוב"). פתיחת שולחן והמתנה לשחקנים לא עולות כלום.</li>
+</ul></div>`;
+
+function pricesTable(prices) {
+  return `<table class="prices">${prices.map(g => `<tr><td>${esc(g.name)}</td><td><b>${g.price ? nis(g.price) + ' למשחק' : 'חינם'}</b></td></tr>`).join('')}</table>`;
+}
+
+// ── כניסה עם קוד במייל ──
+function loginView(msg) {
+  const plansP = mapi('/api/member/plans').catch(() => null);
+  app.innerHTML = `${msg || ''}
+  <div class="panel"><h2>כניסה לחשבון</h2>
+    <p class="muted">כותבים מייל, מקבלים קוד של 6 ספרות ומקלידים אותו כאן. אין סיסמה לזכור.</p>
+    <form id="f1" class="row"><input type="email" id="email" required placeholder="המייל שלכם" autocomplete="email" value="${esc(Member.email())}">
+      <button class="btn btn-blue" id="send">שליחת קוד</button></form>
+    <form id="f2" class="row" hidden style="margin-top:14px"><input type="text" id="code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••">
+      <button class="btn" id="ok">כניסה</button><button type="button" class="btn btn-ghost btn-sm" id="again">לא הגיע? שליחה שוב</button></form>
+    <p class="err" id="err"></p>
+  </div>
+  <div class="panel" id="plans-box"><h2>מנויים למשחקים אונליין</h2><div class="spinner"></div></div>`;
+  plansP.then(p => {
+    const box = document.getElementById('plans-box');
+    if (!p) return box.remove();
+    box.innerHTML = `<h2>מנויים למשחקים אונליין</h2><p class="muted">אחרי הכניסה אפשר לקנות מנוי ולפתוח שולחנות.</p>
+      ${plansGrid(p.plans, false)}<h3>כמה עולה כל משחק</h3>${pricesTable(p.prices)}<br>${TERMS}`;
+  });
+  const err = document.getElementById('err'), f1 = document.getElementById('f1'), f2 = document.getElementById('f2');
+  let email = '';
+  async function send(e) {
+    e && e.preventDefault(); err.textContent = '';
+    email = document.getElementById('email').value.trim();
+    const b = document.getElementById('send'); b.disabled = true;
+    try {
+      await mapi('/api/member/code', { email });
+      f2.hidden = false; document.getElementById('code').focus();
+      err.innerHTML = `<span style="color:#1e8a4c">📧 שלחנו קוד ל-${esc(email)}. כדאי לבדוק גם בספאם.</span>`;
+    } catch (x) { err.textContent = x.message; }
+    b.disabled = false;
+  }
+  f1.onsubmit = send;
+  document.getElementById('again').onclick = send;
+  f2.onsubmit = async e => {
+    e.preventDefault(); err.textContent = '';
+    const b = document.getElementById('ok'); b.disabled = true;
+    try {
+      const r = await mapi('/api/member/verify', { email, code: document.getElementById('code').value.trim() });
+      Member.save(r.token, r.email || email);
+      if (next && qs.get('need') !== 'balance') return location.href = next;
+      load();
+    } catch (x) { err.textContent = x.message; b.disabled = false; }
+  };
+}
+
+function plansGrid(plans, canBuy) {
+  const best = plans.reduce((a, p) => (p.value / p.price > (a ? a.value / a.price : 0) ? p : a), null);
+  return `<div class="plans">${plans.map(p => `<div class="plan ${p === best && plans.length > 1 ? 'best' : ''}">
+    <div class="pname">${esc(p.name)}</div><div class="pprice">${nis(p.price)}</div>
+    <div class="pval">שווי ${nis(p.value)} למשחקים</div>
+    ${p.value > p.price ? `<span class="bonus">🎁 בונוס ${nis(p.value - p.price)}</span>` : '<span class="muted" style="font-size:.85rem">&nbsp;</span>'}
+    ${canBuy ? `<button class="btn btn-blue btn-sm" data-buy="${esc(p.id)}">לקנייה</button>` : ''}</div>`).join('')}</div>`;
+}
+
+// ── החשבון ──
+async function load() {
+  let m;
+  try { m = await mapi('/api/member/me'); }
+  catch (e) { if (e.need === 'login') { Member.clear(); return loginView(note()); } app.innerHTML = `<div class="panel"><p class="err">${esc(e.message)}</p></div>`; return; }
+  const n = note(m);
+  app.innerHTML = `${n}
+  <div class="panel"><div class="bal"><div><div class="muted">היתרה שלי</div><div class="num">${nis(m.balance)}</div>
+      ${m.balance > 0 && m.expires_at ? `<div class="muted">נשמרת עד ${date(m.expires_at)}, ומתחדשת בכל משחק או קנייה</div>` : ''}</div>
+    <div style="text-align:left"><div class="muted">${esc(m.email)}</div><button class="btn btn-ghost btn-sm" id="logout">יציאה</button></div></div>
+    ${next ? `<p style="margin-top:14px"><a class="btn" href="${esc(next)}">⬅ חזרה למשחק</a></p>` : `<p style="margin-top:14px" class="row"><a class="btn btn-sm" href="/play.html">אחשלו</a><a class="btn btn-sm" href="/kings.html">מלכי יהודה</a><a class="btn btn-sm" href="/wars.html">מלחמות ישראל</a><a class="btn btn-sm" href="/pampam.html">פעם פעם</a><a class="btn btn-sm" href="/tarmil.html">תרמיל ומקל</a></p>`}
+  </div>
+  <div class="panel" id="buy"><h2>קניית מנוי</h2>
+    ${m.plans.length ? plansGrid(m.plans, true) : '<p class="muted">אין כרגע מנויים למכירה.</p>'}
+    <br>${TERMS}
+    <label class="agree"><input type="checkbox" id="agree"> קראתי ואני מסכים/ה לתנאי המנוי: היתרה מתאפסת אחרי 12 חודשים בלי שימוש, ואין החזרים.</label>
+    <p class="err" id="buy-err"></p>
+  </div>
+  <div class="panel"><h2>כמה עולה כל משחק</h2>${pricesTable(m.prices)}</div>
+  <div class="panel"><h2>תנועות בחשבון</h2>${m.ledger.length ? `<table class="ledger">${m.ledger.map(l => `<tr>
+      <td class="muted" style="white-space:nowrap">${new Date(l.at).toLocaleDateString('he-IL')}</td><td>${esc(l.note || '')}</td>
+      <td class="amt ${l.amount >= 0 ? 'plus' : 'minus'}">${l.amount >= 0 ? '+' : '−'}${nis(Math.abs(l.amount))}</td></tr>`).join('')}</table>` : '<p class="muted">עדיין אין תנועות.</p>'}</div>`;
+  document.getElementById('logout').onclick = () => { Member.clear(); loginView(); };
+  app.querySelectorAll('[data-buy]').forEach(b => b.onclick = async () => {
+    const err = document.getElementById('buy-err'); err.textContent = '';
+    if (!document.getElementById('agree').checked) { err.textContent = 'צריך לסמן שקראתם ואתם מסכימים לתנאי המנוי'; return; }
+    b.disabled = true;
+    try {
+      try { sessionStorage.setItem('member:next', next || ''); } catch {}
+      const r = await mapi('/api/member/buy', { plan: b.dataset.buy, agree: true });
+      location.href = r.url;
+    } catch (e) { err.textContent = e.message; b.disabled = false; }
+  });
+  if (qs.get('need') === 'balance') document.getElementById('buy').scrollIntoView({ behavior: 'smooth' });
+}
+
+function note(m) {
+  if (qs.get('paid')) {
+    let back = ''; try { back = sessionStorage.getItem('member:next') || ''; } catch {}
+    return `<div class="notice ok">🎉 המנוי נקנה והיתרה עודכנה. שיהיה משחק שמח!${back && /^\/[a-z0-9\/._-]*(\?[a-zA-Z0-9=&._-]*)?$/i.test(back) ? ` <a href="${esc(back)}">חזרה לשולחן</a>` : ''}</div>`;
+  }
+  if (qs.get('cancelled')) return '<div class="notice bad">התשלום לא הושלם, ולא חויבתם. אפשר לנסות שוב.</div>';
+  if (qs.get('need') === 'balance') return `<div class="notice warn">💡 אין מספיק יתרה כדי להתחיל את המשחק. אפשר לקנות מנוי כאן, ואז לחזור לשולחן.</div>`;
+  if (next && !m) return '<div class="notice warn">כדי לפתוח שולחן צריך להתחבר לחשבון המנוי.</div>';
+  return '';
+}
+
+// מצב בדיקה בלבד: תשלום מדומה
+async function mockPay(token) {
+  app.innerHTML = `<div class="panel"><h2>🧪 תשלום מדומה (מצב בדיקה)</h2><p class="muted">אין כאן חיוב אמיתי.</p>
+    <div class="row"><button class="btn" id="ok">תשלום מוצלח</button><button class="btn btn-ghost" id="no">ביטול</button></div></div>`;
+  const go = async result => {
+    await mapi('/api/member/mock-pay', { token, result }).catch(() => {});
+    location.href = '/account.html?' + (result === 'success' ? 'paid=1' : 'cancelled=1');
+  };
+  document.getElementById('ok').onclick = () => go('success');
+  document.getElementById('no').onclick = () => go('cancel');
+}
+
+if (qs.get('mockpay')) mockPay(qs.get('mockpay'));
+else if (Member.token()) load();
+else loginView(note());
+</script>
+</body>
+</html>
