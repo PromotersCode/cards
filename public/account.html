@@ -188,6 +188,9 @@ async function load() {
     } catch (e) { err.textContent = e.message; b.disabled = false; }
   });
   if (qs.get('need') === 'balance') document.getElementById('buy').scrollIntoView({ behavior: 'smooth' });
+  const want = qs.get('buy') && app.querySelector(`[data-buy="${CSS.escape(qs.get('buy'))}"]`);
+  if (want) { const card = want.closest('.plan'); card.style.borderColor = 'var(--sun, #ffc93c)'; card.style.boxShadow = '0 0 0 4px #fff3c4';
+    want.textContent = 'לקנייה ←'; document.getElementById('buy').scrollIntoView({ behavior: 'smooth' }); }
 }
 
 function note(m) {
@@ -198,6 +201,7 @@ function note(m) {
   if (qs.get('cancelled')) return '<div class="notice bad">התשלום לא הושלם, ולא חויבתם. אפשר לנסות שוב.</div>';
   if (qs.get('need') === 'balance') return `<div class="notice warn">💡 אין מספיק יתרה כדי להתחיל את המשחק. אפשר לקנות מנוי כאן, ואז לחזור לשולחן.</div>`;
   if (next && !m) return '<div class="notice warn">כדי לפתוח שולחן צריך להתחבר לחשבון המנוי.</div>';
+  if (qs.get('buy') && !m) return '<div class="notice warn">👋 כדי לקנות מנוי, נכנסים קודם עם המייל. זה לוקח חצי דקה, ואז ממשיכים לקנייה.</div>';
   return '';
 }
 
