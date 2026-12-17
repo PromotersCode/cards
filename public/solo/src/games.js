@@ -1,5 +1,6 @@
 // רשימת המשחקים ליחיד. משחק חדש = view.js בתיקייה משלו + שורה כאן.
 import tribes from './games/tribes/view.js';
 import archive from './games/archive/view.js';
-export const GAMES = [tribes, archive];
+import chain from './games/chain/view.js';
+export const GAMES = [tribes, archive, chain];
 export const byId = id => GAMES.find(g => g.id === id);

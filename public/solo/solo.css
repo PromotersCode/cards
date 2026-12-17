@@ -63,6 +63,17 @@ button, .sbtn { font: inherit; }
 .era { background: var(--accent2); color: #fff; border-radius: 99px; padding: 1px 8px; font-size: .8rem; }
 .era-list { display: grid; gap: 4px; background: #f3e9d4; border-radius: 12px; padding: 10px; }
 
+/* ציר הזמן */
+.timeline { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; counter-reset: t; }
+.timeline .slot { background: var(--card); border: 2px dashed #a88a5c; border-radius: 14px; padding: 6px 8px 8px; position: relative; }
+.timeline .slot.armed { border-color: var(--sel); }
+.timeline .slot::after { content: '◀'; position: absolute; left: -9px; top: 50%; transform: translateY(-50%); color: #b89c6e; font-size: .7rem; }
+.timeline .slot:last-child::after { content: none; }
+.timeline .slot-head { text-align: start; color: var(--ink); font-size: .85rem; }
+.timeline .slot-items { display: flex; min-height: 40px; align-items: center; }
+.timeline .slot-items .item { width: 100%; }
+.timeline .ph { width: 100%; min-height: 38px; }
+
 /* חלון */
 .modal { position: fixed; inset: 0; background: rgba(30,20,10,.55); display: grid; place-items: center; padding: 16px; z-index: 50; }
 .modal .box { background: var(--card); border-radius: 20px; padding: 20px; max-width: 620px; width: 100%; max-height: 88vh; overflow: auto; position: relative; }
