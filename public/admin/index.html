@@ -82,6 +82,7 @@
         <p><button onclick="saveProduct()">שמירה</button> <button class="secondary" onclick="resetProduct()">ניקוי</button></p>
       </div>
       <h3>כל המוצרים</h3>
+      <p id="pFilter" class="pfilter"></p>
       <table><thead><tr><th></th><th>שם</th><th>מחלקה / קטגוריה</th><th>מחיר</th><th>מלאי</th><th>מצב</th><th></th></tr></thead><tbody id="pList"></tbody></table>
     </section>
 
@@ -502,10 +503,14 @@ async function loadStats() {
 
 // ── מוצרים ──
 let productsCache = [];
+let pSec = '';
 async function loadProducts() {
   productsCache = await api('/api/admin/products');
   catList.innerHTML = [...new Set(productsCache.map(p => p.category).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('');
-  pList.innerHTML = productsCache.map(p => `<tr>
+  const n = sec => productsCache.filter(p => !sec || p.section === sec).length;
+  pFilter.innerHTML = [['', 'הכול'], ['cards', '🃏 קלפים ומשחקים'], ['epoxy', '✨ מזוזות ואפוקסי']]
+    .map(([k, l]) => `<button class="${pSec === k ? '' : 'secondary'}" onclick="pSec='${k}';loadProducts()">${l} (${n(k)})</button>`).join(' ');
+  pList.innerHTML = productsCache.filter(p => !pSec || p.section === pSec).map(p => `<tr>
     <td>${p.image ? `<img src="${esc(p.image)}" alt="">` : ''}${(p.images || []).length > 1 ? `<div class="muted">${p.images.length} תמונות</div>` : ''}</td>
     <td>${esc(p.name)}</td><td>${p.section === 'epoxy' ? '✨ מזוזות' : '🃏 קלפים'}${p.category ? '<div class="muted">' + esc(p.category) + '</div>' : ''}</td>
     <td>${p.onSale ? `<span class="sale">${money(p.sale_price)}</span><span class="old">${money(p.price)}</span>` : money(p.price)}
@@ -525,7 +530,7 @@ function editProduct(id) {
 }
 function resetProduct() {
   ['pId', 'pName', 'pCategory', 'pDesc', 'pPrice', 'pSale', 'pSaleEnds', 'pImage', 'pFile'].forEach(i => $(i).value = '');
-  pStock.value = 0; pSection.value = 'cards'; pActive.checked = true; pFormTitle.textContent = 'מוצר חדש';
+  pStock.value = 0; pSection.value = pSec || 'cards'; pActive.checked = true; pFormTitle.textContent = 'מוצר חדש';
   gallery = []; mainImg = ''; renderGallery(); pUpMsg.textContent = '';
 }
 
