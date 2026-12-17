@@ -74,7 +74,7 @@ function answer(k) {
   else streak = 0;
   app.querySelectorAll('.opt').forEach((b, j) => { b.disabled = true; if (q.opts[j].ok) b.classList.add('ok'); else if (j === k) b.classList.add('bad'); });
   const last = i === qs.length - 1;
-  document.getElementById('fb').innerHTML = `<div class="explain pop"><b>${good ? '✓ נכון! +' + gain + ' נקודות' : '✗ לא נכון'}</b>${esc(q.rashi)}</div>
+  document.getElementById('fb').innerHTML = `<div class="explain pop"><b>${good ? '✓ נכון! +' + gain + ' נקודות' : '✗ לא נכון'}</b>${esc(q.rashi)}${q.sef ? `<br><a href="https://www.sefaria.org/Rashi_on_${esc(q.sef)}?lang=he" target="_blank" rel="noopener">📚 להרחבה: רש״י על הפסוק (ספריא)</a>` : ''}</div>
     <div class="row"><button class="btn primary" id="next">${last ? 'לתוצאה ←' : 'לשאלה הבאה ←'}</button></div>`;
   document.getElementById('sc').textContent = `⭐ ${score} נקודות`;
   const n = document.getElementById('next'); n.focus(); n.onclick = () => { i++; last ? finish() : show(); };
