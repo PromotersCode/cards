@@ -9,7 +9,7 @@ const byId = id => all.find(p => p.id === id);
 const add = id => addToCart(id, byId(id)?.name);
 
 function card(p) {
-  const ribbon = !p.inStock ? '<span class="ribbon out">אזל</span>' : p.salePrice != null ? '<span class="ribbon">מבצע!</span>' : '';
+  const ribbon = p.free ? '<span class="ribbon">חינם!</span>' : !p.inStock ? '<span class="ribbon out">אזל</span>' : p.salePrice != null ? '<span class="ribbon">מבצע!</span>' : '';
   const more = (p.images || []).length > 1 ? `<span class="more">📷 ${p.images.length}</span>` : '';
   return `<article class="product">
     <div class="thumb" onclick="openProduct('${p.id}')" role="button" tabindex="0" aria-label="${esc(p.name)}: פרטים ותמונות">${productImg(p)}${ribbon}${more}</div>
@@ -19,7 +19,7 @@ function card(p) {
       <p class="desc">${esc(p.description).slice(0, 110)}${p.description?.length > 110 ? '…' : ''}</p>
       <div class="foot">
         <span class="price">${priceHtml(p)}</span>
-        <button class="btn-sm" ${p.inStock ? '' : 'disabled'} onclick="add('${p.id}')">${p.inStock ? 'לסל +' : 'אזל'}</button>
+        ${p.free ? `<a class="btn btn-sm play" href="${esc(p.playUrl)}">▶ לשחק עכשיו</a>` : `<button class="btn-sm" ${p.inStock ? '' : 'disabled'} onclick="add('${p.id}')">${p.inStock ? 'לסל +' : 'אזל'}</button>`}
       </div>
     </div></article>`;
 }
@@ -57,9 +57,9 @@ function spotlights() {
         <span class="badge">${p.salePrice != null ? '🏷️ במבצע עכשיו' : labels[i][0]}</span>
         <h2>${esc(p.name)}</h2>
         <p class="muted">${esc(p.description).slice(0, 220) || labels[i][1]}</p>
-        <div class="price">${p.salePrice != null ? `${money(p.salePrice)} <span class="old">${money(p.price)}</span>` : money(p.price)}</div>
+        <div class="price">${p.free ? '🎉 חינם' : p.salePrice != null ? `${money(p.salePrice)} <span class="old">${money(p.price)}</span>` : money(p.price)}</div>
         <div class="actions">
-          <button class="${i ? 'btn-white' : 'btn-blue'}" onclick="add('${p.id}')">🛒 הוספה לסל</button>
+          ${p.free ? `<a class="btn ${i ? 'btn-white' : 'btn-blue'}" href="${esc(p.playUrl)}">▶ לשחק עכשיו</a>` : `<button class="${i ? 'btn-white' : 'btn-blue'}" onclick="add('${p.id}')">🛒 הוספה לסל</button>`}
           <a class="btn btn-ghost" href="#shop" ${i ? 'style="color:#fff;box-shadow:inset 0 0 0 2px #fff"' : ''}>${SHOP.more}</a>
         </div>
       </div>
@@ -80,11 +80,12 @@ function openProduct(id, push = true) {
     ${p.category ? `<span class="cat">${esc(p.category)}</span>` : ''}
     <h2 id="pmTitle">${esc(p.name)}</h2>
     <div class="price">${priceHtml(p)}</div>
-    <span class="stock ${p.inStock ? 'ok' : 'error'}">${p.inStock ? SHOP.stockNote : 'אזל מהמלאי כרגע'}</span>
+    <span class="stock ${p.inStock ? 'ok' : 'error'}">${p.free ? '🎉 חינם: לוחצים ומשחקים, בלי סל ובלי תשלום' : p.inStock ? SHOP.stockNote : 'אזל מהמלאי כרגע'}</span>
     ${p.description ? `<p class="desc">${esc(p.description)}</p>` : ''}
     <div class="actions">
-      <button class="btn-blue" ${p.inStock ? '' : 'disabled'} onclick="add('${p.id}')">🛒 ${p.inStock ? 'הוספה לסל' : 'אזל'}</button>
-      <a class="btn btn-ghost" href="/cart.html">לסל הקניות</a>
+      ${p.free ? `<a class="btn btn-blue" href="${esc(p.playUrl)}">▶ לשחק עכשיו</a>`
+        : `<button class="btn-blue" ${p.inStock ? '' : 'disabled'} onclick="add('${p.id}')">🛒 ${p.inStock ? 'הוספה לסל' : 'אזל'}</button>
+      <a class="btn btn-ghost" href="/cart.html">לסל הקניות</a>`}
     </div>`;
   document.getElementById('pmThumbs').innerHTML = imgs.length > 1
     ? imgs.map((u, i) => `<button type="button" aria-label="תמונה ${i + 1}" onclick="pmShow(${i})"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('') : '';

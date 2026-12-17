@@ -578,3 +578,4 @@ body.pm-lock { overflow: hidden; }
   .cart-btn { padding: 8px 12px; margin-inline-start: 0; }
   .logo { gap: 7px; } .logo-mark { width: 36px; height: 36px; } .logo-text b { font-size: 1.3rem; }
 }
+.free-tag { color: var(--green-dark); }

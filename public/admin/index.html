@@ -69,6 +69,7 @@
           <div><label>מחיר רגיל (₪) *</label><input id="pPrice" type="number" step="0.01" min="0"></div>
           <div><label>מחיר מבצע (₪)</label><input id="pSale" type="number" step="0.01" min="0" placeholder="ריק = אין מבצע"></div>
           <div><label>המבצע מסתיים ב-</label><input id="pSaleEnds" type="datetime-local"></div>
+          <div><label>קישור למשחק (למוצר במחיר 0)</label><input id="pPlay" placeholder="למשל /play.html או /solo/ (ריק = עמוד המשחקים)"></div>
           <div><label>מלאי *</label><input id="pStock" type="number" min="0" step="1" value="0"></div>
         </div>
         <label>תמונות המוצר <span class="muted">(לחיצה על ★ קובעת את התמונה הראשית שמוצגת בחנות)</span></label>
@@ -513,7 +514,7 @@ async function loadProducts() {
   pList.innerHTML = productsCache.filter(p => !pSec || p.section === pSec).map(p => `<tr>
     <td>${p.image ? `<img src="${esc(p.image)}" alt="">` : ''}${(p.images || []).length > 1 ? `<div class="muted">${p.images.length} תמונות</div>` : ''}</td>
     <td>${esc(p.name)}</td><td>${p.section === 'epoxy' ? '✨ מזוזות' : '🃏 קלפים'}${p.category ? '<div class="muted">' + esc(p.category) + '</div>' : ''}</td>
-    <td>${p.onSale ? `<span class="sale">${money(p.sale_price)}</span><span class="old">${money(p.price)}</span>` : money(p.price)}
+    <td>${!p.price ? '<b>חינם</b><div class="muted">▶ לשחק עכשיו</div>' : p.onSale ? `<span class="sale">${money(p.sale_price)}</span><span class="old">${money(p.price)}</span>` : money(p.price)}
         ${p.sale_price != null && !p.onSale ? '<div class="muted">המבצע הסתיים</div>' : ''}</td>
     <td>${p.stock <= 2 ? `<b class="error">${p.stock}</b>` : p.stock}</td>
     <td>${p.active ? 'מוצג' : '<span class="muted">מוסתר</span>'}</td>
@@ -524,12 +525,13 @@ function editProduct(id) {
   const p = productsCache.find(x => x.id === id);
   pId.value = p.id; pName.value = p.name; pCategory.value = p.category; pSection.value = p.section || 'cards'; pDesc.value = p.description;
   pPrice.value = p.price / 100; pSale.value = p.sale_price != null ? p.sale_price / 100 : '';
+  pPlay.value = p.play_url || '';
   pSaleEnds.value = toLocalInput(p.sale_ends_at); pStock.value = p.stock; pImage.value = ''; pActive.checked = !!p.active;
   gallery = [...new Set([p.image, ...(p.images || [])].filter(Boolean))]; mainImg = p.image || gallery[0] || ''; renderGallery();
   pFile.value = ''; pFormTitle.textContent = 'עריכת מוצר: ' + p.name; window.scrollTo(0, 0);
 }
 function resetProduct() {
-  ['pId', 'pName', 'pCategory', 'pDesc', 'pPrice', 'pSale', 'pSaleEnds', 'pImage', 'pFile'].forEach(i => $(i).value = '');
+  ['pId', 'pName', 'pCategory', 'pDesc', 'pPrice', 'pSale', 'pSaleEnds', 'pImage', 'pFile', 'pPlay'].forEach(i => $(i).value = '');
   pStock.value = 0; pSection.value = pSec || 'cards'; pActive.checked = true; pFormTitle.textContent = 'מוצר חדש';
   gallery = []; mainImg = ''; renderGallery(); pUpMsg.textContent = '';
 }
@@ -574,7 +576,7 @@ async function saveProduct() {
   try {
     if (pImage.value.trim()) addImageUrl();
     const body = { name: pName.value, section: pSection.value, category: pCategory.value, description: pDesc.value, price: pPrice.value, salePrice: pSale.value,
-      saleEndsAt: fromLocalInput(pSaleEnds.value), stock: +pStock.value, image: mainImg, images: gallery, active: pActive.checked };
+      saleEndsAt: fromLocalInput(pSaleEnds.value), stock: +pStock.value, playUrl: pPlay.value, image: mainImg, images: gallery, active: pActive.checked };
     await api(pId.value ? '/api/admin/products/' + pId.value : '/api/admin/products', { method: pId.value ? 'PUT' : 'POST', body });
     flashMsg('המוצר נשמר ✓'); resetProduct(); loadProducts();
   } catch (e) { flashMsg(e.message, false); }

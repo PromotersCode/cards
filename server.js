@@ -479,7 +479,10 @@ function productFromBody(b) {
   const name = String(b.name || '').trim().slice(0, 200);
   if (!name) throw userError('שם המוצר חובה');
   const price = toAgorot(b.price);
-  if (price <= 0) throw userError('מחיר רגיל חייב להיות גדול מ-0');
+  if (price < 0) throw userError('המחיר לא יכול להיות שלילי');
+  // מוצר במחיר 0 לא נכנס לסל: בחנות מופיע במקומו כפתור "לשחק עכשיו" שמוביל לקישור הזה
+  const playUrl = String(b.playUrl || '').trim().slice(0, 500);
+  if (playUrl && !/^(\/(?!\/)[^\s]*|https:\/\/\S+)$/.test(playUrl)) throw userError('הקישור למשחק צריך להתחיל ב-/ (עמוד באתר) או ב-https://');
   const salePrice = b.salePrice === '' || b.salePrice == null ? null : toAgorot(b.salePrice);
   if (salePrice != null && salePrice >= price) throw userError('מחיר המבצע חייב להיות נמוך מהמחיר הרגיל');
   const stock = Number(b.stock ?? 0);
@@ -494,7 +497,7 @@ function productFromBody(b) {
   if (gallery.length > 15) throw userError('אפשר עד 15 תמונות למוצר');
   const image = main || gallery[0] || '';
   return {
-    name, price, sale_price: salePrice, stock, image, images: gallery,
+    name, price, sale_price: price ? salePrice : null, stock, image, images: gallery, play_url: playUrl,
     description: String(b.description || '').slice(0, 5000),
     category: String(b.category || '').trim().slice(0, 80),
     section: validSection(b.section) ? b.section : MAIN,

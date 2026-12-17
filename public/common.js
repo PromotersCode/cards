@@ -72,7 +72,7 @@ const DIE_SVG = color => `<svg viewBox="0 0 60 60" aria-hidden="true"><rect x="3
 const PLACEHOLDERS = ['🎲', '🃏', '♟️', '🧩', '🎯', '🀄'];
 const placeholder = id => PLACEHOLDERS[[...String(id)].reduce((s, c) => s + c.charCodeAt(0), 0) % PLACEHOLDERS.length];
 const productImg = p => p.image ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy">` : `<span aria-hidden="true">${placeholder(p.id)}</span>`;
-const priceHtml = p => p.salePrice != null
+const priceHtml = p => p.free ? '<b class="free-tag">🎉 חינם</b>' : p.salePrice != null
   ? `<span class="now">${money(p.salePrice)}</span><span class="old">${money(p.price)}</span>`
   : money(p.price);
 
