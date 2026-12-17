@@ -134,3 +134,7 @@ button, .sbtn { font: inherit; }
 .glayout > * { min-width: 0; }
 .mishkan-wrap { min-width: 0; max-width: 100%; }
 @media (max-width: 480px) { .mishkan-map { gap: 4px; } .mishkan-map .item { font-size: .7rem; padding: 2px 2px; } .mishkan-map .item .sym { font-size: .85rem; } }
+
+/* מעגל השנה: כמה כרטיסים בחודש אחד מסודרים בעמודה */
+.timeline.year .slot-items { flex-direction: column; align-items: stretch; gap: 4px; }
+.yearbar { text-align: center; font-size: .85rem; color: var(--soft); padding: 4px 0 8px; }

@@ -45,7 +45,7 @@ export function mount(root, game, { level, daily, difficulty }) {
       if (here.length >= cap[slot]) {
         // המקום מלא: מחליפים עם הפריט האחרון שם (אם אינו נעול)
         const out = here.filter(i => !locked.has(i)).pop();
-        if (!out) { history.pop(); msg = 'המקום הזה כבר מלא ונעול.'; return render(); }
+        if (!out) { history.pop(); msg = cap[slot] === 0 ? 'במקום הזה אין כרטיסים: הוא נשאר ריק.' : 'המקום הזה כבר מלא ונעול.'; return render(); }
         if (place[item]) place[out] = place[item]; else delete place[out];
       }
       place[item] = slot;
