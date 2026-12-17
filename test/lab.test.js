@@ -200,3 +200,23 @@ test('lab empires: full game with default holds ends', () => {
   assert.ok(m.finished(st)); assert.ok(m.winners(st).length >= 1);
   assert.throws(() => m.act(Object.assign(start(m, 2, {}), {}), 0, { type: 'orders', orders: { 99: { t: 'hold' } } }, rngOf(st)));
 });
+
+test('lab detective: dealing, suggestions reveal privately, notebook deduces, accusation ends game', () => {
+  const m = Object.values(MODS).find(x => x.id === 'detective');
+  for (const n of [2, 3, 6]) {
+    const st = start(m, n, {});
+    const all = [...st.hands.flat(), ...st.faceup, ...st.sol];
+    assert.strictEqual(new Set(all).size, 18, `all 18 cards distinct for ${n} players`);
+    assert.ok(st.hands.flat().every(id => !st.sol.includes(id)));
+  }
+  const st = start(m, 3, {});
+  m.act(st, 0, { type: 'suggest', who: 'who0', where: 'where0', what: 'what0' }, rngOf(st));
+  assert.strictEqual(st.turn, 1);
+  const v1 = m.view(st, 1); assert.ok(v1.hand.length >= 4); assert.strictEqual(v1.solution, null);
+  const nb = m._.notebook(st, 0); assert.ok(nb.status.every(x => x.holder !== undefined));
+  assert.throws(() => m.act(st, 0, { type: 'suggest', who: 'who0', where: 'where0', what: 'what0' }, rngOf(st)), /תור/);
+  m.act(st, 1, { type: 'accuse', who: 'who0', where: 'where0', what: 'what0' }, rngOf(st));
+  if (!m.finished(st)) { assert.ok(st.out[1]); }
+  m.act(st, st.turn, { type: 'accuse', who: st.sol[0], where: st.sol[1], what: st.sol[2] }, rngOf(st));
+  assert.ok(m.finished(st)); assert.strictEqual(m.view(st, 0).solution.length, 3);
+});
