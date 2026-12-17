@@ -112,7 +112,14 @@ export function generate(seed, difficulty = 'medium') {
   const n = DIFFICULTIES[difficulty].count;
   for (let attempt = 0; attempt < 50; attempt++) {
     const rng = rngFor('chain', seed, difficulty, attempt);
-    const ids = shuffle(PEOPLE.map(p => p.id), rng).slice(0, n).sort((x, y) => P[x].order - P[y].order);
+    // קלפי מלכודת: לא ברמה הקלה, ולכל היותר אחד בשלב, תמיד יחד עם ה"תאום" שלו
+    let ids = shuffle(PEOPLE.map(p => p.id).filter(id => difficulty !== 'easy' || !P[id].trap), rng).slice(0, n);
+    const traps = ids.filter(id => P[id].trap);
+    ids = ids.filter(id => !P[id].trap || id === traps[0]);
+    if (traps[0] && !ids.includes(P[traps[0]].trap)) ids.push(P[traps[0]].trap);
+    while (ids.length < n) { const more = PEOPLE.map(p => p.id).filter(id => !ids.includes(id) && !P[id].trap); ids.push(more[Math.floor(rng() * more.length)]); }
+    while (ids.length > n) { const k = ids.findIndex(id => id !== traps[0] && (!traps[0] || id !== P[traps[0]].trap)); ids.splice(k, 1); }
+    ids.sort((x, y) => P[x].order - P[y].order);
     const slots = ids.map((_, i) => 't' + i);
     const solution = Object.fromEntries(ids.map((id, i) => [id, slots[i]]));
     const level = { game: 'chain', seed: String(seed), difficulty, people: shuffle(ids, rng), slots, solution, clues: [] };
