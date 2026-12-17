@@ -180,7 +180,7 @@ async function load() {
   <div class="panel"><h2 style="margin-top:0">מצב המנוי שלי</h2>${statusLine(m)}<div class="bal"><div><div class="muted">היתרה שלי</div><div class="num">${nis(m.balance)}</div>
       ${m.balance > 0 && m.expires_at ? `<div class="muted">נשמרת עד ${date(m.expires_at)}, ומתחדשת בכל משחק או קנייה</div>` : ''}</div>
     <div style="text-align:left"><div class="muted">${esc(m.email)}</div><button class="btn btn-ghost btn-sm" id="logout">יציאה</button></div></div>
-    ${next ? `<p style="margin-top:14px"><a class="btn" href="${esc(next)}">⬅ חזרה למשחק</a></p>` : `<p style="margin-top:14px" class="row"><a class="btn btn-sm" href="/play.html">אחשלו</a><a class="btn btn-sm" href="/kings.html">מלכי יהודה</a><a class="btn btn-sm" href="/wars.html">מלחמות ישראל</a><a class="btn btn-sm" href="/pampam.html">פעם פעם</a><a class="btn btn-sm" href="/tarmil.html">תרמיל ומקל</a><a class="btn btn-sm" href="/dla.html">דְלֹאיָדַע</a><a class="btn btn-sm" href="/klasbit.html">קלאסביט</a></p>`}
+    ${next ? `<p style="margin-top:14px"><a class="btn" href="${esc(next)}">⬅ חזרה למשחק</a></p>` : `<p style="margin-top:14px" class="row"><a class="btn btn-sm" href="/play.html">אחשלו</a><a class="btn btn-sm" href="/kings.html">מלכי יהודה</a><a class="btn btn-sm" href="/wars.html">מלחמות ישראל</a><a class="btn btn-sm" href="/pampam.html">פעם פעם</a><a class="btn btn-sm" href="/tarmil.html">תרמיל ומקל</a><a class="btn btn-sm" href="/dla.html">דְלֹאיָדַע</a><a class="btn btn-sm" href="/klasbit.html">קלאסביט</a><a class="btn btn-sm" href="/solo/">🧩 משחקים ליחיד</a></p>`}
   </div>
   <div class="panel" id="buy"><h2>קניית מנוי</h2>
     ${m.plans.length ? plansGrid(m.plans, true) : '<p class="muted">אין כרגע מנויים למכירה.</p>'}

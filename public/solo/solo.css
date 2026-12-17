@@ -1,0 +1,100 @@
+/* משחקים ליחיד: צבעי אדמה, נגיש, עובד בטלפון ובמחשב */
+:root { --bg: #f7f0e1; --card: #fffaf0; --ink: #2d241a; --soft: #6e5d48; --line: #dccbaa; --accent: #8a5a2b; --accent2: #3f6b4f; --ok: #2f7d4a; --bad: #b23a2a; --sel: #d98e04; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Rubik, system-ui, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; }
+a { color: var(--accent); }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px; background: #3b2c1c; color: #f7f0e1; }
+.top a { color: #f7f0e1; text-decoration: none; font-weight: 600; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 16px; }
+.muted { color: var(--soft); }
+button, .sbtn { font: inherit; }
+.sbtn { display: inline-flex; align-items: center; gap: 4px; padding: 8px 12px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; text-decoration: none; font-weight: 600; min-height: 40px; }
+.sbtn:hover:not(:disabled) { border-color: var(--accent); }
+.sbtn:disabled { opacity: .45; cursor: default; }
+.sbtn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.sbtn.small { min-height: 32px; padding: 4px 10px; font-size: .9rem; margin-top: 8px; }
+:focus-visible { outline: 3px solid var(--sel); outline-offset: 2px; }
+
+.ghead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.ghead h1 { margin: 0; font-size: clamp(1.3rem, 4vw, 1.8rem); font-family: Fredoka, Rubik, sans-serif; }
+.meta { color: var(--soft); font-size: .95rem; }
+.tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.msg { min-height: 1.5em; margin: 8px 0; font-weight: 600; }
+.glayout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); gap: 18px; align-items: start; }
+.side { display: grid; gap: 14px; position: sticky; top: 10px; }
+.side h2 { margin: 0 0 8px; font-size: 1.05rem; }
+.tray, .clues { background: var(--card); border: 2px solid var(--line); border-radius: 16px; padding: 12px; }
+.tray.armed { border-style: dashed; border-color: var(--sel); }
+.tray-items { display: flex; flex-wrap: wrap; gap: 6px; min-height: 44px; }
+.clues ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.clues li { display: flex; gap: 8px; align-items: flex-start; padding: 6px 8px; border-radius: 10px; background: #f3e9d4; }
+.clues li .st { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: #e4d6b8; }
+.clues li.ok .st { background: var(--ok); color: #fff; }
+.clues li.bad { background: #f8dcd6; }
+.clues li.bad .st { background: var(--bad); color: #fff; }
+.clues cite { display: block; font-size: .8rem; color: var(--soft); font-style: normal; }
+
+.item { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 10px; border: 2px solid #b89c6e; background: #fff; color: var(--ink); cursor: pointer; font-weight: 600; min-height: 38px; position: relative; box-shadow: 0 2px 0 rgba(60,40,20,.15); }
+.item .sym { font-size: 1.15rem; }
+.item.sel { border-color: var(--sel); background: #fff1cc; box-shadow: 0 0 0 3px rgba(217,142,4,.35); }
+.item.locked { border-style: dashed; cursor: default; }
+.item .lock { font-size: .75rem; }
+
+/* מפת הנחלות */
+.tmap { position: relative; width: 100%; max-width: 520px; margin: 0 auto; aspect-ratio: 100 / 170; border-radius: 18px; overflow: hidden; border: 2px solid var(--line); }
+.tmap .map { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tmap .slot { position: absolute; transform: translate(-50%, -50%); width: 27%; background: rgba(255,250,240,.92); border: 2px dashed #a88a5c; border-radius: 12px; padding: 2px 3px 3px; text-align: center; }
+.tmap .slot.armed { border-color: var(--sel); }
+.slot-head { display: block; width: 100%; border: 0; background: none; cursor: pointer; font-size: .78rem; color: var(--soft); padding: 2px; border-radius: 8px; font-weight: 600; }
+.tmap .slot-items { display: flex; justify-content: center; min-height: 34px; }
+.tmap .item { padding: 2px 6px; font-size: .85rem; min-height: 32px; gap: 3px; }
+.tmap .item .sym { font-size: .95rem; }
+.ph { display: inline-block; width: 70%; min-height: 30px; border-radius: 8px; background: repeating-linear-gradient(45deg, #efe3c8, #efe3c8 4px, #e6d6b4 4px, #e6d6b4 8px); }
+
+/* חתך החפירה */
+.dig { display: grid; gap: 0; border-radius: 18px; overflow: hidden; border: 2px solid var(--line); }
+.dig .surface, .dig .bedrock { padding: 6px 12px; font-size: .85rem; color: #fff; background: #6d8b5a; }
+.dig .bedrock { background: #4a3b2c; text-align: center; }
+.dig .slot { padding: 8px 12px 10px; background: color-mix(in srgb, #e9d6ac calc((1 - var(--depth)) * 100%), #a77b4f); border-top: 3px dotted rgba(80,55,30,.35); }
+.dig .slot.armed .slot-head { text-decoration: underline; }
+.dig .slot-head { text-align: start; font-size: .95rem; color: var(--ink); }
+.dig .slot-items { display: flex; flex-wrap: wrap; gap: 6px; min-height: 40px; align-items: center; }
+.dig .ph { width: 110px; min-height: 36px; background: rgba(255,255,255,.35); border: 2px dashed rgba(80,55,30,.4); }
+.era { background: var(--accent2); color: #fff; border-radius: 99px; padding: 1px 8px; font-size: .8rem; }
+.era-list { display: grid; gap: 4px; background: #f3e9d4; border-radius: 12px; padding: 10px; }
+
+/* חלון */
+.modal { position: fixed; inset: 0; background: rgba(30,20,10,.55); display: grid; place-items: center; padding: 16px; z-index: 50; }
+.modal .box { background: var(--card); border-radius: 20px; padding: 20px; max-width: 620px; width: 100%; max-height: 88vh; overflow: auto; position: relative; }
+.modal .x { position: absolute; top: 10px; left: 10px; border: 0; background: #eadfc8; border-radius: 50%; width: 36px; height: 36px; cursor: pointer; font-size: 1rem; }
+.modal h2 { margin-top: 0; }
+.modal .big { font-size: 1.2rem; }
+.facts { padding-inline-start: 18px; display: grid; gap: 6px; }
+.facts cite { color: var(--soft); font-style: normal; font-size: .85rem; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+
+/* רכזת */
+.hero { text-align: center; padding: 18px 0 6px; }
+.hero h1 { font-family: Fredoka, Rubik, sans-serif; font-size: clamp(1.7rem, 5vw, 2.5rem); margin: 0 0 6px; }
+.glist { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 18px; }
+.gcard { background: var(--card); border: 2px solid var(--line); border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 8px; }
+.gcard .em { font-size: 2.6rem; }
+.gcard h2 { margin: 0; font-family: Fredoka, Rubik, sans-serif; }
+.gcard .solo-tag { align-self: flex-start; display: inline-block; background: var(--accent2); color: #fff; border-radius: 99px; padding: 1px 10px; font-size: .85rem; font-weight: 600; }
+.gcard .stats { font-size: .9rem; color: var(--soft); }
+.gcard .diffs { display: flex; flex-wrap: wrap; gap: 6px; }
+.soon-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.soon-list span { background: #efe3c8; border-radius: 99px; padding: 4px 12px; color: var(--soft); font-weight: 600; }
+.note { margin-top: 22px; font-size: .9rem; color: var(--soft); }
+
+@media (max-width: 820px) {
+  .glayout { grid-template-columns: 1fr; }
+  .side { position: static; }
+  .tmap .slot { width: 29%; }
+  .slot-head { font-size: .7rem; }
+}
+@media (max-width: 420px) {
+  .wrap { padding: 12px; }
+  .tools .sbtn { padding: 6px 9px; min-height: 36px; font-size: .9rem; }
+  .tmap .item { font-size: .78rem; padding: 2px 4px; }
+}

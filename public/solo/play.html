@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3b2c1c">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/solo/solo.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>משחק ליחיד | מנאטינג</title>
+<meta name="description" content="משחקי חשיבה ליחיד על ארץ ישראל, התורה וההיסטוריה. אתגר יומי חדש בכל יום.">
+</head>
+<body>
+<header class="top"><a href="/solo/">→ כל המשחקים ליחיד</a><a href="/">מנאטינג</a></header>
+<main class="wrap" id="game"><p class="muted">טוען…</p></main>
+<script type="module">
+import { byId } from '/solo/src/games.js';
+import { mount } from '/solo/src/core/ui.js';
+import { today } from '/solo/src/core/rng.js';
+const q = new URLSearchParams(location.search);
+const game = byId(q.get('g')) || byId('tribes');
+const difficulty = game.logic.DIFFICULTIES[q.get('d')] ? q.get('d') : 'medium';
+const daily = !q.get('s') ? today() : null;
+const seed = daily || q.get('s');
+document.title = game.title + (daily ? ' · אתגר יומי' : '') + ' | מנאטינג';
+const level = game.logic.generate(seed, difficulty);
+mount(document.getElementById('game'), game, { level, daily, difficulty });
+</script>
+</body>
+</html>

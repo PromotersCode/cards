@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3b2c1c">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/solo/solo.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>משחקים ליחיד: חידות על ארץ ישראל | מנאטינג</title>
+<meta name="description" content="משחקי חשיבה ליחיד, בחינם: שבטי ישראל, הארכיון של ירושלים ועוד. אתגר יומי חדש בכל יום, זהה לכולם.">
+</head>
+<body>
+<header class="top"><a href="/online.html">→ משחקים אונליין</a><a href="/">מנאטינג</a></header>
+<main class="wrap">
+  <div class="hero">
+    <h1>🧩 משחקים ליחיד</h1>
+    <p class="muted">חידות היגיון על ארץ ישראל, התורה וההיסטוריה. בלי הרשמה ובחינם.<br>בכל יום יש אתגר יומי חדש, זהה לכולם, כדי שתוכלו להשוות עם המשפחה.</p>
+  </div>
+  <div class="glist" id="list"></div>
+  <p class="note">התוכן נשען על מקורות (פסוקים וממצאים), ומקור כל עובדה מופיע ליד הרמז ובמסך "הידעת?". התוכן עדיין ממתין לבדיקה של איש תוכן, ונשמח לשמוע על כל טעות.</p>
+</main>
+<script type="module">
+import { GAMES } from '/solo/src/games.js';
+import { gameStats } from '/solo/src/core/storage.js';
+import { today } from '/solo/src/core/rng.js';
+const SOON = [['⏳','שרשרת הדורות'],['🏔️','מסע ההר'],['⛺','מסעות במדבר'],['🕎','המשכן'],['🌗','מעגל השנה'],['🐪','נתיבי השיירות']];
+const d = today(), rnd = () => Math.random().toString(36).slice(2, 8);
+document.getElementById('list').innerHTML = GAMES.map(g => {
+  const s = gameStats(g.id), doneToday = s.daily[d] != null;
+  return `<article class="gcard">
+    <div class="em" aria-hidden="true">${g.emoji}</div>
+    <h2>${g.short}</h2><span class="solo-tag">משחק ליחיד</span>
+    <p>${g.description}</p>
+    <div class="stats">נפתרו: ${s.solved} · 🔥 רצף יומי: ${s.streak}${doneToday ? ' · ✓ האתגר של היום נפתר (' + s.daily[d] + ')' : ''}</div>
+    <a class="sbtn primary" href="/solo/play.html?g=${g.id}&d=medium">📅 האתגר היומי</a>
+    <div class="diffs" aria-label="שלב חופשי">${Object.entries(g.logic.DIFFICULTIES).map(([k, v]) => `<a class="sbtn" href="/solo/play.html?g=${g.id}&d=${k}&s=${rnd()}">🎲 ${v.label}</a>`).join('')}</div>
+  </article>`;
+}).join('') + `<article class="gcard"><h2>⏳ בקרוב</h2><p class="muted">עוד משחקים ליחיד בדרך:</p><div class="soon-list">${SOON.map(([e, n]) => `<span>${e} ${n}</span>`).join('')}</div></article>`;
+</script>
+</body>
+</html>

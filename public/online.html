@@ -61,6 +61,12 @@
     .game .logo-badge svg { width: 108px; height: 108px; }
     .chips { justify-content: center; }
   }
+  .solo-banner { display: flex; align-items: center; gap: 16px; margin: 30px 0 0; padding: 18px 22px; border-radius: 24px; background: #3b2c1c; color: #f7f0e1; text-decoration: none; box-shadow: var(--shadow); }
+  .solo-banner .em { font-size: 2.4rem; }
+  .solo-banner div { flex: 1; display: grid; gap: 2px; }
+  .solo-banner b { font-size: 1.2rem; }
+  .solo-banner .btn { background: #8a5a2b; white-space: nowrap; }
+  @media (max-width: 560px) { .solo-banner { flex-wrap: wrap; } .solo-banner .btn { width: 100%; justify-content: center; } }
 </style>
 </head>
 <body>
@@ -107,6 +113,12 @@
       <div><b>🎟️ יש לכם כבר מנוי?</b><span>בחרו משחק ופתחו שולחן. החברים מצטרפים בחינם עם הקוד.</span></div>
       <a href="#games" class="btn">פתחו שולחן ←</a>
     </div>
+
+    <a href="/solo/" class="solo-banner">
+      <span class="em" aria-hidden="true">🧩</span>
+      <div><b>חדש: משחקים ליחיד, בחינם</b><span>שבטי ישראל והארכיון של ירושלים: חידות היגיון על ארץ ישראל, עם אתגר יומי חדש בכל יום.</span></div>
+      <span class="btn">לשחק לבד ←</span>
+    </a>
 
     <div class="games" id="games">
 
@@ -244,7 +256,7 @@
 <footer class="footer">
   <div class="wrap">
     <a href="/" class="logo" aria-label="מנאטינג, לעמוד הבית"><span class="logo-mark"></span><span class="logo-text"><b data-store-name>מנאטינג</b><small data-tagline>חנות קלפים</small></span></a>
-    <div><a href="/play.html">אחשלו</a><a href="/kings.html">מלכי יהודה</a><a href="/wars.html">מלחמות ישראל</a><a href="/pampam.html">פעם פעם</a><a href="/tarmil.html">תרמיל ומקל</a><a href="/dla.html">דְלֹאיָדַע</a><a href="/klasbit.html">קלאסביט</a><a href="/#contact">צור קשר</a></div>
+    <div><a href="/play.html">אחשלו</a><a href="/kings.html">מלכי יהודה</a><a href="/wars.html">מלחמות ישראל</a><a href="/pampam.html">פעם פעם</a><a href="/tarmil.html">תרמיל ומקל</a><a href="/dla.html">דְלֹאיָדַע</a><a href="/klasbit.html">קלאסביט</a><a href="/solo/">משחקים ליחיד</a><a href="/#contact">צור קשר</a></div>
     <div class="copy">© <span data-year></span> <span data-store-name>מנאטינג</span> · menating.store</div>
   </div>
 </footer>
