@@ -96,6 +96,14 @@ button, .sbtn { font: inherit; }
 .timeline .slot-items .item { width: 100%; }
 .timeline .ph { width: 100%; min-height: 38px; }
 
+/* מסעות במדבר */
+.water-start { margin-bottom: 8px; font-weight: 600; }
+.timeline.desert .leg { display: grid; gap: 4px; }
+.timeline.desert .leg .slot::after { content: none; }
+.wmeter { font-size: .8rem; text-align: center; min-height: 1.3em; letter-spacing: -2px; color: var(--soft); }
+.wmeter.neg { color: var(--bad); font-weight: 700; letter-spacing: 0; }
+.wbadge { font-size: .72rem; background: #d8ecf6; color: #1f5f80; border-radius: 99px; padding: 0 5px; }
+
 /* חלון */
 .modal { position: fixed; inset: 0; background: rgba(30,20,10,.55); display: grid; place-items: center; padding: 16px; z-index: 50; }
 .modal .box { background: var(--card); border-radius: 20px; padding: 20px; max-width: 620px; width: 100%; max-height: 88vh; overflow: auto; position: relative; }
