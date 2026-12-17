@@ -19,6 +19,7 @@ const auth = require('./lib/auth');
 const mailer = require('./lib/mailer');
 const games = require('./lib/games');
 const pampam = require('./lib/pampam');
+const lab = require('./lib/lab/engine');
 
 const app = express();
 app.set('trust proxy', true); // Cloud Run יושב מאחורי פרוקסי של גוגל
@@ -92,6 +93,7 @@ app.get('/g/:code', async (req, res) => {
   const g = await store.getGame(code).catch(() => null);
   const ach = { kings: 'kings', wars: 'wars' }[g?.theme] || 'play';
   if (g?.game === 'dla' || g?.game === 'klasbit') return res.redirect(`/${g.game}.html?c=${code}`);
+  if (String(g?.game || '').startsWith('lab-')) return res.redirect(`/lab.html?g=${g.game.slice(4)}&c=${code}`);
   res.redirect(`/${g?.game === 'pampam' ? (g.deck === 'tarmil' ? 'tarmil' : 'pampam') : ach}.html?c=${code}`);
 });
 // שעון השרת, לסנכרון רגע החשיפה בין הטלפונים
@@ -130,6 +132,33 @@ app.post('/api/games', async (req, res) => {
 });
 app.post('/api/games/:code/join', async (req, res) => res.json(await games.join(req.params.code, req.body)));
 app.get('/api/games/:code', async (req, res) => res.json(await games.view(req.params.code, player(req), req.query.v)));
+// משחקי המעבדה (מדע והיסטוריה, 2 עד 6 שחקנים): מנוע אחד, כל משחק הוא מודול ב-lib/lab
+app.use('/api/lab', (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+app.get('/api/lab/games', async (req, res) => {
+  const s = await members.settings();
+  res.json({ enabled: s.enabled, games: lab.list().map(g => ({ ...g, price: s.enabled ? s.games[g.key] || 0 : 0 })) });
+});
+app.post('/api/lab/new/:id', async (req, res) => {
+  const ip = req.ip, t = Date.now(), hits = (gameHits.get(ip) || []).filter(x => t - x < 3600e3);
+  if (hits.length >= 30) return res.status(429).json({ error: 'פתחתם הרבה שולחנות. נסו שוב בעוד שעה' });
+  gameHits.set(ip, [...hits, t]);
+  await requireMemberIfPaid(req);
+  res.json(await lab.create('lab-' + String(req.params.id).replace(/[^a-z]/g, ''), req.body));
+});
+app.post('/api/lab/:code/join', async (req, res) => res.json(await lab.join(req.params.code, req.body)));
+app.get('/api/lab/:code', async (req, res) => res.json(await lab.view(req.params.code, player(req), req.query.v)));
+for (const action of ['start', 'rematch']) {
+  app.post(`/api/lab/:code/${action}`, async (req, res) => {
+    const code = lab.cleanCode(req.params.code);
+    await paidStart(code, req, () => lab[action](code, player(req), req.body));
+    res.json(await lab.view(code, player(req)));
+  });
+}
+app.post('/api/lab/:code/act', async (req, res) => {
+  const code = lab.cleanCode(req.params.code);
+  await lab.act(code, player(req), req.body.action);
+  res.json(await lab.view(code, player(req)));
+});
 // פעם פעם
 app.use('/api/pam', (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
 app.post('/api/pam', async (req, res) => {

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f1b2d">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/lab/lab.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>משחקי המעבדה | מנאטינג</title>
+<script src="/reactions.js"></script>
+<script src="/member.js"></script>
+</head>
+<body>
+<header class="lab-top"><a href="/online.html#lab">→ כל המשחקים אונליין</a><a id="acc-link" href="/account.html">👤 החשבון שלי</a></header>
+<main class="lab-wrap" id="app"><p class="muted">טוען…</p></main>
+<script type="module">
+import { h, esc, syncClock, playerDot } from '/lab/common.js';
+const q = new URLSearchParams(location.search), gid = q.get('g') || '', app = document.getElementById('app');
+const nis = a => '₪' + (a / 100).toLocaleString('he-IL', { maximumFractionDigits: 2 });
+let code = (q.get('c') || '').toUpperCase(), meta = null, version = 0, mod = null, inst = null, lastStatus = null, busy = false;
+const credKey = c => 'lab:' + c;
+const creds = () => { try { return localStorage.getItem(credKey(code)) || ''; } catch { return ''; } };
+
+async function call(method, url, body) {
+  const r = await fetch(url, { method, headers: { 'content-type': 'application/json', 'x-player': creds(), ...Member.headers() }, body: body ? JSON.stringify(body) : undefined });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(d.error || 'שגיאה, נסו שוב'); e.status = r.status; e.need = d.need; if (Member.handle(e)) e.message = 'מעבירים לחשבון המנוי…'; throw e; }
+  return d;
+}
+const say = t => { const e = document.getElementById('err'); if (e) e.textContent = t || ''; };
+const savedName = () => { try { return localStorage.getItem('lab:name') || ''; } catch { return ''; } };
+const saveName = n => { try { localStorage.setItem('lab:name', n); } catch {} };
+
+// ── דף נחיתה: פתיחת שולחן או הצטרפות ──
+function landing() {
+  document.title = `${meta.name} | משחקי המעבדה`;
+  const opts = {};
+  const name = h('input', { id: 'nm', placeholder: 'השם שלכם', maxlength: 16, value: savedName() });
+  const codeIn = h('input', { id: 'cd', placeholder: 'קוד שולחן', maxlength: 5, style: 'text-transform:uppercase;width:130px' });
+  const optEls = meta.options.map(o => h('label', {}, o.label, h('select', { onchange: e => (opts[o.id] = e.target.value) }, o.values.map(v => h('option', { value: v.v, selected: String(v.v) === String(o.default) }, v.label)))));
+  meta.options.forEach(o => (opts[o.id] = o.default));
+  app.replaceChildren(h('div', { class: 'panel' },
+    h('h1', {}, meta.name), h('p', { class: 'muted' }, meta.tagline),
+    h('p', {}, h('span', { class: 'tag' }, `${meta.min}–${meta.max} שחקנים`), ' ', meta.price ? h('span', { class: 'tag' }, `${nis(meta.price)} למשחק, משלם מי שפותח`) : h('span', { class: 'tag' }, 'חינם')),
+    h('div', { class: 'row' }, h('label', {}, 'השם שלכם', name)),
+    h('h2', {}, 'פותחים שולחן חדש'),
+    h('div', { class: 'row' }, optEls, h('button', { onclick: async () => {
+      try { saveName(name.value); const r = await call('POST', `/api/lab/new/${gid}`, { name: name.value, opts }); code = r.code; localStorage.setItem(credKey(code), r.pid + '.' + r.secret); history.replaceState(null, '', `?g=${gid}&c=${code}`); start(); } catch (e) { say(e.message); }
+    } }, 'פתיחת שולחן')),
+    h('h2', { style: 'margin-top:18px' }, 'או מצטרפים לשולחן קיים'),
+    h('div', { class: 'row' }, codeIn, h('button', { class: 'sec', onclick: async () => {
+      try { saveName(name.value); const c = codeIn.value.toUpperCase().trim(); const r = await call('POST', `/api/lab/${c}/join`, { name: name.value }); code = c; localStorage.setItem(credKey(code), r.pid + '.' + r.secret); history.replaceState(null, '', `?g=${gid}&c=${code}`); start(); } catch (e) { say(e.message); }
+    } }, 'הצטרפות')),
+    h('p', { class: 'err', id: 'err' })));
+}
+
+// ── חדר המתנה ──
+function lobby(v) {
+  const share = `${location.origin}/g/${v.code}`;
+  const sel = {};
+  v.options.forEach(o => (sel[o.id] = v.opts[o.id]));
+  app.replaceChildren(h('div', { class: 'panel' },
+    h('h1', {}, v.name),
+    h('p', {}, 'קוד השולחן: ', h('span', { class: 'code' }, v.code)),
+    h('p', { class: 'muted' }, 'שולחים לחברים את הקוד או את הקישור:'),
+    h('div', { class: 'row' }, h('input', { readonly: true, value: share, style: 'flex:1;min-width:200px', onclick: e => e.target.select() }),
+      h('button', { class: 'sec', onclick: async e => { try { await navigator.clipboard.writeText(share); e.target.textContent = '✓ הועתק'; } catch { } } }, 'העתקה'),
+      h('a', { class: 'btn sec', target: '_blank', href: 'https://wa.me/?text=' + encodeURIComponent(`בואו לשחק ${v.name}: ${share}`) }, 'וואטסאפ')),
+    h('h2', { style: 'margin-top:14px' }, `שחקנים (${v.players.length}/${v.max})`),
+    v.players.map(p => h('div', { class: 'pl' + (p.idx === v.me.idx ? ' me' : '') }, playerDot(p), h('b', {}, p.name), p.isHost ? h('span', { class: 'tag' }, 'פותח/ת השולחן') : null)),
+    v.me.isHost ? h('div', {}, h('div', { class: 'row', style: 'margin:10px 0' }, v.options.map(o => h('label', {}, o.label, h('select', { onchange: e => (sel[o.id] = e.target.value) }, o.values.map(x => h('option', { value: x.v, selected: String(x.v) === String(v.opts[o.id]) }, x.label)))))),
+      h('button', { id: 'go', disabled: v.players.length < v.min, onclick: async () => { try { await call('POST', `/api/lab/${v.code}/start`, { opts: sel }); poll(true); } catch (e) { say(e.message); } } }, v.players.length < v.min ? `מחכים לעוד ${v.min - v.players.length} שחקנים` : 'מתחילים!'))
+      : h('p', { class: 'muted' }, 'מחכים שמי שפתח את השולחן יתחיל…'),
+    h('p', { class: 'err', id: 'err' })));
+}
+
+async function ensureGame(v) {
+  if (inst) return;
+  mod = await import(`/lab/${v.id}.js`);
+  app.replaceChildren(h('div', { id: 'stage' }), h('div', { id: 'foot' }));
+  inst = mod.default(document.getElementById('stage'), {
+    act: async action => { try { const d = await call('POST', `/api/lab/${code}/act`, { action }); if (!d.same) apply(d); return d; } catch (e) { say(e.message); throw e; } },
+    flash: t => { const b = h('div', { class: 'toast' }, t); document.body.append(b); setTimeout(() => b.remove(), 2200); },
+  });
+}
+function footer(v) {
+  const f = document.getElementById('foot'); if (!f) return;
+  f.replaceChildren(
+    v.status === 'finished' ? h('div', { class: 'panel', style: 'margin-top:12px' }, h('h2', {}, v.log.slice(-1)[0]?.text || 'המשחק נגמר'),
+      v.me.isHost ? h('button', { onclick: async () => { try { await call('POST', `/api/lab/${v.code}/rematch`, {}); poll(true); } catch (e) { say(e.message); } } }, '🔁 משחק חוזר') : h('span', { class: 'muted' }, 'מי שפתח את השולחן יכול להתחיל משחק חוזר')) : h('span'),
+    h('p', { class: 'err', id: 'err' }));
+}
+async function apply(v) {
+  if (v.same) return;
+  syncClock(v.now); version = v.version;
+  if (v.status === 'lobby') { inst = null; lastStatus = 'lobby'; return lobby(v); }
+  if (lastStatus === 'lobby' || lastStatus === 'finished' && v.status === 'playing') inst = null;
+  lastStatus = v.status;
+  await ensureGame(v);
+  inst.update(v); footer(v);
+}
+async function poll(force) {
+  if (busy || !code || !creds()) return;
+  busy = true;
+  try { apply(await call('GET', `/api/lab/${code}?v=${force ? 0 : version}`)); }
+  catch (e) { if (e.status === 403 || e.status === 404) { localStorage.removeItem(credKey(code)); code = ''; history.replaceState(null, '', `?g=${gid}`); landing(); say(e.message); } }
+  finally { busy = false; }
+}
+async function start() {
+  if (!code || !creds()) {
+    if (code) { // יש קוד בקישור אבל עוד לא הצטרפנו: מבקשים שם
+      const name = h('input', { placeholder: 'השם שלכם', maxlength: 16, value: savedName() });
+      app.replaceChildren(h('div', { class: 'panel' }, h('h1', {}, meta.name), h('p', {}, `מצטרפים לשולחן ${code}`), h('div', { class: 'row' }, name,
+        h('button', { onclick: async () => { try { saveName(name.value); const r = await call('POST', `/api/lab/${code}/join`, { name: name.value }); localStorage.setItem(credKey(code), r.pid + '.' + r.secret); start(); } catch (e) { say(e.message); } } }, 'הצטרפות')), h('p', { class: 'err', id: 'err' })));
+      return;
+    }
+    return landing();
+  }
+  await poll(true);
+  clearInterval(window.__lp);
+  window.__lp = setInterval(() => { if (!document.hidden) poll(); }, 1500);
+}
+
+try {
+  const d = await (await fetch('/api/lab/games')).json();
+  meta = d.games.find(g => g.id === gid);
+  if (!meta) { app.innerHTML = '<p>משחק לא מוכר. <a href="/online.html">חזרה</a></p>'; }
+  else { meta.tagline = meta.tagline || ''; start(); }
+} catch { app.innerHTML = '<p class="muted">שגיאה בטעינה, נסו לרענן.</p>'; }
+</script>
+</body>
+</html>

@@ -250,6 +250,9 @@
       </article>
     </div>
 
+    <h2 id="lab" style="margin:36px 0 6px">🧪 המעבדה: משחקי מדע והיסטוריה</h2>
+    <p class="muted" style="margin:0 0 14px">משחקי חשיבה מקוריים שהמחשב מנהל: פיזיקה, כימיה, ביולוגיה והיסטוריה. 2–6 שחקנים, כל אחד במכשיר שלו.</p>
+    <div id="lab-list" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-bottom:24px"></div>
 
     <div class="family-note panel">
       <h2>🎉 למה זה כיף?</h2>
@@ -271,6 +274,18 @@
 <script src="/member.js"></script>
 <script src="/games/achshelo-art.js"></script>
 <script>
+(async () => {
+  try {
+    const [g, pl] = await Promise.all([fetch('/api/lab/games').then(r => r.json()), fetch('/api/member/plans').then(r => r.json()).catch(() => ({ prices: [] }))]);
+    const price = k => ((pl.prices || []).find(x => x.key === k) || {}).price;
+    const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    document.getElementById('lab-list').innerHTML = (g.games || []).map(x => {
+      const pr = price(x.key);
+      return `<a class="panel" href="/lab.html?g=${esc(x.id)}" style="display:block;text-decoration:none;color:inherit;padding:16px"><h3 style="margin:0 0 4px">${esc(x.name)}</h3><p class="muted" style="margin:0 0 10px">${esc(x.tagline || '')}</p><span class="chip">👥 ${x.min}–${x.max}</span> <b>${pr === 0 ? 'חינם' : pr ? '₪' + (pr / 100).toFixed(2).replace(/\.00$/, '') : ''}</b></a>`;
+    }).join('');
+    if (!(g.games || []).length) document.getElementById('lab').style.display = 'none';
+  } catch (e) {}
+})();
 storeConfig();
 document.querySelector('[data-art=kings]').innerHTML = AchsheloArt.art('kings', 1);
 (async () => {
