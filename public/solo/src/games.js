@@ -6,5 +6,6 @@ import mountain from './games/mountain/view.js';
 import desert from './games/desert/view.js';
 import mishkan from './games/mishkan/view.js';
 import year from './games/year/view.js';
-export const GAMES = [tribes, archive, chain, mountain, desert, mishkan, year];
+import roads from './games/roads/view.js';
+export const GAMES = [tribes, archive, chain, mountain, desert, mishkan, year, roads];
 export const byId = id => GAMES.find(g => g.id === id);
