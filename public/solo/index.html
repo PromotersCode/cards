@@ -24,7 +24,7 @@
 import { GAMES } from '/solo/src/games.js';
 import { gameStats } from '/solo/src/core/storage.js';
 import { today } from '/solo/src/core/rng.js';
-const SOON = [['🕎','המשכן'],['🌗','מעגל השנה'],['🐪','נתיבי השיירות']];
+const SOON = [['🌗','מעגל השנה'],['🐪','נתיבי השיירות']];
 const d = today(), rnd = () => Math.random().toString(36).slice(2, 8);
 document.getElementById('list').innerHTML = GAMES.map(g => {
   const s = gameStats(g.id), doneToday = s.daily[d] != null;

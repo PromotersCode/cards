@@ -118,3 +118,19 @@ button, .sbtn { font: inherit; }
 .ridge .slot { background: color-mix(in srgb, #e8e4dc calc((1 - var(--depth)) * 100%), #d9c48f); }
 .ridge .slot:last-of-type { background: color-mix(in srgb, #bcd7e6 60%, #d9c48f); }
 .ridge .bedrock { background: #3d6a85; }
+
+/* המשכן: מפה עם מזרח מימין */
+.mishkan-wrap { background: #f3e9d4; border: 2px solid var(--line); border-radius: 18px; padding: 8px; overflow-x: auto; }
+.compass { display: flex; justify-content: space-between; gap: 6px; font-size: .78rem; color: var(--soft); padding: 0 4px 6px; }
+.mishkan-map { display: grid; grid-template-columns: repeat(6, minmax(56px, 1fr)); grid-template-rows: repeat(5, auto); gap: 6px; direction: ltr; position: relative; }
+.mishkan-map .slot { direction: rtl; z-index: 2; background: rgba(255,250,240,.95); border: 2px dashed #a88a5c; border-radius: 12px; padding: 2px 3px 3px; text-align: center; }
+.mishkan-map .slot.armed { border-color: var(--sel); }
+.mishkan-map .slot-items { display: flex; justify-content: center; min-height: 34px; }
+.mishkan-map .item { padding: 2px 4px; font-size: .78rem; min-height: 32px; gap: 3px; flex-wrap: wrap; justify-content: center; }
+.mishkan-map .court, .mishkan-map .tent { z-index: 1; border-radius: 12px; display: flex; align-items: flex-start; padding: 2px 8px; font-size: .75rem; color: #6a4a22; direction: rtl; }
+.mishkan-map .court { background: rgba(224,196,140,.45); border: 2px solid #b89c6e; }
+.mishkan-map .tent { background: rgba(176,64,48,.18); border: 2px solid #a8503f; }
+
+.glayout > * { min-width: 0; }
+.mishkan-wrap { min-width: 0; max-width: 100%; }
+@media (max-width: 480px) { .mishkan-map { gap: 4px; } .mishkan-map .item { font-size: .7rem; padding: 2px 2px; } .mishkan-map .item .sym { font-size: .85rem; } }
