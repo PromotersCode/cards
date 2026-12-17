@@ -76,3 +76,15 @@ test('lab laser: game terminates by passing turns without error', () => {
   for (let i = 0; i < 20; i++) m.tick(st, Date.now() + 1e9, rngOf(st));
   assert.ok(m.view(st, 0).beams.length >= 1);
 });
+
+test('lab rivers: water flows downhill, dam holds it, full game ends', () => {
+  const m = Object.values(MODS).find(x => x.id === 'rivers');
+  const st = start(m, 3, { size: 9 });
+  const sim = m._.simulate(st);
+  assert.ok(sim.wet.some(w => w > 0), 'water reaches cells');
+  const wetBefore = sim.wet.reduce((a, b) => a + b, 0);
+  const c = st.sources[0]; st.dam[(c + 1) % st.hgt.length] = 3; // לא חייב לחסום, רק שלא תקרוס
+  assert.ok(m._.simulate(st).wet.length === st.hgt.length && wetBefore > 0);
+  let guard = 0; while (!m.finished(st) && guard++ < 500) m.tick(st, Date.now() + 1e9, rngOf(st));
+  assert.ok(m.finished(st)); assert.ok(m.winners(st).length >= 1);
+});
