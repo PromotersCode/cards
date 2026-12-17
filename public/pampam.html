@@ -124,6 +124,7 @@
 
 <script src="/common.js"></script>
 <script src="/member.js"></script>
+<script src="/reactions.js"></script>
 <script src="/games/pampam-data.js"></script>
 <script>
 // אותו עמוד משמש את פעם פעם ואת תרמיל ומקל (השרת מגיש אותו גם ב-/tarmil.html)
@@ -316,8 +317,8 @@ async function tap(item, el) {
   try {
     const r = await api(`/${code}/answer`, { round: s.round, item, rt });
     myTap = { round: s.round, ok: !!r.ok };
-    if (r.ok) { el.classList.add('hit'); navigator.vibrate && navigator.vibrate(40); }
-    else if (!r.late) { el.classList.add('miss'); navigator.vibrate && navigator.vibrate([60, 40, 60]); }
+    if (r.ok) { el.classList.add('hit'); navigator.vibrate && navigator.vibrate(40); window.Reactions?.good(el); }
+    else if (!r.late) { el.classList.add('miss'); navigator.vibrate && navigator.vibrate([60, 40, 60]); window.Reactions?.bad(el, 'זה לא הפריט המשותף. יש עונש קטן של המתנה.'); }
     if (!r.late) { state = r; setTimeout(() => renderGame(state), r.ok ? 350 : 380); }
   } catch (e) { myTap = null; toast(`<span>⚠️ ${esc(e.message)}</span>`); }
 }
@@ -337,12 +338,14 @@ function tick() {
   requestAnimationFrame(tick);
 }
 
+const iWon = s => s.status === 'finished' && s.players?.length > 1 && Math.max(...s.players.map(p => p.score)) === s.players.find(p => p.pid === s.me.pid)?.score;
 function apply(s) {
   if (s.same) return;
   // שולחן של החפיסה השנייה: עוברים לעמוד הנכון
   if (s.deck && s.deck !== DECK) { location.replace((s.deck === 'tarmil' ? '/tarmil.html' : '/pampam.html') + '?c=' + s.code); return; }
   const prev = state;
   state = s;
+  if (prev && prev.status === 'playing' && iWon(s)) window.Reactions?.win('אספתם הכי הרבה קלפים!');
   if (s.status === 'lobby') { if (!prev || prev.status !== 'lobby' || prev.players.length !== s.players.length) renderLobby(s); }
   else renderGame(s);
 }
@@ -371,6 +374,7 @@ document.addEventListener('click', e => {
   poll(true);
   requestAnimationFrame(tick);
 })();
+window.Reactions?.muteButton();
 </script>
 </body>
 </html>

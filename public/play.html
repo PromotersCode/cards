@@ -193,6 +193,7 @@
 
 <script src="/common.js"></script>
 <script src="/member.js"></script>
+<script src="/reactions.js"></script>
 <script src="/games/achshelo-rules.js"></script>
 <script src="/games/achshelo-art.js"></script>
 <script>
@@ -448,6 +449,12 @@ function celebrate(s) {
   const first = lastSeenMove === null;
   lastSeenMove = l.at;
   if (first || !l.lines?.length) return;
+  if (l.pid === s.me.pid && window.Reactions) {
+    // מהלך שלי שהשלים שורה: תגובה מהבנק, ולא הבאנר הרגיל
+    const pts = l.lines.reduce((a, x) => a + x.pts, 0);
+    Reactions.good(document.querySelector('.board-wrap'), `השלמתם ${l.lines.map(x => esc(x.name)).join(' + ')} · <b>+${pts}</b>`);
+    return;
+  }
   const who = s.players.find(p => p.pid === l.pid)?.name || '';
   const pts = l.lines.reduce((a, x) => a + x.pts, 0);
   const b = document.getElementById('banner');
@@ -460,10 +467,11 @@ async function send(action, body) {
   if (busy) return;
   busy = true;
   try { const s = await gapi(`/${code}/${action}`, body); selected = null; apply(s); }
-  catch (e) { toast(`<span>⚠️ ${esc(e.message)}</span>`); }
+  catch (e) { if (window.Reactions) Reactions.bad(document.querySelector('.board-wrap'), e.message, { raw: true }); else toast(`<span>⚠️ ${esc(e.message)}</span>`); }
   finally { busy = false; }
 }
 
+const iWon = s => s.status === 'finished' && s.players?.length > 1 && Math.max(...s.players.map(p => p.score)) === s.players.find(p => p.pid === s.me.pid)?.score;
 function apply(s) {
   if (s.same) return;
   if (s.theme && s.theme !== THEME) { location.replace(({ kings: '/kings.html', wars: '/wars.html' }[s.theme] || '/play.html') + '?c=' + s.code); return; }
@@ -471,6 +479,7 @@ function apply(s) {
   state = s;
   if (s.status === 'lobby') renderLobby(s);
   else { celebrate(s); renderGame(s); }
+  if (prev && prev.status === 'playing' && iWon(s)) window.Reactions?.win('ניצחתם בשולחן הזה!');
   if (document.getElementById('scores-modal').classList.contains('open') && s.status !== 'lobby') document.getElementById('scores-body').innerHTML = scoreTable(s);
   if (prev && prev.status === 'playing' && s.turnPid === s.me.pid && prev.turnPid !== s.me.pid && navigator.vibrate) navigator.vibrate(120);
 }
@@ -502,6 +511,7 @@ document.addEventListener('click', e => {
 if (!code) renderHome();
 else if (!me) renderJoin();
 else poll(true);
+window.Reactions?.muteButton();
 </script>
 </body>
 </html>

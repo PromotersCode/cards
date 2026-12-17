@@ -101,8 +101,7 @@ export function mount(root, game, { level, daily, difficulty }) {
     const stats = recordSolve(game.id, { difficulty, score: sc, daily });
     const text = shareText({ title: game.title, daily, difficultyLabel: D.label, score: sc, moves, hints, url: location.origin + '/solo/' });
     const facts = game.facts(level);
-    fx.celebrate();
-    fx.toast('good', '🎉 פתרתם! כל הכבוד!', `${sc} נקודות`);
+    fx.celebrate(`${sc} נקודות`);
     openModal(`<h2>🎉 נפתר!</h2>
       <p class="big">${sc >= 90 ? '⭐⭐⭐' : sc >= 70 ? '⭐⭐' : '⭐'} <b>${sc}</b> נקודות · ${moves} מהלכים · ${hints} רמזים</p>
       ${daily ? `<p>🔥 רצף אתגרים יומיים: <b>${stats.streak}</b></p>` : ''}

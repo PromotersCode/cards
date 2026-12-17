@@ -171,6 +171,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="/member.js"></script>
+<script src="/reactions.js"></script>
 <script src="/games/dla-rules.js"></script>
 <script>
 // ───── איזה משחק: דְלֹאיָדַע או קלאסביט (אותו עמוד, חבילת נתונים אחרת) ─────
@@ -389,7 +390,7 @@ function wireTable(s, one) {
     else { const was = selected.has(c); selected.clear(); if (!was) selected.add(c); }
     render(); if (declareIdiom) renderDeclare();
   });
-  const send = async a => { if (busy) return; busy = true; try { apply(await api(`/${code}/move`, a)); } catch (e) { const el = $('err'); if (el) el.textContent = e.message; else toast('⚠️ ' + e.message); } busy = false; };
+  const send = async a => { if (busy) return; busy = true; try { apply(await api(`/${code}/move`, a)); } catch (e) { const el = $('err'); if (el) el.textContent = e.message; else toast('⚠️ ' + e.message); window.Reactions?.bad(null, e.message, { raw: true }); } busy = false; };
   if ($('take-discard')) $('take-discard').onclick = () => send({ type: 'take', from: 'discard' });
   if ($('take-deck')) $('take-deck').onclick = () => send({ type: 'take', from: 'deck' });
   if ($('play-act')) $('play-act').onclick = () => { selected.clear(); send({ type: 'play', card: one }); };
@@ -437,7 +438,7 @@ function renderDeclare() {
   $('d-go').onclick = async () => {
     const picks = sel.map(c => ({ card: c, side: topSide(c) }));
     try { apply(await api(`/${code}/move`, { type: 'declare', idiom: chosen.id, picks })); declareIdiom = null; selected.clear(); close('m-declare'); render(); }
-    catch (e) { $('d-err').textContent = e.message; }
+    catch (e) { $('d-err').textContent = e.message; window.Reactions?.bad($('d-go'), e.message, { raw: true }); }
   };
 }
 
@@ -476,7 +477,7 @@ function renderAction(s) {
   }
   body.innerHTML = head + inner + `<p class="err" id="a-err"></p><p class="muted" style="text-align:center;font-size:.85rem">${s.deadlineIn != null ? `⏱️ ${Math.ceil(s.deadlineIn / 1000)} שניות לבחירה` : ''}</p>`;
   open('m-action');
-  const choose = async a => { try { apply(await api(`/${code}/move`, { type: 'choose', ...a })); actionSel = {}; } catch (e) { $('a-err').textContent = e.message; } };
+  const choose = async a => { try { apply(await api(`/${code}/move`, { type: 'choose', ...a })); actionSel = {}; } catch (e) { $('a-err').textContent = e.message; window.Reactions?.bad(null, e.message, { raw: true }); } };
   body.querySelectorAll('[data-a-card]').forEach(b => b.onclick = () => { actionSel.card = b.dataset.aCard; renderAction(state); });
   body.querySelectorAll('[data-a-pos]').forEach(b => b.onclick = () => { actionSel.pos = Number(b.dataset.aPos); renderAction(state); });
   body.querySelectorAll('[data-a-tg]').forEach(b => b.onclick = () => { actionSel.target = b.dataset.aTg; actionSel.pos = null; renderAction(state); });
@@ -540,8 +541,12 @@ function render() {
 }
 function apply(s) {
   if (!s || s.same) { if (s?.deadlineIn != null && state) { state.deadlineIn = s.deadlineIn; const t = $('timer'); if (t) t.textContent = '⏱️ ' + Math.ceil(s.deadlineIn / 1000); } return; }
-  const prevTurn = state?.turnPid;
+  const prevTurn = state?.turnPid, prevMe = state?.table?.find(p => p.pid === state.me?.pid), prevStatus = state?.status;
   state = s;
+  // תגובות: נקודות שקיבלתי, וניצחון
+  const nowMe = s.table?.find(p => p.pid === s.me?.pid);
+  if (window.Reactions && prevMe && nowMe && nowMe.score > prevMe.score) Reactions.good($('app').querySelector('.seats .me') || null, `<b>+${nowMe.score - prevMe.score}</b> נקודות על ה${P.word}!`);
+  if (window.Reactions && prevStatus === 'playing' && s.status === 'finished' && s.winner === s.me?.pid) Reactions.win('ניצחתם!');
   for (const c of [...selected]) if (!s.hand?.includes(c)) selected.delete(c);
   if (s.reveal && s.reveal.seq !== lastReveal) { if (lastReveal || Date.now() - s.reveal.at < 8000) showReveal(s.reveal); lastReveal = s.reveal.seq; }
   if (s.status === 'playing' && prevTurn && prevTurn !== s.turnPid && s.turnPid === s.me.pid) { toast('🎯 התור שלך!'); try { navigator.vibrate?.(120); } catch {} }
@@ -607,6 +612,7 @@ $('leave-btn').onclick = async () => {
   if (!code) return home();
   poll(true);
 })();
+window.Reactions?.muteButton();
 </script>
 </body>
 </html>
