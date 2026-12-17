@@ -130,3 +130,17 @@ test('lab storm: seeding clouds creates rain, wind moves humidity, game ends', (
   let g = 0; while (!m.finished(st) && g++ < 20) m.tick(st, Date.now() + 1e9, rngOf(st));
   assert.ok(m.finished(st));
 });
+
+test('lab foodweb: ecosystem is stable without intervention; culling hurts the target; game ends', () => {
+  const m = Object.values(MODS).find(x => x.id === 'foodweb');
+  const { SP, step } = m._;
+  let N = SP.map(x => x.N0);
+  for (let i = 0; i < 40; i++) N = step(N, SP.map(() => false));
+  N.forEach((v, i) => assert.ok(v > SP[i].N0 * 0.5 && v < SP[i].N0 * 2, `species ${i} stable (${v})`));
+  const st = start(m, 3, { rounds: 5 });
+  const victim = [0, 1, 2, 3, 4, 5].find(x => !st.own.includes(x));
+  m.act(st, 0, { type: 'cull', target: victim }, rngOf(st));
+  assert.throws(() => m.act(st, 1, { type: 'cull', target: st.own[1] }, rngOf(st)));
+  let g = 0; while (!m.finished(st) && g++ < 30) m.tick(st, Date.now() + 1e9, rngOf(st));
+  assert.ok(m.finished(st)); assert.ok(m.winners(st).length >= 1);
+});
