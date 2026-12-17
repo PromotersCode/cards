@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3b2c1c">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/parasha/parasha.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>פרשת שבוע: חידון רש״י | מנאטינג</title>
+<meta name="description" content="חידונים אינטראקטיביים על פירוש רש״י לפרשת השבוע. שאלות אמריקאיות, נקודות והסברים.">
+</head>
+<body>
+<header class="top"><a href="/online.html">→ משחקים אונליין</a><a href="/">מנאטינג</a></header>
+<main class="wrap">
+  <h1>📖 פרשת שבוע</h1>
+  <p class="muted">חידוני רש״י לפרשת השבוע: שאלות אמריקאיות, נקודות על כל תשובה נכונה, והסבר מרש״י אחרי כל שאלה. בלי הרשמה ובחינם.</p>
+  <div class="glist" id="list"></div>
+  <p class="muted" style="font-size:.9rem;margin-top:18px">התוכן עדיין ממתין לבדיקה של איש תוכן. אם מצאתם טעות בהסבר, נשמח לשמוע.</p>
+</main>
+<script type="module">
+const PARASHOT = [['vayigash']];
+const best = id => Number(localStorage.getItem('parasha:' + id + ':best') || 0);
+const list = document.getElementById('list');
+for (const [id] of PARASHOT) {
+  const d = await (await fetch(`/parasha/data/${id}.json`)).json();
+  list.insertAdjacentHTML('beforeend', `<article class="box"><div class="em" aria-hidden="true">${d.emoji}</div>
+    <h2 style="margin:0">פרשת ${d.name}</h2><span class="muted">${d.book} ${d.range}</span>
+    <p style="margin:0">${d.intro}</p>
+    <span class="muted">שיא: ${best(id)} נקודות</span>
+    <a class="btn primary" href="/parasha/play.html?p=${id}">▶ התחילו לשחק</a></article>`);
+}
+list.insertAdjacentHTML('beforeend', `<article class="box"><div class="em" aria-hidden="true">⏳</div><h2 style="margin:0">בקרוב</h2><p class="muted" style="margin:0">עוד פרשות בדרך: שמות, בא, בשלח ועוד.</p></article>`);
+</script>
+</body>
+</html>
