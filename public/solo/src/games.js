@@ -2,5 +2,6 @@
 import tribes from './games/tribes/view.js';
 import archive from './games/archive/view.js';
 import chain from './games/chain/view.js';
-export const GAMES = [tribes, archive, chain];
+import mountain from './games/mountain/view.js';
+export const GAMES = [tribes, archive, chain, mountain];
 export const byId = id => GAMES.find(g => g.id === id);

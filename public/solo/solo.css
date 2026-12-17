@@ -51,6 +51,28 @@ button, .sbtn { font: inherit; }
 .tmap .item .sym { font-size: .95rem; }
 .ph { display: inline-block; width: 70%; min-height: 30px; border-radius: 8px; background: repeating-linear-gradient(45deg, #efe3c8, #efe3c8 4px, #e6d6b4 4px, #e6d6b4 8px); }
 
+/* מסע ההר */
+.mmap .streams { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mmap .stream { stroke: #3c7fa8; stroke-width: 3.5; vector-effect: non-scaling-stroke; stroke-dasharray: 6 4; animation: flow 1.2s linear infinite; }
+.mmap .stream.ok { stroke: #2f7d4a; }
+.mmap .stream.bad { stroke: #c62828; stroke-width: 4.5; }
+.m-n { fill: #3c7fa8; } .m-ok { fill: #2f7d4a; } .m-bad { fill: #c62828; }
+@keyframes flow { to { stroke-dashoffset: -10; } }
+@media (prefers-reduced-motion: reduce) { .mmap .stream { animation: none; } }
+.tmap.mmap .slot { width: 21%; padding: 1px 2px 2px; }
+.mmap .slot-head { font-size: .72rem; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 1px; }
+.tmap.mmap .item { font-size: .74rem; padding: 1px 3px; min-height: 26px; white-space: nowrap; gap: 2px; max-width: 100%; overflow: hidden; }
+.tmap.mmap .item .sym { font-size: 1.15rem; }
+.tmap.mmap .item .sym + span { display: none; }
+.tmap.mmap .slot-items .item { justify-content: center; min-width: 60%; }
+.mmap .slot-items { min-height: 30px; }
+.mmap .ph { min-height: 26px; }
+.mmap .slot-head { color: var(--ink); }
+.item[data-item^="b0_"] { background: #f6e3b4; } .item[data-item^="b1_"] { background: #e6f0cc; } .item[data-item^="b2_"] { background: #cfe5bd; }
+.item[data-item^="b3_"] { background: #e3cfb5; } .item[data-item^="b4_"] { background: #f4f2ee; }
+.elev-note { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; font-size: .85rem; }
+.elev-note span { background: #f3e9d4; border-radius: 99px; padding: 2px 10px; }
+
 /* חתך החפירה */
 .dig { display: grid; gap: 0; border-radius: 18px; overflow: hidden; border: 2px solid var(--line); }
 .dig .surface, .dig .bedrock { padding: 6px 12px; font-size: .85rem; color: #fff; background: #6d8b5a; }
@@ -99,6 +121,7 @@ button, .sbtn { font: inherit; }
 .note { margin-top: 22px; font-size: .9rem; color: var(--soft); }
 
 @media (max-width: 820px) {
+  .tmap.mmap .slot { width: 21%; }
   .glayout { grid-template-columns: 1fr; }
   .side { position: static; }
   .tmap .slot { width: 29%; }

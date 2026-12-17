@@ -1,7 +1,7 @@
 // משחקים ליחיד: לכל משחק ולכל רמה, 200 זרעים, פתרון יחיד והפתרון עובר validate
 const test = require('node:test');
 const assert = require('node:assert');
-for (const g of ['tribes', 'archive', 'chain']) {
+for (const g of ['tribes', 'archive', 'chain', 'mountain']) {
   test(`solo ${g}: unique solution on 200 seeds per difficulty`, async () => {
     const L = await import(`../public/solo/src/games/${g}/logic.js`);
     for (const d of Object.keys(L.DIFFICULTIES)) {

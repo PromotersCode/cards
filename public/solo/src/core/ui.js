@@ -59,12 +59,18 @@ export function mount(root, game, { level, daily, difficulty }) {
 
   function hint() {
     if (done) return;
-    const wrong = items.filter(i => !locked.has(i) && place[i] !== level.solution[i]);
-    if (!wrong.length) return;
-    // קודם פריט ששובץ לא נכון, אחרת פריט שעוד לא שובץ
-    const it = wrong.find(i => place[i]) || wrong[0];
+    // משחק יכול להגדיר רמז משלו (למשל כשיש כמה כרטיסים זהים)
+    let hm = L.hintMove ? L.hintMove(level, place, locked) : null;
+    if (!L.hintMove) {
+      const wrong = items.filter(i => !locked.has(i) && place[i] !== level.solution[i]);
+      // קודם פריט ששובץ לא נכון, אחרת פריט שעוד לא שובץ
+      const w = wrong.find(i => place[i]) || wrong[0];
+      if (w) hm = [w, level.solution[w]];
+    }
+    if (!hm) return;
+    const [it, to] = hm;
     hints++;
-    moveTo(it, level.solution[it], true);
+    moveTo(it, to, true);
     locked.add(it);
     history = []; // אי אפשר לבטל רמז
     if (!done) { msg = `💡 ${game.itemLabel(it)} שובץ במקומו וננעל.`; render(); }
@@ -159,7 +165,7 @@ export function mount(root, game, { level, daily, difficulty }) {
       </div>
       <p class="msg" role="status" aria-live="polite">${esc(msg)}${done ? ' 🎉 נפתר!' : selected ? ` נבחר: ${esc(game.itemLabel(selected))}. עכשיו בחרו מקום.` : ''}</p>
       <div class="glayout">
-        <section class="board-wrap" aria-label="הלוח">${game.board(level, { slots, slotHtml, done })}</section>
+        <section class="board-wrap" aria-label="הלוח">${game.board(level, { slots, slotHtml, done, place })}</section>
         <aside class="side">
           <section class="tray${selected ? ' armed' : ''}" data-tray aria-label="כרטיסים שעוד לא שובצו">
             <h2>כרטיסים <small>(${tray.length})</small></h2>
