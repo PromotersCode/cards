@@ -276,6 +276,13 @@
 <script>
 (async () => {
   try {
+    // משחק שהמחיר שלו 0: מסמנים "חינם, בלי מנוי" על הכפתור
+    fetch('/api/member/plans').then(r => r.json()).then(pl => {
+      if (!pl.enabled) return;
+      const pages = { achshelo: '/play.html', kings: '/kings.html', wars: '/wars.html', pampam: '/pampam.html', tarmil: '/tarmil.html', dla: '/dla.html', klasbit: '/klasbit.html' };
+      for (const x of pl.prices || []) if (pages[x.key] && !x.price)
+        document.querySelectorAll(`main a.btn[href="${pages[x.key]}"]`).forEach(a => { a.textContent = '🎉 חינם, בלי מנוי: לפתיחת שולחן ←'; });
+    }).catch(() => {});
     const [g, pl] = await Promise.all([fetch('/api/lab/games').then(r => r.json()), fetch('/api/member/plans').then(r => r.json()).catch(() => ({ prices: [] }))]);
     const price = k => ((pl.prices || []).find(x => x.key === k) || {}).price;
     const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

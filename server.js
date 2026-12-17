@@ -104,8 +104,10 @@ const player = req => { const [pid, secret] = String(req.get('x-player') || '').
 const gameHits = new Map();
 // ── מנויים: פתיחת שולחן דורשת חשבון, והתחלת משחק מורידה מהיתרה של מי שפתח (כשהחיוב פעיל בניהול) ──
 const needLogin = () => Object.assign(new Error('כדי לפתוח שולחן ולהתחיל משחק צריך להתחבר לחשבון המנוי'), { isUser: true, status: 401, need: 'login' });
-async function requireMemberIfPaid(req) {
-  if ((await members.settings()).enabled && !members.memberFromReq(req)) throw needLogin();
+// key: המשחק שהשולחן נפתח בו. משחק שהמחיר שלו 0 פתוח לכולם, גם בלי חשבון
+async function requireMemberIfPaid(req, key) {
+  const s = await members.settings();
+  if (s.enabled && (s.games[key] || 0) > 0 && !members.memberFromReq(req)) throw needLogin();
 }
 async function paidStart(code, req, run) {
   const s = await members.settings();
@@ -127,7 +129,7 @@ app.post('/api/games', async (req, res) => {
   if (hits.length >= 30) return res.status(429).json({ error: 'פתחתם הרבה שולחנות. נסו שוב בעוד שעה' });
   gameHits.set(ip, [...hits, t]);
   if (gameHits.size > 5000) gameHits.clear();
-  await requireMemberIfPaid(req);
+  await requireMemberIfPaid(req, members.gameKey({ game: 'achshelo', theme: req.body.theme }));
   res.json(await games.create(req.body));
 });
 app.post('/api/games/:code/join', async (req, res) => res.json(await games.join(req.params.code, req.body)));
@@ -142,7 +144,7 @@ app.post('/api/lab/new/:id', async (req, res) => {
   const ip = req.ip, t = Date.now(), hits = (gameHits.get(ip) || []).filter(x => t - x < 3600e3);
   if (hits.length >= 30) return res.status(429).json({ error: 'פתחתם הרבה שולחנות. נסו שוב בעוד שעה' });
   gameHits.set(ip, [...hits, t]);
-  await requireMemberIfPaid(req);
+  await requireMemberIfPaid(req, 'lab-' + String(req.params.id).replace(/[^a-z]/g, ''));
   res.json(await lab.create('lab-' + String(req.params.id).replace(/[^a-z]/g, ''), req.body));
 });
 app.post('/api/lab/:code/join', async (req, res) => res.json(await lab.join(req.params.code, req.body)));
@@ -165,7 +167,7 @@ app.post('/api/pam', async (req, res) => {
   const ip = req.ip, t = Date.now(), hits = (gameHits.get(ip) || []).filter(x => t - x < 3600e3);
   if (hits.length >= 30) return res.status(429).json({ error: 'פתחתם הרבה שולחנות. נסו שוב בעוד שעה' });
   gameHits.set(ip, [...hits, t]);
-  await requireMemberIfPaid(req);
+  await requireMemberIfPaid(req, req.body.deck === 'tarmil' ? 'tarmil' : 'pampam');
   res.json(await pampam.create(req.body));
 });
 app.post('/api/pam/:code/join', async (req, res) => res.json(await pampam.join(games.cleanCode(req.params.code), req.body)));
@@ -187,7 +189,7 @@ for (const T of [dla, klasbit]) {
     const ip = req.ip, t = Date.now(), hits = (gameHits.get(ip) || []).filter(x => t - x < 3600e3);
     if (hits.length >= 30) return res.status(429).json({ error: 'פתחתם הרבה שולחנות. נסו שוב בעוד שעה' });
     gameHits.set(ip, [...hits, t]);
-    await requireMemberIfPaid(req);
+    await requireMemberIfPaid(req, T.game);
     res.json(await T.create(req.body));
   });
   app.post(base + '/:code/join', async (req, res) => res.json(await T.join(req.params.code, req.body)));
