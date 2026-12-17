@@ -173,3 +173,30 @@ test('lab silk: market impact, capacity, movement, game ends', () => {
   let g = 0; while (!m.finished(st) && g++ < 10) m.tick(st, Date.now() + 1e9, rngOf(st));
   assert.ok(m.finished(st)); assert.ok(m.winners(st).length >= 1);
 });
+
+test('lab empires: adjudication (bounce, support, cut support, head-to-head)', () => {
+  const m = Object.values(MODS).find(x => x.id === 'empires');
+  const { adjudicate, IDX } = m._, I = k => IDX[k];
+  // תיקו: שתי יחידות נכנסות לאותו אזור ריק
+  let r = adjudicate([{ at: I('SIN'), p: 0 }, { at: I('TRJ'), p: 1 }, { at: I('ISR'), p: 1 }].slice(0, 1).concat([{ at: I('TRJ'), p: 1 }]), { 0: { t: 'move', to: I('PLS') }, 1: { t: 'move', to: I('PLS') } });
+  assert.strictEqual(r.moved.size, 2 - 2, 'equal strength bounce');
+  // תמיכה מנצחת
+  r = adjudicate([{ at: I('SIN'), p: 0 }, { at: I('ISR'), p: 0 }, { at: I('TRJ'), p: 1 }], { 0: { t: 'move', to: I('PLS') }, 1: { t: 'support', from: I('SIN'), to: I('PLS') }, 2: { t: 'move', to: I('PLS') } });
+  assert.ok(r.moved.has(0) && !r.moved.has(2), 'supported move wins');
+  // חיתוך תמיכה: תוקפים את התומך מאזור אחר
+  r = adjudicate([{ at: I('SIN'), p: 0 }, { at: I('ISR'), p: 0 }, { at: I('TRJ'), p: 1 }, { at: I('PHN'), p: 1 }], { 0: { t: 'move', to: I('PLS') }, 1: { t: 'support', from: I('SIN'), to: I('PLS') }, 2: { t: 'move', to: I('PLS') }, 3: { t: 'move', to: I('ISR') } });
+  assert.ok(!r.moved.has(0), 'cut support: attacker bounces');
+  // יחידה ששוהה מגינה
+  r = adjudicate([{ at: I('SIN'), p: 0 }, { at: I('PLS'), p: 1 }], { 0: { t: 'move', to: I('PLS') } });
+  assert.ok(!r.moved.has(0), 'a holding unit repels an equal attacker');
+  // מעבר למרחב שהתפנה
+  r = adjudicate([{ at: I('SIN'), p: 0 }, { at: I('PLS'), p: 1 }], { 0: { t: 'move', to: I('PLS') }, 1: { t: 'move', to: I('ISR') } });
+  assert.ok(r.moved.has(0) && r.moved.has(1), 'follow into vacated region');
+});
+test('lab empires: full game with default holds ends', () => {
+  const m = Object.values(MODS).find(x => x.id === 'empires');
+  const st = start(m, 4, { years: 3 });
+  let g = 0; while (!m.finished(st) && g++ < 10) m.tick(st, Date.now() + 1e9, rngOf(st));
+  assert.ok(m.finished(st)); assert.ok(m.winners(st).length >= 1);
+  assert.throws(() => m.act(Object.assign(start(m, 2, {}), {}), 0, { type: 'orders', orders: { 99: { t: 'hold' } } }, rngOf(st)));
+});
