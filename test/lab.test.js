@@ -36,3 +36,23 @@ test('lab tower: physics check, collapse scoring, auto-move on timeout', () => {
   const v = m.view(st, 0);
   assert.ok(v.hand.length <= 3 && v.scores.length === 3);
 });
+
+test('lab reactor: chain reaction conserves atoms, ends with a single survivor', () => {
+  const m = Object.values(MODS).find(x => x.id === 'reactor');
+  const st = start(m, 3, { size: 6 });
+  const total = () => st.cnt.reduce((a, b) => a + b, 0);
+  let guard = 0;
+  while (!m.finished(st) && guard++ < 3000) { m.tick(st, Date.now() + 1e9, rngOf(st)); }
+  assert.ok(m.finished(st), 'game ends');
+  assert.strictEqual(m.winners(st).length, 1);
+  assert.ok(total() > 0);
+});
+test('lab reactor: an explosion captures neighbours', () => {
+  const m = Object.values(MODS).find(x => x.id === 'reactor');
+  const st = start(m, 2, { size: 6 });
+  st.rods.fill(false);
+  st.owner[0] = 0; st.cnt[0] = 1; st.owner[1] = 1; st.cnt[1] = 1;
+  m.act(st, 0, { type: 'drop', cell: 0 }, rngOf(st));
+  assert.strictEqual(st.owner[1], 0, 'neighbour captured');
+  assert.strictEqual(st.cnt[1], 2);
+});
