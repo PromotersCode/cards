@@ -2,6 +2,7 @@
 // לחיצה על פריט בוחרת אותו, לחיצה על מקום משבצת. עובד גם במקלדת (Tab / Enter / Esc) וגם בגרירה.
 import { gameStats, recordSolve } from './storage.js';
 import { shareText, copyShare } from './share.js';
+import * as fx from './fx.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export { esc };
@@ -17,8 +18,26 @@ export function mount(root, game, { level, daily, difficulty }) {
   const inSlot = id => items.filter(i => place[i] === id);
   const snapshot = () => history.push({ place: { ...place }, locked: [...locked] });
 
-  function moveTo(item, slot) {
+  const statuses = () => level.clues.map(c => L.clueStatus(level, place, c));
+  const slotEl = id => root.querySelector(`[data-slot="${id}"]`);
+  const slotName = id => slots.find(s => s.id === id)?.ariaLabel || '';
+
+  // משוב מיידי על המהלך: רמז שנשבר עכשיו = פיצוץ ותמרור, רמז שהתקיים עכשיו = מחיאות כפיים
+  function feedback(item, slot, before, quiet) {
+    if (done || !slot || quiet) return;
+    const after = statuses();
+    const broke = level.clues.findIndex((c, i) => after[i] === false && before[i] !== false);
+    if (broke >= 0) {
+      return fx.bad(slotEl(slot), `שמתם את ${esc(game.itemLabel(item))} ב${esc(slotName(slot))}, אבל זה סותר את הרמז: "${esc(level.clues[broke].text)}"`, root.querySelector('.board-wrap'));
+    }
+    const made = level.clues.filter((c, i) => after[i] === true && before[i] !== true);
+    if (made.length) return fx.good(slotEl(slot), made.length > 1 ? `${made.length} רמזים מתקיימים עכשיו` : `"${esc(made[0].text)}" ✓`);
+    fx.sounds.click();
+  }
+
+  function moveTo(item, slot, quiet) {
     if (locked.has(item) || done) return;
+    const before = statuses();
     if (slot && place[item] === slot) { selected = null; return render(); }
     snapshot();
     if (slot) {
@@ -32,9 +51,10 @@ export function mount(root, game, { level, daily, difficulty }) {
       place[item] = slot;
     } else delete place[item];
     moves++; selected = null; msg = '';
-    render();
     const v = L.validate(level, place);
-    if (v.ok) win();
+    if (v.ok) return win();
+    render();
+    feedback(item, slot, before, quiet);
   }
 
   function hint() {
@@ -44,7 +64,7 @@ export function mount(root, game, { level, daily, difficulty }) {
     // קודם פריט ששובץ לא נכון, אחרת פריט שעוד לא שובץ
     const it = wrong.find(i => place[i]) || wrong[0];
     hints++;
-    moveTo(it, level.solution[it]);
+    moveTo(it, level.solution[it], true);
     locked.add(it);
     history = []; // אי אפשר לבטל רמז
     if (!done) { msg = `💡 ${game.itemLabel(it)} שובץ במקומו וננעל.`; render(); }
@@ -53,10 +73,15 @@ export function mount(root, game, { level, daily, difficulty }) {
   function check() {
     if (done) return;
     const v = L.validate(level, place);
-    if (!v.wrongCount) { msg = Object.keys(place).length ? '✅ עד עכשיו הכול במקום.' : 'עוד לא שובץ כלום.'; return render(); }
+    if (!v.wrongCount) {
+      msg = Object.keys(place).length ? '✅ עד עכשיו הכול במקום.' : 'עוד לא שובץ כלום.'; render();
+      if (Object.keys(place).length) fx.good(root.querySelector('.board-wrap'), 'כל מה ששובץ עד עכשיו נכון');
+      return;
+    }
     wrongChecks++;
     msg = `❌ ${v.wrongCount === 1 ? 'פריט אחד לא במקום' : v.wrongCount + ' פריטים לא במקום'} (−5)`;
     render();
+    fx.bad(root.querySelector('.board-wrap'), msg);
   }
 
   function undo() {
@@ -76,6 +101,8 @@ export function mount(root, game, { level, daily, difficulty }) {
     const stats = recordSolve(game.id, { difficulty, score: sc, daily });
     const text = shareText({ title: game.title, daily, difficultyLabel: D.label, score: sc, moves, hints, url: location.origin + '/solo/' });
     const facts = game.facts(level);
+    fx.celebrate();
+    fx.toast('good', '🎉 פתרתם! כל הכבוד!', `${sc} נקודות`);
     openModal(`<h2>🎉 נפתר!</h2>
       <p class="big">${sc >= 90 ? '⭐⭐⭐' : sc >= 70 ? '⭐⭐' : '⭐'} <b>${sc}</b> נקודות · ${moves} מהלכים · ${hints} רמזים</p>
       ${daily ? `<p>🔥 רצף אתגרים יומיים: <b>${stats.streak}</b></p>` : ''}
@@ -128,6 +155,7 @@ export function mount(root, game, { level, daily, difficulty }) {
           <button class="sbtn" data-act="hint" ${done ? 'disabled' : ''}>💡 רמז</button>
           <button class="sbtn" data-act="check" ${done ? 'disabled' : ''}>✔ בדיקה</button>
           <button class="sbtn" data-act="rules">? חוקים</button>
+          <button class="sbtn" data-act="sound" data-focus="sound" aria-pressed="${fx.soundOn()}" title="צלילים">${fx.soundOn() ? '🔊' : '🔇'}<span class="vh">צלילים</span></button>
         </div>
       </div>
       <p class="msg" role="status" aria-live="polite">${esc(msg)}${done ? ' 🎉 נפתר!' : selected ? ` נבחר: ${esc(game.itemLabel(selected))}. עכשיו בחרו מקום.` : ''}</p>
@@ -156,6 +184,7 @@ export function mount(root, game, { level, daily, difficulty }) {
     if (act === 'hint') return hint();
     if (act === 'check') return check();
     if (act === 'rules') return rules();
+    if (act === 'sound') { fx.setSound(!fx.soundOn()); if (fx.soundOn()) fx.sounds.click(); return render(); }
     if (act === 'totray') return selected && moveTo(selected, null);
     const it = e.target.closest('[data-item]')?.dataset.item;
     const slotEl = e.target.closest('[data-slot]');

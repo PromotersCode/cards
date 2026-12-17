@@ -8,8 +8,8 @@ const P = Object.fromEntries(PEOPLE.map((p, i) => [p.id, { ...p, order: i }]));
 
 export const DIFFICULTIES = {
   easy: { label: 'קל', count: 6 },
-  medium: { label: 'בינוני', count: 8 },
-  hard: { label: 'קשה', count: 11 },
+  medium: { label: 'בינוני', count: 9 },
+  hard: { label: 'קשה', count: 12 },
 };
 
 const pos = (level, place, id) => (place[id] ? level.slots.indexOf(place[id]) : -1);
