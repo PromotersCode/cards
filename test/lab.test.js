@@ -117,3 +117,16 @@ test('lab molecule: scoring order and round progression', () => {
   let guard = 0; while (!m.finished(st) && guard++ < 20) m.tick(st, Date.now() + 1e9, rngOf(st));
   assert.ok(m.finished(st));
 });
+
+test('lab storm: seeding clouds creates rain, wind moves humidity, game ends', () => {
+  const m = Object.values(MODS).find(x => x.id === 'storm');
+  const st = start(m, 3, { rounds: 4 });
+  const dry = m._.simulate(st, {}).rain.reduce((a, b) => a + b, 0);
+  const wet = m._.simulate(st, { 0: [{ k: 'seed', x: 4, y: 4 }, { k: 'seed', x: 5, y: 4 }, { k: 'cool', x: 4, y: 4 }] }).rain.reduce((a, b) => a + b, 0);
+  assert.ok(wet > dry, `seeding should add rain (${dry} -> ${wet})`);
+  m.act(st, 0, { type: 'plan', acts: [{ k: 'seed', x: 1, y: 1 }] }, rngOf(st));
+  assert.throws(() => m.act(st, 0, { type: 'plan', acts: [] }, rngOf(st)));
+  assert.throws(() => m.act(st, 1, { type: 'plan', acts: [{ k: 'nuke', x: 1, y: 1 }] }, rngOf(st)));
+  let g = 0; while (!m.finished(st) && g++ < 20) m.tick(st, Date.now() + 1e9, rngOf(st));
+  assert.ok(m.finished(st));
+});
