@@ -24,7 +24,7 @@
 import { GAMES } from '/solo/src/games.js';
 import { gameStats } from '/solo/src/core/storage.js';
 import { today } from '/solo/src/core/rng.js';
-const SOON = [['🐪','נתיבי השיירות']];
+const SOON = [];
 const d = today(), rnd = () => Math.random().toString(36).slice(2, 8);
 document.getElementById('list').innerHTML = GAMES.map(g => {
   const s = gameStats(g.id), doneToday = s.daily[d] != null;
@@ -36,7 +36,7 @@ document.getElementById('list').innerHTML = GAMES.map(g => {
     <a class="sbtn primary" href="/solo/play.html?g=${g.id}&d=medium">📅 האתגר היומי</a>
     <div class="diffs" aria-label="שלב חופשי">${Object.entries(g.logic.DIFFICULTIES).map(([k, v]) => `<a class="sbtn" href="/solo/play.html?g=${g.id}&d=${k}&s=${rnd()}">🎲 ${v.label}</a>`).join('')}</div>
   </article>`;
-}).join('') + `<article class="gcard"><h2>⏳ בקרוב</h2><p class="muted">עוד משחקים ליחיד בדרך:</p><div class="soon-list">${SOON.map(([e, n]) => `<span>${e} ${n}</span>`).join('')}</div></article>`;
+}).join('') + (SOON.length ? `<article class="gcard"><h2>⏳ בקרוב</h2><p class="muted">עוד משחקים ליחיד בדרך:</p><div class="soon-list">${SOON.map(([e, n]) => `<span>${e} ${n}</span>`).join('')}</div></article>` : '');
 </script>
 </body>
 </html>
