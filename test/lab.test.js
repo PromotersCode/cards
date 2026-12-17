@@ -56,3 +56,23 @@ test('lab reactor: an explosion captures neighbours', () => {
   assert.strictEqual(st.owner[1], 0, 'neighbour captured');
   assert.strictEqual(st.cnt[1], 2);
 });
+
+test('lab laser: reflection geometry and crystal damage', () => {
+  const m = Object.values(MODS).find(x => x.id === 'laser');
+  const st = start(m, 2, { size: 8 });
+  st.cells.fill(null);
+  // לייזר 0 בשמאל ירה ימינה בשורה 3; גביש 1 בשורה 6, עמודה 5. מראה "\" בעמודה 5 שורה 3 מפנה למטה
+  st.lasers[0] = { x: 0, y: 3, d: 0 }; st.lasers[1] = { x: 7, y: 1, d: 2 };
+  st.crystals[0] = { x: 2, y: 6, hp: 3 }; st.crystals[1] = { x: 5, y: 6, hp: 3 };
+  st.turn = 0;
+  m.act(st, 0, { type: 'mirror', x: 5, y: 3, dir: '\\' }, rngOf(st));
+  assert.strictEqual(st.crystals[1].hp, 2, 'mirror redirected beam into the crystal');
+  const t = m._.trace(st, 0);
+  assert.deepStrictEqual(t.hits, [1]);
+});
+test('lab laser: game terminates by passing turns without error', () => {
+  const m = Object.values(MODS).find(x => x.id === 'laser');
+  const st = start(m, 3, { size: 10 });
+  for (let i = 0; i < 20; i++) m.tick(st, Date.now() + 1e9, rngOf(st));
+  assert.ok(m.view(st, 0).beams.length >= 1);
+});
