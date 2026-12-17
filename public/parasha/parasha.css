@@ -46,3 +46,4 @@ h1 { font-family:Fredoka,Rubik,sans-serif; font-size:clamp(1.5rem,5vw,2.1rem); m
 .plist { display:grid; gap:10px; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); }
 .plist .btn { flex-direction:column; min-height:64px; }
 .plist .soon { opacity:.55; cursor:default; border-style:dashed; }
+.opt.static { cursor:default; }
