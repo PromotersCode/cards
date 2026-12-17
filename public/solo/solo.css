@@ -176,3 +176,58 @@ button, .sbtn { font: inherit; }
 
 /* משוב חי */
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* מסע ההר: שמיים למעלה, ים המלח למטה */
+.ridge .surface.sky { background: #7aa7c7; }
+.ridge .slot { background: color-mix(in srgb, #e8e4dc calc((1 - var(--depth)) * 100%), #d9c48f); }
+.ridge .slot:last-of-type { background: color-mix(in srgb, #bcd7e6 60%, #d9c48f); }
+.ridge .bedrock { background: #3d6a85; }
+
+/* המשכן: מפה עם מזרח מימין */
+.mishkan-wrap { background: #f3e9d4; border: 2px solid var(--line); border-radius: 18px; padding: 8px; overflow-x: auto; }
+.compass { display: flex; justify-content: space-between; gap: 6px; font-size: .78rem; color: var(--soft); padding: 0 4px 6px; }
+.mishkan-map { display: grid; grid-template-columns: repeat(6, minmax(56px, 1fr)); grid-template-rows: repeat(5, auto); gap: 6px; direction: ltr; position: relative; }
+.mishkan-map .slot { direction: rtl; z-index: 2; background: rgba(255,250,240,.95); border: 2px dashed #a88a5c; border-radius: 12px; padding: 2px 3px 3px; text-align: center; }
+.mishkan-map .slot.armed { border-color: var(--sel); }
+.mishkan-map .slot-items { display: flex; justify-content: center; min-height: 34px; }
+.mishkan-map .item { padding: 2px 4px; font-size: .78rem; min-height: 32px; gap: 3px; flex-wrap: wrap; justify-content: center; }
+.mishkan-map .court, .mishkan-map .tent { z-index: 1; border-radius: 12px; display: flex; align-items: flex-start; padding: 2px 8px; font-size: .75rem; color: #6a4a22; direction: rtl; }
+.mishkan-map .court { background: rgba(224,196,140,.45); border: 2px solid #b89c6e; }
+.mishkan-map .tent { background: rgba(176,64,48,.18); border: 2px solid #a8503f; }
+
+.glayout > * { min-width: 0; }
+.mishkan-wrap { min-width: 0; max-width: 100%; }
+@media (max-width: 480px) { .mishkan-map { gap: 4px; } .mishkan-map .item { font-size: .7rem; padding: 2px 2px; } .mishkan-map .item .sym { font-size: .85rem; } }
+
+/* מעגל השנה: כמה כרטיסים בחודש אחד מסודרים בעמודה */
+.timeline.year .slot-items { flex-direction: column; align-items: stretch; gap: 4px; }
+.yearbar { text-align: center; font-size: .85rem; color: var(--soft); padding: 4px 0 8px; }
+
+/* נתיבי השיירות */
+.roads-map { direction: ltr; width: 100%; height: auto; background: #f3e9d4; border: 2px solid var(--line); border-radius: 18px; display: block; }
+.roads-map .north { font-size: 11px; fill: var(--soft); text-anchor: end; }
+.roads-map .edge { cursor: pointer; outline: none; }
+.roads-map .edge .hit { stroke: transparent; stroke-width: 26; stroke-linecap: round; }
+.roads-map .edge .road { stroke: #b89c6e; stroke-width: 3; stroke-dasharray: 2 6; stroke-linecap: round; }
+.roads-map .edge.on .road { stroke: #6b4a1f; stroke-width: 7; stroke-dasharray: none; }
+.roads-map .edge.forb { cursor: not-allowed; }
+.roads-map .edge.forb .road { stroke: #b23a2a; stroke-width: 2.5; stroke-dasharray: 5 5; opacity: .7; }
+.roads-map .edge .tag { fill: #fffaf0; stroke: #b89c6e; stroke-width: 1.5; }
+.roads-map .edge.on .tag { fill: #6b4a1f; stroke: #6b4a1f; }
+.roads-map .edge .tagtxt { font-size: 11px; font-weight: 700; text-anchor: middle; fill: var(--ink); }
+.roads-map .edge.on .tagtxt { fill: #fff; }
+.roads-map .edge.lock .tag { stroke: var(--sel); stroke-width: 3; }
+.roads-map .edge:focus-visible .tag { stroke: var(--sel); stroke-width: 3; }
+.roads-map .city { cursor: pointer; outline: none; }
+.roads-map .city .dot { fill: #fff; stroke: #3f6b4f; stroke-width: 3; }
+.roads-map .city.lonely .dot { stroke: #b23a2a; }
+.roads-map .city .deg { font-size: 12px; font-weight: 700; text-anchor: middle; fill: var(--ink); }
+.roads-map .city .nm { font-size: 12.5px; font-weight: 700; text-anchor: middle; fill: var(--ink); paint-order: stroke; stroke: #f3e9d4; stroke-width: 3px; }
+.roads-map .city .el { font-size: 10px; text-anchor: middle; fill: var(--soft); paint-order: stroke; stroke: #f3e9d4; stroke-width: 3px; }
+.roads-map .city:focus-visible .dot { stroke: var(--sel); }
+.legend { font-size: .82rem; color: var(--soft); margin: 8px 2px 0; }
+.legend .lg { display: inline-block; width: 22px; height: 0; vertical-align: middle; border-top: 3px dotted #b89c6e; }
+.legend .lg.on { border-top: 6px solid #6b4a1f; }
+.budget { height: 10px; background: #e8dcc0; border-radius: 99px; overflow: hidden; margin-bottom: 10px; }
+.budget .bar { height: 100%; background: var(--ok); }
+.budget .bar.over { background: var(--bad); }
