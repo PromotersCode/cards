@@ -111,6 +111,15 @@
   .order-list { columns: 2; column-gap: 18px; padding-inline-start: 28px; margin: 10px 0; font-weight: 600; font-size: 1.05rem; }
   .order-list li { padding: 4px 0; }
   html[data-theme="wars"] .order-list { columns: 1; }
+  /* במחשב: סדר הקלפים נפתח כלוח צד קבוע, בלי להסתיר את השולחן, כך שאפשר לשחק ולראות את הסדר */
+  @media (min-width: 1100px) {
+    #order-modal.open { display: block; background: none; pointer-events: none; inset: 90px auto auto 16px; width: 270px; max-height: calc(100vh - 110px); max-height: calc(100dvh - 110px); padding: 0; overflow: visible; z-index: 60; }
+    #order-modal .box { pointer-events: auto; margin: 0; max-width: none; max-height: inherit; overflow-y: auto; padding: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.28); }
+    #order-modal h2 { font-size: 1.15rem; margin: 0 0 4px; }
+    #order-modal .order-list { columns: 1; font-size: .95rem; margin: 6px 0; }
+    #order-modal .order-list .pic { width: 28px; height: 28px; }
+    #order-modal .order-list li { padding: 2px 0; }
+  }
   .scores { display: grid; gap: 10px; }
   .sc-player { border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; }
   .sc-player.lead { background: var(--sun-soft); }
@@ -147,7 +156,7 @@
   <div class="box"><h2 id="order-title">🔢 סדר הקלפים</h2>
     <p class="muted" data-g="רצף וזוג הולכים לפי הסדר הזה. {joker} (ג'וקר) יכול להיות כל אחד מהם, בכל צבע.">רצף וזוג הולכים לפי הסדר הזה.</p>
     <ol class="order-list" id="order-list"></ol>
-    <div class="row-btns"><button class="btn" data-close>חזרה למשחק</button></div></div>
+    <div class="row-btns"><button class="btn" data-close>סגירה</button></div></div>
 </div>
 <div class="modal" id="scores-modal" role="dialog" aria-modal="true" aria-labelledby="scores-title">
   <div class="box"><h2 id="scores-title">🏆 טבלת ניקוד</h2><div id="scores-body"></div>
@@ -503,7 +512,8 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-rules]')) document.getElementById('rules-modal').classList.add('open');
   if (e.target.closest('[data-close]') || e.target.id === 'rules-modal') document.getElementById('rules-modal').classList.remove('open');
   if (e.target.closest('[data-scores]')) showScores();
-  if (e.target.closest('[data-order]')) { document.getElementById('order-list').innerHTML = orderNames().map((t, i) => `<li>${ART && THEME !== 'tribes' ? `<span class="pic">${ART.art(THEME, i + 1)}</span>` : ''}${t}</li>`).join('') + (THEME !== 'tribes' ? `<li style="list-style:'★ '"><span class="pic">${ART.art(THEME, 'J')}</span>${G.joker} (ג'וקר)</li>` : ''); document.getElementById('order-modal').classList.add('open'); }
+  if (e.target.closest('[data-order]') && document.getElementById('order-modal').classList.contains('open') && window.matchMedia('(min-width: 1100px)').matches) document.getElementById('order-modal').classList.remove('open');
+  else if (e.target.closest('[data-order]')) { document.getElementById('order-list').innerHTML = orderNames().map((t, i) => `<li>${ART && THEME !== 'tribes' ? `<span class="pic">${ART.art(THEME, i + 1)}</span>` : ''}${t}</li>`).join('') + (THEME !== 'tribes' ? `<li style="list-style:'★ '"><span class="pic">${ART.art(THEME, 'J')}</span>${G.joker} (ג'וקר)</li>` : ''); document.getElementById('order-modal').classList.add('open'); }
   if (e.target.closest('[data-close]') || e.target.id === 'order-modal') document.getElementById('order-modal').classList.remove('open');
   if (e.target.closest('[data-close]') || e.target.id === 'scores-modal') document.getElementById('scores-modal').classList.remove('open');
 });
