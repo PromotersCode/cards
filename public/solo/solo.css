@@ -138,3 +138,32 @@ button, .sbtn { font: inherit; }
 /* מעגל השנה: כמה כרטיסים בחודש אחד מסודרים בעמודה */
 .timeline.year .slot-items { flex-direction: column; align-items: stretch; gap: 4px; }
 .yearbar { text-align: center; font-size: .85rem; color: var(--soft); padding: 4px 0 8px; }
+
+/* נתיבי השיירות */
+.roads-map { direction: ltr; width: 100%; height: auto; background: #f3e9d4; border: 2px solid var(--line); border-radius: 18px; display: block; }
+.roads-map .north { font-size: 11px; fill: var(--soft); text-anchor: end; }
+.roads-map .edge { cursor: pointer; outline: none; }
+.roads-map .edge .hit { stroke: transparent; stroke-width: 26; stroke-linecap: round; }
+.roads-map .edge .road { stroke: #b89c6e; stroke-width: 3; stroke-dasharray: 2 6; stroke-linecap: round; }
+.roads-map .edge.on .road { stroke: #6b4a1f; stroke-width: 7; stroke-dasharray: none; }
+.roads-map .edge.forb { cursor: not-allowed; }
+.roads-map .edge.forb .road { stroke: #b23a2a; stroke-width: 2.5; stroke-dasharray: 5 5; opacity: .7; }
+.roads-map .edge .tag { fill: #fffaf0; stroke: #b89c6e; stroke-width: 1.5; }
+.roads-map .edge.on .tag { fill: #6b4a1f; stroke: #6b4a1f; }
+.roads-map .edge .tagtxt { font-size: 11px; font-weight: 700; text-anchor: middle; fill: var(--ink); }
+.roads-map .edge.on .tagtxt { fill: #fff; }
+.roads-map .edge.lock .tag { stroke: var(--sel); stroke-width: 3; }
+.roads-map .edge:focus-visible .tag { stroke: var(--sel); stroke-width: 3; }
+.roads-map .city { cursor: pointer; outline: none; }
+.roads-map .city .dot { fill: #fff; stroke: #3f6b4f; stroke-width: 3; }
+.roads-map .city.lonely .dot { stroke: #b23a2a; }
+.roads-map .city .deg { font-size: 12px; font-weight: 700; text-anchor: middle; fill: var(--ink); }
+.roads-map .city .nm { font-size: 12.5px; font-weight: 700; text-anchor: middle; fill: var(--ink); paint-order: stroke; stroke: #f3e9d4; stroke-width: 3px; }
+.roads-map .city .el { font-size: 10px; text-anchor: middle; fill: var(--soft); paint-order: stroke; stroke: #f3e9d4; stroke-width: 3px; }
+.roads-map .city:focus-visible .dot { stroke: var(--sel); }
+.legend { font-size: .82rem; color: var(--soft); margin: 8px 2px 0; }
+.legend .lg { display: inline-block; width: 22px; height: 0; vertical-align: middle; border-top: 3px dotted #b89c6e; }
+.legend .lg.on { border-top: 6px solid #6b4a1f; }
+.budget { height: 10px; background: #e8dcc0; border-radius: 99px; overflow: hidden; margin-bottom: 10px; }
+.budget .bar { height: 100%; background: var(--ok); }
+.budget .bar.over { background: var(--bad); }

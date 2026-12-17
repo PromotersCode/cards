@@ -16,7 +16,7 @@
 <main class="wrap" id="game"><p class="muted">טוען…</p></main>
 <script type="module">
 import { byId } from '/solo/src/games.js';
-import { mount } from '/solo/src/core/ui.js';
+import { mount as sharedMount } from '/solo/src/core/ui.js';
 import { today } from '/solo/src/core/rng.js';
 const q = new URLSearchParams(location.search);
 const game = byId(q.get('g')) || byId('tribes');
@@ -25,7 +25,7 @@ const daily = !q.get('s') ? today() : null;
 const seed = daily || q.get('s');
 document.title = game.title + (daily ? ' · אתגר יומי' : '') + ' | מנאטינג';
 const level = game.logic.generate(seed, difficulty);
-mount(document.getElementById('game'), game, { level, daily, difficulty });
+(game.mount || sharedMount)(document.getElementById('game'), game, { level, daily, difficulty });
 </script>
 </body>
 </html>
