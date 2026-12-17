@@ -144,3 +144,19 @@ test('lab foodweb: ecosystem is stable without intervention; culling hurts the t
   let g = 0; while (!m.finished(st) && g++ < 30) m.tick(st, Date.now() + 1e9, rngOf(st));
   assert.ok(m.finished(st)); assert.ok(m.winners(st).length >= 1);
 });
+
+test('lab genes: Mendel ratios, hidden genotypes until tested, scoring and end', () => {
+  const m = Object.values(MODS).find(x => x.id === 'genes');
+  const d = m._.distribution('TtPpRr', 'TtPpRr');
+  assert.strictEqual(Math.round(d[0].p * 64), 27); assert.strictEqual(Math.round(d[d.length - 1].p * 64), 1);
+  assert.strictEqual(d.reduce((a, b) => a + b.p, 0).toFixed(6), '1.000000');
+  const st = start(m, 2, { rounds: 3 });
+  const v0 = m.view(st, 0); assert.ok(v0.stock.every(x => x.g === null), 'genotypes hidden');
+  m.act(st, 0, { type: 'test', plant: 1 }, rngOf(st));
+  assert.ok(m.view(st, 0).stock[1].g, 'tested plant revealed to its owner'); assert.ok(m.view(st, 1).stock[1].g === null, 'not revealed to others');
+  m.act(st, 0, { type: 'test', plant: 0 }, rngOf(st)); assert.throws(() => m.act(st, 0, { type: 'test', plant: 2 }, rngOf(st)));
+  m.act(st, 0, { type: 'cross', a: 0, b: 1 }, rngOf(st)); m.act(st, 1, { type: 'cross', a: 0, b: 2 }, rngOf(st));
+  assert.strictEqual(st.round, 2);
+  let g = 0; while (!m.finished(st) && g++ < 10) m.tick(st, Date.now() + 1e9, rngOf(st));
+  assert.ok(m.finished(st));
+});
