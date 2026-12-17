@@ -109,9 +109,9 @@
     <p data-g="בכל קלף 8 {things}. לכל שני קלפים יש תמיד אחד, ורק אחד, שמופיע בשניהם.">בכל קלף 8 חפצים מפעם. לכל שני קלפים יש תמיד אחד, ורק אחד, שמופיע בשניהם.</p>
     <h3>מהלך המשחק</h3>
     <ul>
-      <li>לכל שחקן יש קלף משלו (למטה), ובמרכז נחשף קלף חדש (למעלה). כולם רואים אותו באותו רגע, אחרי ספירה של 3, 2, 1.</li>
-      <li data-g="מחפשים את {thing} שמופיע גם בקלף שלך וגם בקלף שבמרכז, ונוגעים בו.">מחפשים את החפץ שמופיע גם בקלף שלך וגם בקלף שבמרכז, ונוגעים בו.</li>
-      <li>מי שמצא הכי מהר לוקח את הקלף המרכזי, והוא הופך לקלף החדש שלו.</li>
+      <li>כל השחקנים רואים בדיוק את אותם שני קלפים: הקלף התחתון, והקלף שנחשף במרכז באותו רגע אצל כולם, אחרי ספירה של 3, 2, 1.</li>
+      <li data-g="מחפשים את {thing} שמופיע בשני הקלפים, ונוגעים בו.">מחפשים את החפץ שמופיע בשני הקלפים, ונוגעים בו.</li>
+      <li>מי שמצא הכי מהר מקבל נקודה. אחר כך הקלף שבמרכז יורד למטה, ובמרכז נחשף קלף חדש.</li>
       <li>נגיעה בתמונה לא נכונה מקפיאה אותך לשנייה וחצי.</li>
     </ul>
     <h3>הוגנות</h3>
@@ -263,10 +263,10 @@ function renderGame(s) {
   if (revealed) centerHtml = cardHtml(s.center, shownRound === s.round ? '' : 'flip');
   else if (showResult && s.result.card != null) centerHtml = cardHtml(s.result.card, '', answerItem);
   else centerHtml = `<div class="ppcard back">${G.name}</div>`;
-  // את הקלף שלך: אחרי סיבוב שבו ניצחת מציגים את הקלף שלקחת
-  const myCard = s.me.card;
+  // הקלף התחתון זהה אצל כולם. בזמן הצגת התוצאה מראים את הזוג של הסיבוב שהסתיים, עם הפריט המשותף מסומן
+  const myCard = showResult && s.result.top != null ? s.result.top : s.me.card;
   const mineHtml = myCard == null ? `<div class="ppcard back mine">?</div>`
-    : `<div style="position:relative">${cardHtml(myCard, 'mine', showResult && s.result.card != null && winner?.pid !== s.me.pid ? D.common(myCard, s.result.card) : null)}${frozen && revealed ? `<div class="frozen-veil">❄️ ${((s.me.frozenUntil - t) / 1000).toFixed(1)}</div>` : ''}</div>`;
+    : `<div style="position:relative">${cardHtml(myCard, 'mine', showResult && s.result.top != null ? answerItem : null)}${frozen && revealed ? `<div class="frozen-veil">❄️ ${((s.me.frozenUntil - t) / 1000).toFixed(1)}</div>` : ''}</div>`;
 
   let msg = '', cls = '';
   if (s.status === 'finished') msg = '🏁 המשחק נגמר';
@@ -284,7 +284,7 @@ function renderGame(s) {
       ${showResult ? `<div class="result">${winner ? `${esc(winner.name)} ${winner.pid === s.me.pid ? '(את/ה!) ' : ''}מצא/ה: <span class="found"><img class="big" src="${D.ITEMS[s.result.symbol].img}" alt=""> ${esc(D.ITEMS[s.result.symbol].name)}</span> · ${(s.result.rt / 1000).toFixed(2)} שנ'` : 'אף אחד לא מצא הפעם'}</div>` : `<div class="lbl-card">הקלף במרכז</div>`}
       ${centerHtml}
       <div class="msg ${cls}">${msg}</div>
-      <div class="lbl-card">הקלף שלך</div>
+      <div class="lbl-card">הקלף התחתון (אצל כולם אותו קלף)</div>
       ${mineHtml}
     </div>
     ${s.status === 'finished' ? finishedBox(s) : ''}
