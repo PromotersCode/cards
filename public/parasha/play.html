@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3b2c1c">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/parasha/parasha.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>חידון רש״י | פרשת שבוע | מנאטינג</title>
+</head>
+<body>
+<header class="top"><a href="/parasha/">→ פרשת שבוע</a><a href="/">מנאטינג</a></header>
+<main class="wrap" id="app" aria-live="polite"></main>
+<script type="module">
+import { shuffle, pick, ROUND, POINTS, hintCost, streakBonus, rank } from '/parasha/quiz.js';
+const id = (new URLSearchParams(location.search).get('p') || 'vayigash').replace(/[^a-z]/g, '');
+const app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let data;
+try { data = await (await fetch(`/parasha/data/${id}.json`)).json(); }
+catch { app.innerHTML = '<p>הפרשה לא נמצאה. <a href="/parasha/">חזרה לרשימה</a></p>'; throw 0; }
+document.title = `חידון רש״י: פרשת ${data.name} | מנאטינג`;
+const bestKey = `parasha:${id}:best`;
+let qs, i, score, streak, right, answered, hintUsed;
+
+function start() {
+  qs = pick(data.questions, ROUND).map(q => {
+    const opts = shuffle(q.options.map((t, k) => ({ t, ok: k === 0 })));
+    return { ...q, opts };
+  });
+  i = 0; score = 0; streak = 0; right = 0; show();
+}
+function show() {
+  answered = false; hintUsed = false;
+  const q = qs[i];
+  app.innerHTML = `
+    <div class="hud"><span>שאלה ${i + 1} מתוך ${qs.length}</span><span>🔥 ${streak}</span><span id="sc">⭐ ${score} נקודות</span></div>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${qs.length}" aria-valuenow="${i}"><i style="width:${i / qs.length * 100}%"></i></div>
+    <section class="box">
+      <div class="ref">${esc(q.ref)}</div>
+      <div class="verse">${esc(q.verse)}</div>
+      <p class="q">${esc(q.q)}</p>
+      <div class="opts" role="group" aria-label="תשובות">${q.opts.map((o, k) => `<button class="opt" data-k="${k}"><span class="n">${k + 1}</span><span>${esc(o.t)}</span></button>`).join('')}</div>
+      <div class="row"><button class="btn" id="hint">💡 רמז (50:50) · −${hintCost()}</button></div>
+      <div id="fb"></div>
+    </section>`;
+  app.querySelectorAll('.opt').forEach(b => b.onclick = () => answer(+b.dataset.k));
+  document.getElementById('hint').onclick = hint;
+}
+function hint() {
+  if (answered || hintUsed) return;
+  hintUsed = true; score = Math.max(0, score - hintCost());
+  document.getElementById('sc').textContent = `⭐ ${score} נקודות`;
+  const wrong = qs[i].opts.map((o, k) => k).filter(k => !qs[i].opts[k].ok);
+  shuffle(wrong).slice(0, 2).forEach(k => { const b = app.querySelector(`.opt[data-k="${k}"]`); b.disabled = true; b.classList.add('gone'); });
+  document.getElementById('hint').disabled = true;
+}
+function answer(k) {
+  if (answered) return; answered = true;
+  const q = qs[i], good = q.opts[k].ok;
+  let gain = 0;
+  if (good) { gain = POINTS + streakBonus(streak); streak++; right++; score += gain; }
+  else streak = 0;
+  app.querySelectorAll('.opt').forEach((b, j) => { b.disabled = true; if (q.opts[j].ok) b.classList.add('ok'); else if (j === k) b.classList.add('bad'); });
+  const last = i === qs.length - 1;
+  document.getElementById('fb').innerHTML = `<div class="explain pop"><b>${good ? '✓ נכון! +' + gain + ' נקודות' : '✗ לא נכון'}</b>${esc(q.rashi)}</div>
+    <div class="row"><button class="btn primary" id="next">${last ? 'לתוצאה ←' : 'לשאלה הבאה ←'}</button></div>`;
+  document.getElementById('sc').textContent = `⭐ ${score} נקודות`;
+  const n = document.getElementById('next'); n.focus(); n.onclick = () => { i++; last ? finish() : show(); };
+}
+function finish() {
+  const prev = Number(localStorage.getItem(bestKey) || 0), isBest = score > prev;
+  if (isBest) localStorage.setItem(bestKey, score);
+  const r = rank(right, qs.length);
+  const share = `📖 חידון רש״י, פרשת ${data.name}\n${right}/${qs.length} תשובות נכונות · ${score} נקודות ${r.emoji}\n${location.origin}/parasha/`;
+  app.innerHTML = `<section class="box center"><div class="em">${r.emoji}</div><h1>${r.title}</h1>
+    <p class="big">${score}</p><p class="muted">נקודות · ${right} מתוך ${qs.length} נכונות</p>
+    <p>${isBest ? '🏆 שיא חדש!' : 'השיא שלך: ' + Math.max(prev, score) + ' נקודות'}</p>
+    <div class="row" style="justify-content:center"><button class="btn primary" id="again">🔁 שוב</button><button class="btn" id="share">📋 העתקת תוצאה</button><a class="btn" href="/parasha/">לכל הפרשות</a></div><p id="cp" class="muted"></p></section>`;
+  document.getElementById('again').onclick = start;
+  document.getElementById('share').onclick = async () => {
+    try { await navigator.clipboard.writeText(share); document.getElementById('cp').textContent = 'התוצאה הועתקה'; }
+    catch { document.getElementById('cp').textContent = share; }
+  };
+}
+document.addEventListener('keydown', e => {
+  if (e.key >= '1' && e.key <= '4') app.querySelector(`.opt[data-k="${+e.key - 1}"]`)?.click();
+  else if (e.key === 'Enter') document.getElementById('next')?.click();
+});
+start();
+</script>
+</body>
+</html>
