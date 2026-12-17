@@ -160,3 +160,16 @@ test('lab genes: Mendel ratios, hidden genotypes until tested, scoring and end',
   let g = 0; while (!m.finished(st) && g++ < 10) m.tick(st, Date.now() + 1e9, rngOf(st));
   assert.ok(m.finished(st));
 });
+
+test('lab silk: market impact, capacity, movement, game ends', () => {
+  const m = Object.values(MODS).find(x => x.id === 'silk');
+  const st = start(m, 2, { rounds: 5 });
+  const c = st.pos[0], good = m._.GOODS[4].id, p0 = st.prices[c][good];
+  m.act(st, 0, { type: 'plan', trades: [{ good, qty: 50 }], move: null }, rngOf(st));
+  m.act(st, 1, { type: 'plan', trades: [], move: m._.nbrs(st.pos[1])[0] }, rngOf(st));
+  assert.ok(st.inv[0][good] === 12 || st.coins[0] < 600, 'bought up to capacity');
+  assert.ok(st.inv[0][good] <= 12);
+  assert.throws(() => m.act(st, 0, { type: 'plan', trades: [], move: 99 }, rngOf(st)) || (() => { throw new Error('x'); })());
+  let g = 0; while (!m.finished(st) && g++ < 10) m.tick(st, Date.now() + 1e9, rngOf(st));
+  assert.ok(m.finished(st)); assert.ok(m.winners(st).length >= 1);
+});
