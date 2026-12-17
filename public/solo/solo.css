@@ -112,3 +112,9 @@ button, .sbtn { font: inherit; }
 
 /* משוב חי */
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* מסע ההר: שמיים למעלה, ים המלח למטה */
+.ridge .surface.sky { background: #7aa7c7; }
+.ridge .slot { background: color-mix(in srgb, #e8e4dc calc((1 - var(--depth)) * 100%), #d9c48f); }
+.ridge .slot:last-of-type { background: color-mix(in srgb, #bcd7e6 60%, #d9c48f); }
+.ridge .bedrock { background: #3d6a85; }
