@@ -24,6 +24,9 @@ let level = new URLSearchParams(location.search).get('l');
 let bestKey, qs, i, score, streak, right, answered, hintUsed;
 const best = l => Number(localStorage.getItem(`parasha:${id}:${l}:best`) || 0);
 const L = () => LEVELS[level];
+// בנק נקודות מצטבר בין כל המשחקים. רמזים נקנים ממנו.
+const bank = () => Number(localStorage.getItem('parasha:bank') || 0);
+const setBank = n => localStorage.setItem('parasha:bank', Math.max(0, n));
 
 function menu() {
   level = null; history.replaceState(null, '', `?p=${id}`);
@@ -45,23 +48,23 @@ function show() {
   answered = false; hintUsed = false;
   const q = qs[i];
   app.innerHTML = `
-    <div class="hud"><span>${L().emoji} ${L().label} · שאלה ${i + 1} מתוך ${qs.length}</span><span>🔥 ${streak}</span><span id="sc">⭐ ${score} נקודות</span></div>
+    <div class="hud"><span>${L().emoji} ${L().label} · שאלה ${i + 1} מתוך ${qs.length}</span><span>🔥 ${streak}</span><span id="sc">⭐ ${score} · 🏦 ${bank()}</span></div>
     <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${qs.length}" aria-valuenow="${i}"><i style="width:${i / qs.length * 100}%"></i></div>
     <section class="box">
       <div class="ref">${esc(q.ref)}</div>
       <div class="verse">${esc(q.verse)}</div>
       <p class="q">${esc(q.q)}</p>
       <div class="opts" role="group" aria-label="תשובות">${q.opts.map((o, k) => `<button class="opt" data-k="${k}"><span class="n">${k + 1}</span><span>${esc(o.t)}</span></button>`).join('')}</div>
-      <div class="row"><button class="btn" id="hint">💡 רמז (50:50) · −${L().hint}</button></div>
+      <div class="row"><button class="btn" id="hint" ${bank() < L().hint ? 'disabled' : ''}>💡 רמז (50:50) · −${L().hint} מהבנק</button><span class="muted" id="hintnote">${bank() < L().hint ? 'אין מספיק נקודות בבנק לרמז' : ''}</span></div>
       <div id="fb"></div>
     </section>`;
   app.querySelectorAll('.opt').forEach(b => b.onclick = () => answer(+b.dataset.k));
   document.getElementById('hint').onclick = hint;
 }
 function hint() {
-  if (answered || hintUsed) return;
-  hintUsed = true; score = Math.max(0, score - L().hint);
-  document.getElementById('sc').textContent = `⭐ ${score} נקודות`;
+  if (answered || hintUsed || bank() < L().hint) return;
+  hintUsed = true; setBank(bank() - L().hint);
+  document.getElementById('sc').textContent = `⭐ ${score} · 🏦 ${bank()}`;
   const wrong = qs[i].opts.map((o, k) => k).filter(k => !qs[i].opts[k].ok);
   shuffle(wrong).slice(0, 2).forEach(k => { const b = app.querySelector(`.opt[data-k="${k}"]`); b.disabled = true; b.classList.add('gone'); });
   document.getElementById('hint').disabled = true;
@@ -70,13 +73,13 @@ function answer(k) {
   if (answered) return; answered = true;
   const q = qs[i], good = q.opts[k].ok;
   let gain = 0;
-  if (good) { gain = L().points + streakBonus(streak); streak++; right++; score += gain; }
+  if (good) { gain = L().points + streakBonus(streak); streak++; right++; score += gain; setBank(bank() + gain); }
   else streak = 0;
   app.querySelectorAll('.opt').forEach((b, j) => { b.disabled = true; if (q.opts[j].ok) b.classList.add('ok'); else if (j === k) b.classList.add('bad'); });
   const last = i === qs.length - 1;
   document.getElementById('fb').innerHTML = `<div class="explain pop"><b>${good ? '✓ נכון! +' + gain + ' נקודות' : '✗ לא נכון'}</b>${esc(q.rashi)}${q.sef ? `<br><a href="https://www.sefaria.org/Rashi_on_${esc(q.sef)}?lang=he" target="_blank" rel="noopener">📚 להרחבה: רש״י על הפסוק (ספריא)</a>` : ''}</div>
     <div class="row"><button class="btn primary" id="next">${last ? 'לתוצאה ←' : 'לשאלה הבאה ←'}</button></div>`;
-  document.getElementById('sc').textContent = `⭐ ${score} נקודות`;
+  document.getElementById('sc').textContent = `⭐ ${score} · 🏦 ${bank()}`;
   const n = document.getElementById('next'); n.focus(); n.onclick = () => { i++; last ? finish() : show(); };
 }
 function finish() {
@@ -85,7 +88,7 @@ function finish() {
   const r = rank(right, qs.length);
   const share = `📖 חידון רש״י, פרשת ${data.name} (${L().label})\n${right}/${qs.length} תשובות נכונות · ${score} נקודות ${r.emoji}\n${location.origin}/parasha/`;
   app.innerHTML = `<section class="box center"><div class="em">${r.emoji}</div><h1>${r.title}</h1>
-    <p class="big">${score}</p><p class="muted">נקודות · ${right} מתוך ${qs.length} נכונות</p>
+    <p class="big">${score}</p><p class="muted">נקודות · ${right} מתוך ${qs.length} נכונות · 🏦 בבנק: ${bank()}</p>
     <p>${isBest ? '🏆 שיא חדש!' : 'השיא שלך: ' + Math.max(prev, score) + ' נקודות'}</p>
     <div class="row" style="justify-content:center"><button class="btn primary" id="again">🔁 שוב</button><button class="btn" id="share">📋 העתקת תוצאה</button><button class="btn" id="menu">שינוי רמה</button><a class="btn" href="/parasha/#${esc(data.chumash || 'bereshit')}">לכל הפרשות</a></div><p id="cp" class="muted"></p></section>`;
   document.getElementById('again').onclick = start;
