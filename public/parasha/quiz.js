@@ -1,6 +1,11 @@
 // לוגיקה טהורה של חידון רש״י (נבדקת ב-test/parasha.test.js)
-export const ROUND = 10, POINTS = 10;
-export const hintCost = () => 3;
+export const ROUND = 10;
+export const LEVELS = {
+  basic: { label: 'רגיל', points: 10, hint: 3, emoji: '📗' },
+  hard: { label: 'מתקדם', points: 20, hint: 6, emoji: '📕' },
+};
+export const levelOf = q => (q.level in LEVELS ? q.level : 'basic');
+export const byLevel = (questions, level) => questions.filter(q => levelOf(q) === level);
 export const streakBonus = streak => Math.min(streak, 5) * 2;
 export function shuffle(a, rnd = Math.random) {
   const r = [...a];

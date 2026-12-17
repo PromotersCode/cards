@@ -14,22 +14,37 @@
 <main class="wrap">
   <h1>📖 פרשת שבוע</h1>
   <p class="muted">חידוני רש״י לפרשת השבוע: שאלות אמריקאיות, נקודות על כל תשובה נכונה, והסבר מרש״י אחרי כל שאלה. בלי הרשמה ובחינם.</p>
-  <div class="glist" id="list"></div>
+  <nav class="chips" id="books" aria-label="חומשים"></nav>
+  <div class="plist" id="list"></div>
   <p class="muted" style="font-size:.9rem;margin-top:18px">התוכן עדיין ממתין לבדיקה של איש תוכן. אם מצאתם טעות בהסבר, נשמח לשמוע.</p>
 </main>
 <script type="module">
-const PARASHOT = [['vayigash']];
-const best = id => Number(localStorage.getItem('parasha:' + id + ':best') || 0);
-const list = document.getElementById('list');
-for (const [id] of PARASHOT) {
-  const d = await (await fetch(`/parasha/data/${id}.json`)).json();
-  list.insertAdjacentHTML('beforeend', `<article class="box"><div class="em" aria-hidden="true">${d.emoji}</div>
-    <h2 style="margin:0">פרשת ${d.name}</h2><span class="muted">${d.book} ${d.range}</span>
-    <p style="margin:0">${d.intro}</p>
-    <span class="muted">שיא: ${best(id)} נקודות</span>
-    <a class="btn primary" href="/parasha/play.html?p=${id}">▶ התחילו לשחק</a></article>`);
+import { byLevel, LEVELS } from '/parasha/quiz.js';
+// ספרי החומש והפרשות שלהם. id מופיע רק לפרשה שיש לה חידון (קובץ ב-data/).
+const BOOKS = [
+  { id: 'bereshit', name: 'בראשית', parashot: [['בראשית'], ['נח'], ['לך לך'], ['וירא'], ['חיי שרה'], ['תולדות'], ['ויצא'], ['וישלח'], ['וישב'], ['מקץ'], ['ויגש', 'vayigash'], ['ויחי', 'vayechi']] },
+  { id: 'shemot', name: 'שמות', parashot: ['שמות', 'וארא', 'בא', 'בשלח', 'יתרו', 'משפטים', 'תרומה', 'תצוה', 'כי תשא', 'ויקהל', 'פקודי'].map(n => [n]) },
+  { id: 'vayikra', name: 'ויקרא', parashot: ['ויקרא', 'צו', 'שמיני', 'תזריע', 'מצורע', 'אחרי מות', 'קדושים', 'אמור', 'בהר', 'בחוקותי'].map(n => [n]) },
+  { id: 'bamidbar', name: 'במדבר', parashot: ['במדבר', 'נשא', 'בהעלותך', 'שלח', 'קרח', 'חוקת', 'בלק', 'פינחס', 'מטות', 'מסעי'].map(n => [n]) },
+  { id: 'devarim', name: 'דברים', parashot: ['דברים', 'ואתחנן', 'עקב', 'ראה', 'שפטים', 'כי תצא', 'כי תבוא', 'נצבים', 'וילך', 'האזינו', 'וזאת הברכה'].map(n => [n]) },
+];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const cache = {};
+const load = async id => cache[id] ||= await (await fetch(`/parasha/data/${id}.json`)).json();
+const books = document.getElementById('books'), list = document.getElementById('list');
+async function show() {
+  const book = BOOKS.find(b => b.id === location.hash.slice(1)) || BOOKS[0];
+  books.innerHTML = BOOKS.map(b => `<a class="btn${b === book ? ' on' : ''}" href="#${b.id}" aria-current="${b === book}">${b.name}</a>`).join('');
+  const items = await Promise.all(book.parashot.map(async ([name, id]) => {
+    if (!id) return `<span class="btn soon" aria-disabled="true"><b>${esc(name)}</b><small>בקרוב</small></span>`;
+    const d = await load(id);
+    const n = Object.keys(LEVELS).reduce((t, l) => t + byLevel(d.questions, l).length, 0);
+    return `<a class="btn" href="/parasha/play.html?p=${id}"><b>${d.emoji} ${esc(name)}</b><small class="muted">${n} שאלות</small></a>`;
+  }));
+  list.innerHTML = items.join('');
 }
-list.insertAdjacentHTML('beforeend', `<article class="box"><div class="em" aria-hidden="true">⏳</div><h2 style="margin:0">בקרוב</h2><p class="muted" style="margin:0">עוד פרשות בדרך: שמות, בא, בשלח ועוד.</p></article>`);
+addEventListener('hashchange', show);
+show();
 </script>
 </body>
 </html>

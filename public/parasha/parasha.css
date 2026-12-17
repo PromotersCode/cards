@@ -39,3 +39,10 @@ h1 { font-family:Fredoka,Rubik,sans-serif; font-size:clamp(1.5rem,5vw,2.1rem); m
 .pop { animation:pop .35s; }
 @keyframes pop { 50% { transform:scale(1.12); } }
 @media (prefers-reduced-motion:reduce) { .pop { animation:none; } .bar i { transition:none; } }
+.lvl { text-align:center; font:inherit; cursor:pointer; display:grid; gap:6px; justify-items:center; }
+.lvl:hover { border-color:var(--accent); }
+.chips { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
+.chips .btn.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+.plist { display:grid; gap:10px; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); }
+.plist .btn { flex-direction:column; min-height:64px; }
+.plist .soon { opacity:.55; cursor:default; border-style:dashed; }
