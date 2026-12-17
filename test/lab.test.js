@@ -21,3 +21,18 @@ test('lab cannon: out-of-range shots are clamped', () => {
   m.act(st, 0, { type: 'fire', angle: 500, power: 9999 }, rngOf(st));
   assert.deepStrictEqual(st.pending[0], { angle: 179, power: 100 });
 });
+
+test('lab tower: physics check, collapse scoring, auto-move on timeout', () => {
+  const m = Object.values(MODS).find(x => x.id === 'tower');
+  const { check } = m._;
+  assert.ok(check([{ x0: -10, x1: 10, m: 0 }, { x0: -3, x1: 3, m: 2 }]).bad < 0, 'centered block is stable');
+  assert.ok(check([{ x0: -10, x1: 10, m: 0 }, { x0: 8, x1: 14, m: 2 }]).bad === 1, 'overhanging block falls');
+  assert.ok(check([{ x0: -10, x1: 10, m: 0 }, { x0: -2, x1: 8, m: 2 }, { x0: 2, x1: 10, m: 1 }]).bad < 0, 'offset stack within support');
+  const st = start(m, 3, { rounds: 3 });
+  let guard = 0;
+  while (!m.finished(st) && guard++ < 400) m.tick(st, Date.now() + 1e9, rngOf(st));
+  assert.ok(m.finished(st), 'game ends through auto-moves');
+  assert.ok(m.winners(st).length >= 1);
+  const v = m.view(st, 0);
+  assert.ok(v.hand.length <= 3 && v.scores.length === 3);
+});
