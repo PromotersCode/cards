@@ -14,6 +14,9 @@ export function shareText({ title, daily, difficultyLabel, score, moves, hints, 
     '',
     daily ? '👈 אותו אתגר מחכה לכולם היום. תצליחו לעקוף אותי? כנסו ושחקו בחינם:' : '👈 זה בדיוק אותו שלב. תצליחו לעשות יותר טוב? כנסו ושחקו בחינם:',
     url,
+    '',
+    '🃏 עוד משחקים, קלפים ומתנות באתר מנאטינג:',
+    url.replace(/^(https?:\/\/[^/]+).*$/, '$1/'),
   ].join('\n');
 }
 export async function copyShare(text) {

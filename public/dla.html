@@ -172,6 +172,7 @@
 
 <script src="/member.js"></script>
 <script src="/reactions.js"></script>
+<script src="/share-result.js"></script>
 <script src="/games/dla-rules.js"></script>
 <script>
 // ───── איזה משחק: דְלֹאיָדַע או קלאסביט (אותו עמוד, חבילת נתונים אחרת) ─────
@@ -526,8 +527,11 @@ function finished(s) {
       <label class="lbl">אורך</label><div class="seg" id="l-length">${Object.entries(R.DATA.lengths).map(([k, v]) => `<button data-v="${k}" class="${k === s.length ? 'on' : ''}">${v.label} (${v.target})</button>`).join('')}</div>
       ${hintsSeg('l-hints', s.hints)}
       <div class="row-btns"><button class="btn gold" id="again">עוד סיבוב 🎲</button></div><p class="err" id="err"></p>` : '<p class="muted" style="text-align:center">מי שפתח את השולחן יכול להתחיל סיבוב נוסף</p>'}
+    ${window.ShareResult ? ShareResult.buttons() : ''}
     <div class="row-btns"><a class="btn ghost" href="/online.html" style="text-decoration:none">🎮 עוד משחקים</a></div></div></div>`;
   wireSeg(app);
+  if (window.ShareResult) ShareResult.wire(app, ShareResult.text({ game: P.name, icon: '📜', unit: 'נקודות',
+    players: (s.table || []).map(p => ({ name: p.name, score: p.score, me: p.pid === s.me.pid })), url: `${location.origin}/${PACK}.html` }));
   if ($('again')) $('again').onclick = async e => { e.target.disabled = true; try { apply(await api(`/${code}/rematch`, { level: segVal('l-level'), length: segVal('l-length'), hints: segVal('l-hints') === '1' })); } catch (err) { $('err').textContent = err.message; e.target.disabled = false; } };
 }
 

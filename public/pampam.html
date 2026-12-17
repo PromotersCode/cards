@@ -125,6 +125,7 @@
 <script src="/common.js"></script>
 <script src="/member.js"></script>
 <script src="/reactions.js"></script>
+<script src="/share-result.js"></script>
 <script src="/games/pampam-data.js"></script>
 <script>
 // אותו עמוד משמש את פעם פעם ואת תרמיל ומקל (השרת מגיש אותו גם ב-/tarmil.html)
@@ -298,6 +299,8 @@ function renderGame(s) {
   }
   if (revealed && !s.me.answered && !(myTap && myTap.ok)) app.querySelectorAll('.ppcard .sym').forEach(el => el.onclick = () => tap(Number(el.dataset.item), el));
   const st = document.getElementById('stop'); if (st) st.onclick = async () => { if (confirm('לסיים את המשחק עכשיו? הניקוד הנוכחי הוא התוצאה.')) apply(await api(`/${code}/stop`, {})); };
+  if (s.status === 'finished' && window.ShareResult) ShareResult.wire(app, ShareResult.text({ game: G.name, icon: G.icon, unit: 'קלפים',
+    players: s.players.map(p => ({ name: p.name, score: p.score, me: p.pid === s.me.pid })), url: location.origin + G.page }));
   if (s.status === 'finished' && s.me.isHost) { wireSeg(app); document.getElementById('again').onclick = async () => apply(await api(`/${code}/rematch`, { length: selLen(app) })); }
 }
 
@@ -305,6 +308,7 @@ function finishedBox(s) {
   const sorted = [...s.players].sort((a, b) => b.score - a.score);
   return `<div class="wrap center-col" style="margin-bottom:18px"><div class="box"><h2>🏆 תוצאות</h2>
     <ol class="score-final">${sorted.map((p, i) => `<li><span>${i === 0 ? '👑 ' : ''}${esc(p.name)}</span><span>${p.score} קלפים</span></li>`).join('')}</ol>
+    ${window.ShareResult ? ShareResult.buttons() : ''}
     ${s.me.isHost ? `<label class="lbl">עוד סיבוב עם אותם שחקנים</label>${lenSeg(s.length)}<div class="row-btns"><button class="btn btn-grape" id="again">עוד משחק! 🔁</button></div>`
       : `<p class="muted">${esc(s.players.find(p => p.isHost)?.name || '')} יכול/ה להתחיל משחק חוזר.</p>`}</div></div>`;
 }

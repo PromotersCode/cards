@@ -194,6 +194,7 @@
 <script src="/common.js"></script>
 <script src="/member.js"></script>
 <script src="/reactions.js"></script>
+<script src="/share-result.js"></script>
 <script src="/games/achshelo-rules.js"></script>
 <script src="/games/achshelo-art.js"></script>
 <script>
@@ -404,6 +405,8 @@ function renderGame(s) {
   app.querySelectorAll('.cell.legal').forEach(el => el.onclick = () => send('play', { card: selected, x: Number(el.dataset.x), y: Number(el.dataset.y) }));
   const d = document.getElementById('discard'); if (d) d.onclick = () => send('discard', { card: selected });
   const sk = document.getElementById('skip'); if (sk) sk.onclick = () => { if (confirm(`לדלג על התור של ${cur?.name}? הקלפים נשארים אצלו/ה.`)) send('skip', {}); };
+  if (s.status === 'finished' && window.ShareResult) ShareResult.wire(app, ShareResult.text({ game: G.name, icon: G.icon, unit: 'נקודות',
+    players: s.players.map(p => ({ name: p.name, score: p.score, me: p.pid === s.me.pid })), url: location.origin + G.page }));
   if (s.status === 'finished' && s.me.isHost) {
     wireSeg(app);
     document.getElementById('again').onclick = () => send('rematch', { mode: selMode(app) });
@@ -437,6 +440,7 @@ function finishedBox(s) {
   const sorted = [...s.players].sort((a, b) => b.score - a.score);
   return `<div class="wrap center-col" style="margin-bottom:14px"><div class="box"><h2>🏆 תוצאות</h2>
     ${scoreTable(s)}
+    ${window.ShareResult ? ShareResult.buttons() : ''}
     ${s.me.isHost ? `<label class="lbl">משחק חוזר עם אותם שחקנים</label>${modeSeg(s.mode)}<div class="row-btns"><button class="btn" id="again">עוד סיבוב! 🔁</button></div>`
       : `<p class="muted">רוצים עוד סיבוב? ${esc(s.players.find(p => p.isHost)?.name || '')} יכול/ה להתחיל משחק חוזר.</p>`}
   </div></div>`;

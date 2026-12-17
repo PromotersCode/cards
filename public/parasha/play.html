@@ -113,7 +113,7 @@ function finish() {
   const r = rank(right, qs.length);
   const pct = right / qs.length;
   const open = pct >= 0.9 ? '🎉 יש!!! כמעט הכול נכון' : pct >= 0.7 ? '💪 איזה כיף, עברתי' : pct >= 0.5 ? '✨ עשיתי את זה! עברתי' : '😅 היה מאתגר, אבל סיימתי';
-  const share = `${open} בחידון רש״י על פרשת ${data.name}!\n${r.emoji} ${right} מתוך ${qs.length} נכונות · ${score} נקודות (${L().label})\n\n👈 כמה אתם יודעים על הפרשה? כנסו ושחקו בחינם:\n${location.origin}/parasha/`;
+  const share = `${open} בחידון רש״י על פרשת ${data.name}!\n${r.emoji} ${right} מתוך ${qs.length} נכונות · ${score} נקודות (${L().label})\n\n👈 כמה אתם יודעים על הפרשה? כנסו ושחקו בחינם:\n${location.origin}/parasha/\n\n🃏 עוד משחקים, קלפים ומתנות באתר מנאטינג:\n${location.origin}/`;
   app.innerHTML = `<section class="box center"><div class="em">${r.emoji}</div><h1>${r.title}</h1>
     <p class="big">${score}</p><p class="muted">נקודות · ${right} מתוך ${qs.length} נכונות · 🏦 בבנק: ${bank()}</p>
     <p>${isBest ? '🏆 שיא חדש!' : 'השיא שלך: ' + prev + ' נקודות'}</p>
