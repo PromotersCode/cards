@@ -105,7 +105,7 @@ export function mount(root, game, { level, daily, difficulty }) {
     done = true;
     const sc = score();
     const stats = recordSolve(game.id, { difficulty, score: sc, daily });
-    const text = shareText({ title: game.title, daily, difficultyLabel: D.label, score: sc, moves, hints, url: location.origin + '/solo/' });
+    const text = shareText({ title: game.title, daily, difficultyLabel: D.label, score: sc, moves, hints, url: `${location.origin}/solo/play.html?g=${game.id}&d=${difficulty}${daily ? '' : `&s=${encodeURIComponent(level.seed)}`}` });
     const facts = game.facts(level);
     fx.celebrate(`${sc} נקודות`);
     openModal(`<h2>🎉 נפתר!</h2>
