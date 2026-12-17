@@ -209,3 +209,8 @@ button, .sbtn { font: inherit; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 .glayout > * { min-width: 0; }
+
+/* שער תשלום */
+.gate { max-width: 460px; margin: 40px auto; background: var(--card); border: 2px solid var(--line); border-radius: 20px; padding: 24px; text-align: center; display: grid; gap: 12px; }
+.gate h1 { margin: 0; font-family: Fredoka, Rubik, sans-serif; }
+.price-tag { display: inline-block; background: #fff1cc; border: 2px solid var(--sel); border-radius: 99px; padding: 1px 10px; font-size: .85rem; font-weight: 700; }

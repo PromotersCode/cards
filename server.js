@@ -363,6 +363,21 @@ app.get('/api/sumit/return', async (req, res) => {
   res.redirect('/cart.html?cancelled=1');
 });
 
+// ── משחקים ליחיד בתשלום: פתיחת שלב מחויבת לפי המחיר שנקבע בניהול (0 = חינם). האתגר היומי מחויב פעם אחת ביום ──
+const SOLO = new Set(['tribes', 'archive', 'chain', 'mountain', 'desert', 'mishkan', 'year', 'roads']);
+app.post('/api/solo/start', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const game = String(req.body.game || ''), seed = String(req.body.seed || '').slice(0, 40).replace(/[^\w-]/g, '');
+  if (!SOLO.has(game) || !seed) return res.status(400).json({ error: 'משחק לא מוכר' });
+  const s = await members.settings(), price = s.enabled ? s.games['solo-' + game] || 0 : 0;
+  if (!price) return res.json({ ok: true, price: 0 });
+  const mid = members.memberFromReq(req);
+  if (!mid) throw Object.assign(new Error('כדי לשחק צריך להתחבר לחשבון המנוי'), { isUser: true, status: 401, need: 'login', price });
+  const name = members.GAMES.find(x => x.key === 'solo-' + game).name;
+  const c = await members.charge(mid, price, `solo-${game}-${mid}-${seed}`, `${name} · שלב ${seed}`);
+  res.json({ ok: true, price, charged: c.charged });
+});
+
 // ───────────────────────── מנויים: חשבון, כניסה ורכישה ─────────────────────────
 app.use('/api/member', (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
 const memberOnly = req => { const id = members.memberFromReq(req); if (!id) throw Object.assign(new Error('צריך להתחבר'), { isUser: true, status: 401, need: 'login' }); return id; };

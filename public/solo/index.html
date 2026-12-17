@@ -28,7 +28,7 @@ const SOON = [];
 const d = today(), rnd = () => Math.random().toString(36).slice(2, 8);
 document.getElementById('list').innerHTML = GAMES.map(g => {
   const s = gameStats(g.id), doneToday = s.daily[d] != null;
-  return `<article class="gcard">
+  return `<article class="gcard" data-g="${g.id}">
     <div class="em" aria-hidden="true">${g.emoji}</div>
     <h2>${g.short}</h2><span class="solo-tag">משחק ליחיד</span>
     <p>${g.description}</p>
@@ -37,6 +37,14 @@ document.getElementById('list').innerHTML = GAMES.map(g => {
     <div class="diffs" aria-label="שלב חופשי">${Object.entries(g.logic.DIFFICULTIES).map(([k, v]) => `<a class="sbtn" href="/solo/play.html?g=${g.id}&d=${k}&s=${rnd()}">🎲 ${v.label}</a>`).join('')}</div>
   </article>`;
 }).join('') + (SOON.length ? `<article class="gcard"><h2>⏳ בקרוב</h2><p class="muted">עוד משחקים ליחיד בדרך:</p><div class="soon-list">${SOON.map(([e, n]) => `<span>${e} ${n}</span>`).join('')}</div></article>` : '');
+// מחיר לכל משחק (כשהחיוב פעיל בניהול ויש מחיר)
+fetch('/api/member/plans').then(r => r.json()).then(p => {
+  if (!p.enabled) return;
+  document.querySelectorAll('.gcard[data-g]').forEach(a => {
+    const x = p.prices.find(g => g.key === 'solo-' + a.dataset.g);
+    if (x && x.price) a.querySelector('h2').insertAdjacentHTML('afterend', `<span class="price-tag">₪${(x.price / 100).toLocaleString('he-IL', { maximumFractionDigits: 2 })} לשלב</span>`);
+  });
+}).catch(() => {});
 </script>
 </body>
 </html>

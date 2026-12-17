@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="/solo/solo.css">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script src="/reactions.js"></script>
+<script src="/member.js"></script>
 <title>משחק ליחיד | מנאטינג</title>
 <meta name="description" content="משחקי חשיבה ליחיד על ארץ ישראל, התורה וההיסטוריה. אתגר יומי חדש בכל יום.">
 </head>
@@ -24,8 +25,30 @@ const difficulty = game.logic.DIFFICULTIES[q.get('d')] ? q.get('d') : 'medium';
 const daily = !q.get('s') ? today() : null;
 const seed = daily || q.get('s');
 document.title = game.title + (daily ? ' · אתגר יומי' : '') + ' | מנאטינג';
-const level = game.logic.generate(seed, difficulty);
-(game.mount || sharedMount)(document.getElementById('game'), game, { level, daily, difficulty });
+const root = document.getElementById('game');
+// משחק ליחיד בתשלום: המחיר נקבע בניהול (0 = חינם). האתגר היומי מחויב פעם אחת ביום, ושלב חופשי פעם אחת לכל שלב
+const nis = a => '₪' + (a / 100).toLocaleString('he-IL', { maximumFractionDigits: 2 });
+async function gate() {
+  const r = await fetch('/api/solo/start', { method: 'POST', headers: { 'content-type': 'application/json', ...Member.headers() }, body: JSON.stringify({ game: game.id, seed }) });
+  const d = await r.json().catch(() => ({}));
+  if (r.ok) return d;
+  if (d.need) {
+    if (d.need === 'login') Member.clear();
+    const next = encodeURIComponent(location.pathname + location.search);
+    root.innerHTML = `<div class="gate"><h1>${game.emoji} ${game.short}</h1>
+      <p>${d.error || 'צריך חשבון מנוי כדי לשחק.'}</p>
+      ${d.price ? `<p class="muted">מחיר שלב: ${nis(d.price)}. האתגר היומי מחויב פעם אחת ביום.</p>` : ''}
+      <a class="sbtn primary" href="/account.html?next=${next}${d.need === 'balance' ? '&need=balance' : ''}">${d.need === 'balance' ? '💳 טעינת יתרה' : '👤 כניסה לחשבון'}</a>
+      <a class="sbtn" href="/solo/">חזרה לכל המשחקים</a></div>`;
+    return null;
+  }
+  root.innerHTML = `<p class="muted">${d.error || 'שגיאה, נסו שוב'}</p>`;
+  return null;
+}
+if (await gate()) {
+  const level = game.logic.generate(seed, difficulty);
+  (game.mount || sharedMount)(root, game, { level, daily, difficulty });
+}
 </script>
 </body>
 </html>
