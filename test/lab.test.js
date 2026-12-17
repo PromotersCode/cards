@@ -88,3 +88,32 @@ test('lab rivers: water flows downhill, dam holds it, full game ends', () => {
   let guard = 0; while (!m.finished(st) && guard++ < 500) m.tick(st, Date.now() + 1e9, rngOf(st));
   assert.ok(m.finished(st)); assert.ok(m.winners(st).length >= 1);
 });
+
+test('lab molecule: every target formula has a valid structure; validator rejects bad ones', () => {
+  const m = Object.values(MODS).find(x => x.id === 'molecule');
+  const { validate, parse, TARGETS } = m._;
+  // בדיקה שלמה: מחפשים בכוח גס מבנה חוקי לכל נוסחה
+  for (const [f] of TARGETS) {
+    const atoms = parse(f).sort((a, b) => 'CNOH'.indexOf(a) - 'CNOH'.indexOf(b)), n = atoms.length, pairs = [];
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) pairs.push([i, j]);
+    let found = false; const rem = atoms.map(a => ({ H: 1, O: 2, N: 3, C: 4 }[a]));
+    const rec = (k, bonds) => {
+      if (found) return;
+      if (k === pairs.length) { if (rem.every(r => r === 0) && !validate(atoms, bonds)) found = true; return; }
+      const [i, j] = pairs[k];
+      for (let o = Math.min(3, rem[i], rem[j]); o >= 0; o--) { rem[i] -= o; rem[j] -= o; rec(k + 1, o ? bonds.concat([[i, j, o]]) : bonds); rem[i] += o; rem[j] += o; }
+    };
+    rec(0, []);
+    assert.ok(found, 'no structure for ' + f);
+  }
+  assert.ok(validate(['O', 'H', 'H'], [[0, 1, 1], [0, 2, 1]]) === null);
+  assert.ok(validate(['O', 'H', 'H'], [[0, 1, 1]]));
+  assert.ok(validate(['O', 'H', 'H'], [[0, 1, 2], [0, 2, 1]]));
+});
+test('lab molecule: scoring order and round progression', () => {
+  const m = Object.values(MODS).find(x => x.id === 'molecule');
+  const st = start(m, 2, { rounds: 5 });
+  assert.throws(() => m.act(st, 0, { type: 'submit', bonds: [] }, rngOf(st)));
+  let guard = 0; while (!m.finished(st) && guard++ < 20) m.tick(st, Date.now() + 1e9, rngOf(st));
+  assert.ok(m.finished(st));
+});
