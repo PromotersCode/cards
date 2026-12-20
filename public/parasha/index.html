@@ -26,7 +26,7 @@ const BOOKS = [
   { id: 'bereshit', name: 'בראשית', parashot: [['בראשית', 'bereshit'], ['נח', 'noach'], ['לך לך', 'lechlecha'], ['וירא', 'vayera'], ['חיי שרה', 'chayeisarah'], ['תולדות', 'toldot'], ['ויצא', 'vayetze'], ['וישלח', 'vayishlach'], ['וישב', 'vayeshev'], ['מקץ', 'miketz'], ['ויגש', 'vayigash'], ['ויחי', 'vayechi']] },
   { id: 'shemot', name: 'שמות', parashot: [['שמות', 'shemot'], ['וארא', 'vaera'], ['בא', 'bo'], ['בשלח', 'beshalach'], ['יתרו', 'yitro'], ['משפטים', 'mishpatim'], ['תרומה', 'terumah'], ['תצוה', 'tetzaveh'], ['כי תשא', 'kitisa'], ['ויקהל', 'vayakhel'], ['פקודי', 'pekudei']] },
   { id: 'vayikra', name: 'ויקרא', parashot: [['ויקרא', 'vayikra'], ['צו', 'tzav'], ['שמיני', 'shemini'], ['תזריע', 'tazria'], ['מצורע', 'metzora'], ['אחרי מות', 'acharei'], ['קדושים', 'kedoshim'], ['אמור', 'emor'], ['בהר', 'behar'], ['בחוקותי', 'bechukotai']] },
-  { id: 'bamidbar', name: 'במדבר', parashot: [['במדבר', 'bamidbar'], ['נשא', 'naso'], ['בהעלותך', 'behaalotcha'], ['שלח', 'shelach'], ...['קרח', 'חוקת', 'בלק', 'פינחס', 'מטות', 'מסעי'].map(n => [n])] },
+  { id: 'bamidbar', name: 'במדבר', parashot: [['במדבר', 'bamidbar'], ['נשא', 'naso'], ['בהעלותך', 'behaalotcha'], ['שלח', 'shelach'], ['קרח', 'korach'], ...['חוקת', 'בלק', 'פינחס', 'מטות', 'מסעי'].map(n => [n])] },
   { id: 'devarim', name: 'דברים', parashot: ['דברים', 'ואתחנן', 'עקב', 'ראה', 'שפטים', 'כי תצא', 'כי תבוא', 'נצבים', 'וילך', 'האזינו', 'וזאת הברכה'].map(n => [n]) },
 ];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
