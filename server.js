@@ -414,7 +414,7 @@ app.use('/api/member', (req, res, next) => { res.setHeader('Cache-Control', 'no-
 const memberOnly = req => { const id = members.memberFromReq(req); if (!id) throw Object.assign(new Error('צריך להתחבר'), { isUser: true, status: 401, need: 'login' }); return id; };
 app.get('/api/member/plans', async (req, res) => {
   const s = await members.settings();
-  res.json({ enabled: s.enabled, plans: s.plans.filter(p => p.active), prices: members.GAMES.map(g => ({ ...g, price: s.games[g.key] || 0 })) });
+  res.json({ enabled: s.enabled, bonus: s.bonus?.enabled && s.bonus.percent > 0 ? { percent: s.bonus.percent } : null, plans: s.plans.filter(p => p.active), prices: members.GAMES.map(g => ({ ...g, price: s.games[g.key] || 0 })) });
 });
 app.post('/api/member/code', async (req, res) => res.json(await members.requestCode(req.body.email, req.ip)));
 app.post('/api/member/verify', async (req, res) => res.json(await members.verifyCode(req.body.email, req.body.code)));

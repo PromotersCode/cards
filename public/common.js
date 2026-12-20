@@ -133,3 +133,55 @@ async function storeConfig() {
   };
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', add) : add();
 })();
+
+// ריבוע שיווקי: "קונים משחק, מקבלים X% במתנה למשחקי האונליין".
+// מוצג רק כשההטבה מופעלת בניהול, והאחוז נלקח מההגדרה שם.
+const GIFT_SVG = () => `<svg viewBox="0 0 240 240" role="img" aria-label="מתנה: קלפים וטלפון">
+  <defs>
+    <linearGradient id="gpBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f80ed"/><stop offset="1" stop-color="#2bb673"/></linearGradient>
+    <linearGradient id="gpBox" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6b8b"/><stop offset="1" stop-color="#e2456a"/></linearGradient>
+  </defs>
+  <rect width="240" height="240" rx="34" fill="url(#gpBg)"/>
+  <circle cx="190" cy="52" r="46" fill="#fff" opacity=".10"/><circle cx="40" cy="200" r="60" fill="#fff" opacity=".08"/>
+  <g transform="translate(52 34) rotate(-16)"><rect width="58" height="82" rx="9" fill="#fff"/><text x="29" y="52" text-anchor="middle" font-size="34" fill="#e2456a">♥</text></g>
+  <g transform="translate(92 22) rotate(4)"><rect width="58" height="82" rx="9" fill="#fff"/><text x="29" y="52" text-anchor="middle" font-size="34" fill="#1e2a3a">♠</text></g>
+  <g transform="translate(136 34) rotate(20)"><rect width="58" height="82" rx="9" fill="#fff"/><text x="29" y="52" text-anchor="middle" font-size="32" fill="#ffc93c">★</text></g>
+  <rect x="58" y="120" width="124" height="88" rx="12" fill="url(#gpBox)"/>
+  <rect x="50" y="104" width="140" height="30" rx="10" fill="#ff8aa3"/>
+  <rect x="111" y="104" width="18" height="104" fill="#ffc93c"/>
+  <path d="M120 104c-10-22-38-26-40-10-2 14 24 12 40 10zM120 104c10-22 38-26 40-10 2 14-24 12-40 10z" fill="#ffc93c"/>
+  <g transform="translate(166 132)"><rect width="46" height="78" rx="9" fill="#1e2a3a"/><rect x="5" y="9" width="36" height="56" rx="4" fill="#e3f7ec"/>
+    <text x="23" y="45" text-anchor="middle" font-size="22">🎲</text></g>
+  <g fill="#fff"><path d="M30 70l4 9 9 4-9 4-4 9-4-9-9-4 9-4z"/><path d="M206 108l3 6 6 3-6 3-3 6-3-6-6-3 6-3z" opacity=".85"/><path d="M40 136l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" opacity=".7"/></g>
+</svg>`;
+(() => {
+  if (typeof document === 'undefined') return;
+  const run = async () => {
+    const spots = document.querySelectorAll('[data-gift-promo]');
+    if (!spots.length) return;
+    let b = null;
+    try { b = (await fetch('/api/member/plans').then(r => r.ok ? r.json() : {})).bonus; } catch {}
+    const pct = Number(b?.percent) || 0;
+    if (pct <= 0) return; // ההטבה כבויה בניהול: לא מציגים כלום
+    const p = pct.toLocaleString('he-IL', { maximumFractionDigits: 1 });
+    const ex = n => '₪' + (Math.floor(n * pct) / 100).toLocaleString('he-IL', { maximumFractionDigits: 2 });
+    spots.forEach(el => {
+      const cart = el.dataset.giftPromo === 'cart';
+      const onOnline = location.pathname === '/online.html';
+      const cta = onOnline ? `<a href="/#shop" class="btn">🛍️ לחנות המשחקים ←</a>` : `<a href="/online.html" class="btn btn-white">🎮 מה משחקים אונליין?</a>`;
+      el.innerHTML = `<div class="${el.classList.contains('section') ? 'wrap' : ''}"><div class="gift-promo reveal in">
+        <div class="gp-img">${GIFT_SVG()}<span class="gp-badge">${p}%<small>במתנה</small></span></div>
+        <div class="gp-txt">
+          <span class="eyebrow">🎁 מתנה על כל קנייה</span>
+          <h2>${cart ? `${p}% מהקנייה חוזרים אליכם למשחקי האונליין` : `קונים משחק לשולחן, מקבלים ${p}% ממנו למשחקים בטלפון`}</h2>
+          ${cart
+            ? `<p>על כל משחק פיזי בסל נטענים לכם <b>${p}% מהמחיר</b> כיתרה לשחק אונליין. היתרה מחכה באזור האישי מיד אחרי התשלום.</p>`
+            : `<p>ערב המשחקים לא נגמר כשמקפלים את הקופסה. על כל משחק פיזי שאתם קונים, <b>${p}% מהמחיר חוזרים אליכם</b> כיתרה למשחקי האונליין: פותחים שולחן, שולחים קוד בוואטסאפ, וממשיכים לשחק עם הסבתא בחיפה, עם הנכדים בצבא ועם החברים מהעבודה.</p>
+          <ul class="gp-points"><li>🃏 משחק ב-₪150 = <b>${ex(150)}</b> במתנה</li><li>⚡ נטען אוטומטית מיד אחרי הקנייה</li><li>👨‍👩‍👧‍👦 רק מי שפותח שולחן משלם, כל השאר משחקים חינם</li></ul>
+          <div class="gp-btns">${cta}</div>`}
+        </div></div></div>`;
+      el.hidden = false;
+    });
+  };
+  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', run) : run();
+})();

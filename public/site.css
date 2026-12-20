@@ -579,3 +579,34 @@ body.pm-lock { overflow: hidden; }
   .logo { gap: 7px; } .logo-mark { width: 36px; height: 36px; } .logo-text b { font-size: 1.3rem; }
 }
 .free-tag { color: var(--green-dark); }
+
+/* ריבוע "מתנה למשחקי האונליין" */
+.gift-sec { padding-top: 20px; padding-bottom: 20px; }
+.gift-promo { display: grid; grid-template-columns: 220px 1fr; gap: 30px; align-items: center;
+  background: linear-gradient(135deg, #fff8e1, #e3f7ec 55%, #e6f0ff); border: 3px dashed #ffc93c;
+  border-radius: var(--radius); padding: 26px; box-shadow: 0 10px 30px rgba(30,42,58,.08); }
+.gift-promo .gp-img { position: relative; width: 100%; aspect-ratio: 1 / 1; }
+.gift-promo .gp-img svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 10px 18px rgba(47,128,237,.25)); animation: gpFloat 4s ease-in-out infinite; }
+.gift-promo .gp-badge { position: absolute; top: -12px; inset-inline-start: -12px; background: #e2456a; color: #fff; font-weight: 900;
+  font-size: 1.5rem; line-height: 1; border-radius: 50%; width: 78px; height: 78px; display: grid; place-content: center; text-align: center;
+  transform: rotate(-12deg); box-shadow: 0 6px 0 #b8304f; border: 3px solid #fff; }
+.gift-promo .gp-badge small { font-size: .72rem; font-weight: 700; display: block; margin-top: 3px; }
+.gift-promo h2 { margin: 8px 0 10px; font-size: clamp(1.3rem, 3vw, 1.9rem); line-height: 1.25; }
+.gift-promo p { margin: 0 0 12px; line-height: 1.7; }
+.gift-promo .eyebrow { background: #ffc93c; color: var(--ink); }
+.gift-promo .gp-points { list-style: none; padding: 0; margin: 0 0 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+.gift-promo .gp-points li { background: #fff; border-radius: 999px; padding: 6px 14px; font-size: .92em; box-shadow: 0 2px 6px rgba(30,42,58,.07); }
+.gift-promo .gp-btns .btn-white { background: var(--blue); color: #fff; box-shadow: 0 5px 0 var(--blue-dark); }
+.gift-sec.compact { padding: 0 0 18px; }
+.gift-sec.compact .gift-promo { grid-template-columns: 120px 1fr; gap: 20px; padding: 18px; }
+.gift-sec.compact .gp-badge { width: 58px; height: 58px; font-size: 1.1rem; top: -8px; inset-inline-start: -8px; }
+.gift-sec.compact h2 { font-size: 1.2rem; }
+@keyframes gpFloat { 50% { transform: translateY(-6px) rotate(-1.5deg); } }
+@media (prefers-reduced-motion: reduce) { .gift-promo .gp-img svg { animation: none; } }
+@media (max-width: 640px) {
+  .gift-promo { grid-template-columns: 1fr; text-align: center; padding: 20px 16px; gap: 18px; }
+  .gift-promo .gp-img { max-width: 200px; margin: 0 auto; }
+  .gift-promo .gp-points { justify-content: center; }
+  .gift-sec.compact .gift-promo { grid-template-columns: 90px 1fr; text-align: start; }
+  .gift-sec.compact .gp-img { max-width: 90px; }
+}
