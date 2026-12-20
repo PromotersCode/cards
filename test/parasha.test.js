@@ -9,7 +9,7 @@ test('כל קובצי הפרשות תקינים', async () => {
     for (const l of Object.keys(LEVELS)) assert.ok(byLevel(d.questions, l).length >= 5, f + ' ' + l);
     for (const q of d.questions) {
       assert.ok(q.ref && q.verse && q.q && q.rashi, q.q);
-      assert.match(q.sef, /^(Genesis|Exodus|Leviticus)\.\d+\.\d+$/, q.q);
+      assert.match(q.sef, /^(Genesis|Exodus|Leviticus|Numbers|Deuteronomy)\.\d+\.\d+$/, q.q);
       assert.equal(q.options.length, 4, q.q);
       assert.equal(new Set(q.options).size, 4, q.q);
     }
