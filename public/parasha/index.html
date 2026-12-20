@@ -27,7 +27,7 @@ const BOOKS = [
   { id: 'shemot', name: 'שמות', parashot: [['שמות', 'shemot'], ['וארא', 'vaera'], ['בא', 'bo'], ['בשלח', 'beshalach'], ['יתרו', 'yitro'], ['משפטים', 'mishpatim'], ['תרומה', 'terumah'], ['תצוה', 'tetzaveh'], ['כי תשא', 'kitisa'], ['ויקהל', 'vayakhel'], ['פקודי', 'pekudei']] },
   { id: 'vayikra', name: 'ויקרא', parashot: [['ויקרא', 'vayikra'], ['צו', 'tzav'], ['שמיני', 'shemini'], ['תזריע', 'tazria'], ['מצורע', 'metzora'], ['אחרי מות', 'acharei'], ['קדושים', 'kedoshim'], ['אמור', 'emor'], ['בהר', 'behar'], ['בחוקותי', 'bechukotai']] },
   { id: 'bamidbar', name: 'במדבר', parashot: [['במדבר', 'bamidbar'], ['נשא', 'naso'], ['בהעלותך', 'behaalotcha'], ['שלח', 'shelach'], ['קרח', 'korach'], ['חוקת', 'chukat'], ['בלק', 'balak'], ['פינחס', 'pinchas'], ['מטות', 'matot'], ['מסעי', 'masei']] },
-  { id: 'devarim', name: 'דברים', parashot: ['דברים', 'ואתחנן', 'עקב', 'ראה', 'שפטים', 'כי תצא', 'כי תבוא', 'נצבים', 'וילך', 'האזינו', 'וזאת הברכה'].map(n => [n]) },
+  { id: 'devarim', name: 'דברים', parashot: [['דברים', 'devarim'], ...['ואתחנן', 'עקב', 'ראה', 'שפטים', 'כי תצא', 'כי תבוא', 'נצבים', 'וילך', 'האזינו', 'וזאת הברכה'].map(n => [n])] },
 ];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 document.getElementById('bank').textContent = `🏦 בבנק הנקודות שלך: ${Number(localStorage.getItem('parasha:bank') || 0)}. אפשר לקנות מהן רמזים בחידון.`;
