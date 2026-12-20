@@ -251,6 +251,13 @@
         <p><button class="btn-sm" style="background:#888" onclick="addPlan()">+ סוג מנוי</button></p>
         <h4>מחיר לכל משחק</h4>
         <table><thead><tr><th>משחק</th><th>מחיר למשחק (₪)</th><th>משחקים בכל מנוי</th></tr></thead><tbody id="gameRows"></tbody></table>
+        <h4>🎁 מתנה על קניית מוצרים</h4>
+        <p><label><input id="bonusOn" type="checkbox" style="width:auto"> <b>פעיל</b>: מי שקונה מוצר פיזי מקבל אחוז מהמחיר שלו כיתרה למשחקי האונליין</label></p>
+        <div class="row" style="max-width:520px;align-items:end">
+          <div><label>אחוז מהמחיר של המוצרים (%)</label><input id="bonusPct" type="number" min="0" max="100" step="0.5" oninput="bonusExample()"></div>
+          <div class="muted" id="bonusEx" style="padding-bottom:10px"></div>
+        </div>
+        <p class="muted">האחוז מחושב ממה שמשלמים על המוצרים הפיזיים אחרי קופון, בלי משלוח ובלי מנויים. בסל מופיעה שורת מתנה, והיתרה נטענת לחשבון של המייל בהזמנה אחרי התשלום. אפשר להפעיל גם כשהחיוב על משחקים כבוי.</p>
         <p style="margin-top:16px"><button onclick="saveSubs()">שמירה</button></p>
         <p id="subMsg"></p>
       </div>
@@ -304,7 +311,8 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
 let subs = null, mems = [];
 const nis2 = a => (a / 100).toString();
 const dt = s => s ? new Date(s).toLocaleDateString('he-IL') : '—';
-async function loadSubs() { subs = await api('/api/admin/subscriptions'); subOn.checked = subs.enabled; subMsg.textContent = ''; renderSubs(); }
+async function loadSubs() { subs = await api('/api/admin/subscriptions'); subOn.checked = subs.enabled; bonusOn.checked = subs.bonus.enabled; bonusPct.value = subs.bonus.percent || ''; bonusExample(); subMsg.textContent = ''; renderSubs(); }
+function bonusExample() { const p = +bonusPct.value; bonusEx.textContent = p > 0 ? `למשל: קנייה של ₪200 במוצרים = ₪${Math.floor(200 * p) / 100} יתרה` : ''; }
 function readPlans() {
   return [...planRows.querySelectorAll('tr')].map(tr => ({ id: tr.dataset.id, name: tr.querySelector('[data-k=name]').value,
     price: tr.querySelector('[data-k=price]').value, value: tr.querySelector('[data-k=value]').value, active: tr.querySelector('[data-k=active]').checked }));
@@ -332,7 +340,8 @@ async function saveSubs() {
   try {
     const games = {}; gameRows.querySelectorAll('[data-game]').forEach(i => games[i.dataset.game] = i.value === '' ? 0 : +i.value);
     if (subOn.checked && !subs.enabled && !confirm('להפעיל את החיוב? מעכשיו כדי לפתוח שולחן צריך חשבון ויתרה.')) return;
-    subs = await api('/api/admin/subscriptions', { method: 'PUT', body: { enabled: subOn.checked, plans: readPlans(), games } });
+    subs = await api('/api/admin/subscriptions', { method: 'PUT', body: { enabled: subOn.checked, plans: readPlans(), games, bonus: { enabled: bonusOn.checked, percent: bonusPct.value === '' ? 0 : +bonusPct.value } } });
+    bonusOn.checked = subs.bonus.enabled; bonusPct.value = subs.bonus.percent || '';
     renderSubs(); subMsg.className = 'ok'; subMsg.textContent = '✓ נשמר. ייכנס לתוקף באתר תוך כחצי דקה.';
   } catch (e) { subMsg.className = 'error'; subMsg.textContent = e.message; }
 }
@@ -356,7 +365,7 @@ async function editBalance(id) {
 }
 async function showLedger(id) {
   const m = mems.find(x => x.id === id), l = await api(`/api/admin/members/${id}/ledger`);
-  const kind = { purchase: 'קנייה', game: 'משחק', refund: 'החזר משחק', admin: 'עדכון ידני', expired: 'פקיעה' };
+  const kind = { purchase: 'קנייה', game: 'משחק', refund: 'החזר משחק', admin: 'עדכון ידני', expired: 'פקיעה', gift: 'מתנה על קנייה' };
   memLedger.innerHTML = `<h4 style="margin-top:20px">תנועות: ${esc(m.email)}</h4>
     <table><thead><tr><th>תאריך</th><th>סוג</th><th>פירוט</th><th>סכום</th><th>יתרה אחרי</th></tr></thead><tbody>
     ${l.map(e => `<tr><td>${new Date(e.at).toLocaleString('he-IL')}</td><td>${kind[e.type] || e.type}</td><td>${esc(e.note || '')}</td>

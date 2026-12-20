@@ -290,7 +290,7 @@ app.post('/api/checkout', async (req, res) => {
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw userError('כתובת אימייל לא תקינה');
   const q = await quote(items, couponCode, delivery);
   if (q.delivery === 'ship' && !address) throw userError('יש למלא כתובת למשלוח');
-  if (q.hasSubs && !email) throw userError('יש למלא אימייל: המנוי נטען לחשבון של המייל הזה');
+  if (q.hasSubs && !email) throw userError(q.lines.some(l => l.digital && !l.bonus) ? 'יש למלא אימייל: המנוי נטען לחשבון של המייל הזה' : 'יש למלא אימייל: יתרת המתנה למשחקי האונליין נטענת לחשבון של המייל הזה');
   if (q.couponError) throw userError(q.couponError);
   if (q.total <= 0) throw userError('סכום ההזמנה לא תקין');
 
@@ -300,12 +300,12 @@ app.post('/api/checkout', async (req, res) => {
     address: q.delivery === 'digital' ? 'מנוי דיגיטלי, בלי משלוח' : q.delivery === 'pickup' ? `איסוף עצמי — ${(await shippingSettings.get()).pickupLocation}` : address,
     subtotal: q.subtotal, discount: q.discount, shipping: q.shipping, total: q.total,
     coupon_code: q.coupon?.code || null, payment_method: method,
-    items: q.lines.map(l => ({ product_id: l.productId, name: l.name, unit_price: l.unitPrice, qty: l.qty, ...(l.digital ? { sub_value: l.subValue } : {}) })),
+    items: q.lines.map(l => ({ product_id: l.productId, name: l.name, unit_price: l.unitPrice, qty: l.qty, ...(l.digital ? { sub_value: l.subValue } : {}), ...(l.bonus ? { bonus: true } : {}) })),
   });
   const order = { ...(await store.getOrder(token)), public_token: token, id: number };
 
   // Grow מצפה שסכום הפריטים יהיה שווה לסכום הכולל, אז כשיש הנחה או משלוח נשלח רק את הסכום הכולל
-  const sendItems = q.discount === 0 && q.shipping === 0 ? q.lines : [];
+  const sendItems = q.discount === 0 && q.shipping === 0 ? q.lines.filter(l => !l.bonus) : [];
   try {
     const p = await payments.createPayment({ order, items: sendItems, method, baseUrl: baseUrl(req) });
     await store.updateOrder(token, { grow_process_id: p.processId, grow_process_token: p.processToken });
