@@ -40,7 +40,7 @@ app.get('/uploads/:name', images.serveImage);
 app.get('/epoxy.html', (req, res) => res.redirect(301, '/mezuzot.html'));
 // וריאציות של אחשלו (מלכי יהודה, מלחמות ישראל) רצות על אותו עמוד של אחשלו, עם קלפים ואיורים משלהן
 const achPages = {};
-for (const [page, theme, title] of [['kings', 'kings', 'אחשלו: מלכי יהודה'], ['wars', 'wars', 'אחשלו: מלחמות ישראל']]) {
+for (const [page, theme, title] of [['kings', 'kings', 'אחשלו: מלכי יהודה'], ['wars', 'wars', 'אחשלו: מלחמות ישראל'], ['avarnu', 'avarnu', 'עברנו']]) {
   app.get(`/${page}.html`, (req, res) => {
     if (!achPages[page] || process.env.DB === 'local') {
       achPages[page] = require('fs').readFileSync(path.join(__dirname, 'public', 'play.html'), 'utf8')
@@ -91,7 +91,7 @@ const baseUrl = req => (process.env.BASE_URL || `${req.protocol}://${req.get('ho
 app.get('/g/:code', async (req, res) => {
   const code = games.cleanCode(req.params.code);
   const g = await store.getGame(code).catch(() => null);
-  const ach = { kings: 'kings', wars: 'wars' }[g?.theme] || 'play';
+  const ach = { kings: 'kings', wars: 'wars', avarnu: 'avarnu' }[g?.theme] || 'play';
   if (g?.game === 'dla' || g?.game === 'klasbit') return res.redirect(`/${g.game}.html?c=${code}`);
   if (String(g?.game || '').startsWith('lab-')) return res.redirect(`/lab.html?g=${g.game.slice(4)}&c=${code}`);
   res.redirect(`/${g?.game === 'pampam' ? (g.deck === 'tarmil' ? 'tarmil' : 'pampam') : ach}.html?c=${code}`);

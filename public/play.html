@@ -2,8 +2,8 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>אחשלו אונליין | מנאטינג - חנות קלפים</title>
-<meta name="description" content="משחק הקלפים אחשלו: פותחים שולחן, שולחים קוד, וכל אחד משחק מהטלפון שלו.">
+<title>אוהב שבטו אונליין | מנאטינג - חנות קלפים</title>
+<meta name="description" content="משחק הקלפים אוהב שבטו: פותחים שולחן, שולחים קוד, וכל אחד משחק מהטלפון שלו.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/site.css">
@@ -111,6 +111,9 @@
   .order-list { columns: 2; column-gap: 18px; padding-inline-start: 28px; margin: 10px 0; font-weight: 600; font-size: 1.05rem; }
   .order-list li { padding: 4px 0; }
   html[data-theme="wars"] .order-list { columns: 1; }
+  html[data-theme="avarnu"] { --c-r: #c9962b; --c-b: #1f4f8f; --c-n: #3f7a4a; }
+  html[data-theme="avarnu"] .card.j { background: #7a2a3a; color: #fff; }
+  html[data-theme="avarnu"] .order-list { columns: 1; }
   .scores { display: grid; gap: 10px; }
   .sc-player { border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; }
   .sc-player.lead { background: var(--sun-soft); }
@@ -155,12 +158,12 @@
 </div>
 <div class="modal" id="rules-modal" role="dialog" aria-modal="true" aria-labelledby="rules-title">
   <div class="box rules">
-    <h2 id="rules-title" data-g="{title}: הוראות המשחק">אַחְשֶׁלּוֹ: הוראות המשחק</h2>
+    <h2 id="rules-title" data-g="{title}: הוראות המשחק">אוֹהֵב שִׁבְטוֹ: הוראות המשחק</h2>
     <p class="muted">משחק קלפים ל-2 עד 6 שחקנים · כ-20 דקות</p>
     <h3>מטרת המשחק</h3>
     <p>מניחים קלפים ברשת משותפת, ומשלימים שורות ועמודות של 5 קלפים שיוצרות יד שמזכה בנקודות.</p>
     <h3>בחפיסה</h3>
-    <ul><li data-g="{count} בארבעה צבעים (אדום, כחול, חום, לבן)."></li><li data-g="{jokerCount} ({jokers}) הם ג'וקרים: כל אחד מהם יכול להיות כל {one} בכל צבע."></li></ul>
+    <ul><li data-g="{count} בארבעה צבעים ({colors})."></li><li data-g="{jokerCount} ({jokers}) הם ג'וקרים: כל אחד מהם יכול להיות כל {one} בכל צבע."></li></ul>
     <h3>מהלך תור</h3>
     <ul><li>בוחרים קלף מהיד ומניחים אותו צמוד לקלף שעל השולחן, לא באלכסון.</li><li>היד מושלמת ל-3 קלפים מהחפיסה אוטומטית.</li><li>הרשת גדלה לכל כיוון, אבל לעולם לא יותר מ-5 לרוחב ו-5 לגובה.</li></ul>
     <h3>צוברים נקודות</h3>
@@ -200,11 +203,12 @@
 <script>
 const R = window.Achshelo;
 // אותו עמוד משמש את אחשלו ואת הווריאציות שלו (השרת מגיש אותו גם ב-/kings.html וב-/wars.html)
-const THEME = { kings: 'kings', wars: 'wars' }[document.documentElement.dataset.theme] || 'tribes';
+const THEME = { kings: 'kings', wars: 'wars', avarnu: 'avarnu' }[document.documentElement.dataset.theme] || 'tribes';
 const G = {
-  tribes: { title: 'אַחְשֶׁלּוֹ', name: 'אחשלו', icon: '🃏', page: '/play.html', one: 'שבט', many: 'שבטים', count: '48 קלפי שבטים: 12 השבטים', joker: 'אבות', jokers: 'אברהם, יצחק ויעקב', jokerCount: '6 קלפי אבות' },
-  kings: { title: 'מלכי יהודה', name: 'אחשלו: מלכי יהודה', icon: '👑', page: '/kings.html', one: 'מלך', many: 'מלכים', count: '48 קלפי מלכים: 12 מלכי בית דוד', joker: 'שמואל השופט', jokers: 'שמואל השופט, שמשח את המלכים', jokerCount: '6 קלפי שמואל' },
-  wars: { title: 'מלחמות ישראל', name: 'אחשלו: מלחמות ישראל', icon: '🎖️', page: '/wars.html', one: 'מלחמה', many: 'מלחמות', count: '48 קלפי מלחמות: 12 מלחמות ומבצעים', joker: 'יהודה המכבי', jokers: 'יהודה המכבי, גיבור החשמונאים', jokerCount: '6 קלפי יהודה המכבי' },
+  tribes: { title: 'אוֹהֵב שִׁבְטוֹ', name: 'אוהב שבטו', icon: '🃏', page: '/play.html', one: 'שבט', many: 'שבטים', count: '48 קלפי שבטים: 12 השבטים', joker: 'אבות', jokers: 'אברהם, יצחק ויעקב', jokerCount: '6 קלפי אבות', colors: 'אדום, כחול, חום, לבן' },
+  kings: { title: 'מלכי יהודה', name: 'אחשלו: מלכי יהודה', icon: '👑', page: '/kings.html', one: 'מלך', many: 'מלכים', count: '48 קלפי מלכים: 12 מלכי בית דוד', joker: 'שמואל השופט', jokers: 'שמואל השופט, שמשח את המלכים', jokerCount: '6 קלפי שמואל', colors: 'אדום, כחול, חום, לבן' },
+  wars: { title: 'מלחמות ישראל', name: 'אחשלו: מלחמות ישראל', icon: '🎖️', page: '/wars.html', one: 'מלחמה', many: 'מלחמות', count: '48 קלפי מלחמות: 12 מלחמות ומבצעים', joker: 'יהודה המכבי', jokers: 'יהודה המכבי, גיבור החשמונאים', jokerCount: '6 קלפי יהודה המכבי', colors: 'אדום, כחול, חום, לבן' },
+  avarnu: { title: 'עברנו', name: 'עברנו', icon: '🛤️', page: '/avarnu.html', one: 'אירוע', many: 'אירועים', count: '52 קלפי אירועים: 13 ציוני דרך', joker: 'הרצל ובן-גוריון', jokers: 'הרצל ובן-גוריון', jokerCount: '2 קלפי ג׳וקר', colors: 'כחול, לבן, ירוק, זהב' },
 }[THEME];
 const ART = window.AchsheloArt;
 const parse = id => R.parse(id, THEME);
@@ -240,7 +244,7 @@ function cardHtml(id, extra = '') {
   const c = parse(id);
   if (THEME !== 'tribes') {
     const cls = c.joker ? 'j' : id.slice(String(c.t).length);
-    return `<div class="card art ${cls} ${extra}" data-card="${id}" title="${c.joker ? c.name + " (ג'וקר)" : c.name + ' ' + c.color}"><span class="pic">${ART.art(THEME, c.joker ? 'J' : c.t)}</span><span class="nm">${c.joker ? c.name : c.short}</span></div>`;
+    return `<div class="card art ${cls} ${extra}" data-card="${id}" title="${c.joker ? c.name + " (ג'וקר)" : c.name + ' ' + c.color}"><span class="pic">${ART.art(THEME, c.joker ? 'J' + (c.key || '') : c.t)}</span><span class="nm">${c.joker ? c.name : c.short}</span></div>`;
   }
   if (c.joker) return `<div class="card j ${extra}" data-card="${id}" title="${c.name} (ג'וקר)"><span class="star">★</span><span class="nm">${c.name}</span></div>`;
   return `<div class="card ${id.slice(String(c.t).length)} ${extra}" data-card="${id}" title="${c.name} ${c.color}"><span class="nm">${c.name}</span></div>`;
@@ -478,7 +482,7 @@ async function send(action, body) {
 const iWon = s => s.status === 'finished' && s.players?.length > 1 && Math.max(...s.players.map(p => p.score)) === s.players.find(p => p.pid === s.me.pid)?.score;
 function apply(s) {
   if (s.same) return;
-  if (s.theme && s.theme !== THEME) { location.replace(({ kings: '/kings.html', wars: '/wars.html' }[s.theme] || '/play.html') + '?c=' + s.code); return; }
+  if (s.theme && s.theme !== THEME) { location.replace(({ kings: '/kings.html', wars: '/wars.html', avarnu: '/avarnu.html' }[s.theme] || '/play.html') + '?c=' + s.code); return; }
   const prev = state;
   state = s;
   if (s.status === 'lobby') renderLobby(s);
@@ -507,7 +511,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-rules]')) document.getElementById('rules-modal').classList.add('open');
   if (e.target.closest('[data-close]') || e.target.id === 'rules-modal') document.getElementById('rules-modal').classList.remove('open');
   if (e.target.closest('[data-scores]')) showScores();
-  if (e.target.closest('[data-order]')) { document.getElementById('order-list').innerHTML = orderNames().map((t, i) => `<li>${ART && THEME !== 'tribes' ? `<span class="pic">${ART.art(THEME, i + 1)}</span>` : ''}${t}</li>`).join('') + (THEME !== 'tribes' ? `<li style="list-style:'★ '"><span class="pic">${ART.art(THEME, 'J')}</span>${G.joker} (ג'וקר)</li>` : ''); document.getElementById('order-modal').classList.add('open'); }
+  if (e.target.closest('[data-order]')) { document.getElementById('order-list').innerHTML = orderNames().map((t, i) => `<li>${ART && THEME !== 'tribes' ? `<span class="pic">${ART.art(THEME, i + 1)}</span>` : ''}${t}</li>`).join('') + (THEME !== 'tribes' ? Object.entries(R.THEMES[THEME].jokers).filter(([, n], i, all) => all.findIndex(x => x[1] === n) === i).map(([k, n]) => `<li style="list-style:'★ '"><span class="pic">${ART.art(THEME, 'J' + k)}</span>${n} (ג'וקר)</li>`).join('') : ''); document.getElementById('order-modal').classList.add('open'); }
   if (e.target.closest('[data-close]') || e.target.id === 'order-modal') document.getElementById('order-modal').classList.remove('open');
   if (e.target.closest('[data-close]') || e.target.id === 'scores-modal') document.getElementById('scores-modal').classList.remove('open');
 });

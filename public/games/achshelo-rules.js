@@ -24,6 +24,15 @@
       short: ['העצמאות', 'קדש', 'ששת הימים', 'ההתשה', 'יום כיפור', 'אנטבה', 'ליטני', "לבנון א'", 'דין וחשבון', 'ענבי זעם', 'חומת מגן', "לבנון ב'"],
       jokers: { A: 'יהודה המכבי', I: 'יהודה המכבי', Y: 'יהודה המכבי' },
     },
+    // עברנו: 13 ציוני דרך, צבעים משלו ושני ג'וקרים בלבד (הרצל ובן-גוריון)
+    avarnu: {
+      names: ['פתח תקווה (1878)', 'הקונגרס הציוני (1897)', 'העלייה השנייה (1904)', 'הצהרת בלפור (1917)', 'האוניברסיטה העברית (1925)', 'חומה ומגדל (1936)',
+        '11 הנקודות בנגב (1946)', 'כ״ט בנובמבר (1947)', 'הכרזת העצמאות (1948)', 'מרבד הקסמים (1949)', 'המוביל הארצי (1964)', 'ששת הימים (1967)', 'מבצע אנטבה (1976)'],
+      short: ['פתח תקווה', 'הקונגרס', 'העלייה השנייה', 'הצהרת בלפור', 'האוניברסיטה', 'חומה ומגדל', '11 הנקודות', 'כ״ט בנובמבר', 'העצמאות', 'מרבד הקסמים', 'המוביל הארצי', 'ששת הימים', 'אנטבה'],
+      jokers: { A: 'הרצל', I: 'בן-גוריון' },
+      colors: { r: 'זהב', b: 'כחול', n: 'ירוק', w: 'לבן' },
+      deckJokers: ['JA1', 'JI1'],
+    },
   };
   const themeOf = t => THEMES[t] || THEMES.tribes;
 
@@ -40,17 +49,20 @@
   const handByPts = Object.fromEntries(HANDS.map(h => [h.pts, h]));
 
   // מזהה קלף: שבט (1-12) + צבע, למשל "7r". אב (ג'וקר): "J" + אות + עותק, למשל "JA1"
-  function makeDeck() {
-    const d = [];
-    for (let t = 1; t <= 12; t++) for (const c of Object.keys(COLORS)) d.push(t + c);
-    for (const f of Object.keys(FATHERS)) d.push('J' + f + '1', 'J' + f + '2');
+  // כמה קלפים בסדר יש בווריאציה (12 ברוב המשחקים, 13 בעברנו)
+  const rankCount = theme => themeOf(theme).names.length;
+  function makeDeck(theme) {
+    const th = themeOf(theme), d = [];
+    for (let t = 1; t <= th.names.length; t++) for (const c of Object.keys(COLORS)) d.push(t + c);
+    if (th.deckJokers) d.push(...th.deckJokers);
+    else for (const f of Object.keys(FATHERS)) d.push('J' + f + '1', 'J' + f + '2');
     return d;
   }
   function parse(id, theme) {
     const th = themeOf(theme);
-    if (id[0] === 'J') return { joker: true, name: th.jokers[id[1]] };
+    if (id[0] === 'J') return { joker: true, key: id[1], name: th.jokers[id[1]] };
     const t = parseInt(id, 10), c = id.slice(String(t).length);
-    return { joker: false, t, c, name: th.names[t - 1], short: (th.short || th.names)[t - 1], color: COLORS[c] };
+    return { joker: false, t, c, name: th.names[t - 1], short: (th.short || th.names)[t - 1], color: (th.colors || COLORS)[c] };
   }
   function shuffle(arr, rand = Math.random) {
     const a = arr.slice();
@@ -103,8 +115,8 @@
   const memo = new Map();
   // cards: 5 מזהי קלפים לפי הסדר בשורה. מחזיר { pts, name, used, as } או pts=0 אם אין יד חוקית.
   // used: האינדקסים של הקלפים שיוצרים את היד. as: איזה שבט כל ג'וקר שבשימוש מייצג
-  function scoreLine(cards, mode, must) {
-    const key = cards.join(',') + '|' + mode + '|' + must;
+  function scoreLine(cards, mode, must, ranks = 12) {
+    const key = cards.join(',') + '|' + mode + '|' + must + '|' + ranks;
     if (memo.has(key)) return memo.get(key);
     const P = cards.map(parse);
     const jokers = P.map((p, i) => (p.joker ? i : -1)).filter(i => i >= 0);
@@ -113,7 +125,7 @@
     const assign = k => {
       if (best.pts === 10) return;
       if (k === jokers.length) { const f = bestFixed(T, C, mode, must); if (f.pts > best.pts) { best = f; bestT = T.slice(); } return; }
-      for (let t = 1; t <= 12; t++) { T[jokers[k]] = t; assign(k + 1); }
+      for (let t = 1; t <= ranks; t++) { T[jokers[k]] = t; assign(k + 1); }
     };
     assign(0);
     const as = {};
@@ -149,7 +161,7 @@
   }
 
   // מה קורה אם מניחים את card ב-(x,y): אילו שורות/עמודות מושלמות, ובכמה נקודות
-  function evaluateMove(board, card, x, y, mode) {
+  function evaluateMove(board, card, x, y, mode, theme) {
     const m = index(board);
     m.set(keyOf(x, y), card);
     const lines = [];
@@ -166,7 +178,7 @@
     for (const [kind, cells] of [...row.map(c => ['row', c]), ...col.map(c => ['col', c])]) {
       const cards = cells.map(c => m.get(keyOf(c.x, c.y)));
       const must = cells.findIndex(c => c.x === x && c.y === y);
-      const s = scoreLine(cards, mode, must);
+      const s = scoreLine(cards, mode, must, rankCount(theme));
       lines.push({ kind, cells, cards, pts: s.pts, name: s.name, used: s.used, as: s.as });
     }
     // חוק הקלף החמישי: מותר להשלים רק שורה שיש בה יד מהטבלה
@@ -174,12 +186,12 @@
     return { legal, lines, pts: lines.reduce((s, l) => s + l.pts, 0) };
   }
 
-  function legalCells(board, card, mode) {
-    return openCells(board).filter(c => evaluateMove(board, card, c.x, c.y, mode).legal);
+  function legalCells(board, card, mode, theme) {
+    return openCells(board).filter(c => evaluateMove(board, card, c.x, c.y, mode, theme).legal);
   }
-  function hasLegalMove(board, hand, mode) {
-    return hand.some(card => legalCells(board, card, mode).length > 0);
+  function hasLegalMove(board, hand, mode, theme) {
+    return hand.some(card => legalCells(board, card, mode, theme).length > 0);
   }
 
-  return { TRIBES, THEMES, COLORS, FATHERS, HANDS, SIZE, makeDeck, parse, shuffle, scoreLine, openCells, evaluateMove, legalCells, hasLegalMove, bounds };
+  return { TRIBES, THEMES, COLORS, FATHERS, HANDS, SIZE, rankCount, makeDeck, parse, shuffle, scoreLine, openCells, evaluateMove, legalCells, hasLegalMove, bounds };
 });
