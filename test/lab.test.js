@@ -220,3 +220,41 @@ test('lab detective: dealing, suggestions reveal privately, notebook deduces, ac
   m.act(st, st.turn, { type: 'accuse', who: st.sol[0], where: st.sol[1], what: st.sol[2] }, rngOf(st));
   assert.ok(m.finished(st)); assert.strictEqual(m.view(st, 0).solution.length, 3);
 });
+
+// סוד הארבעה
+test('sod: deal has no run, moves slide, win goes to the symbol owner', () => {
+  const m = require('../lib/lab/sod');
+  const { rngOf } = require('../lib/lab/rng');
+  for (let seed = 1; seed <= 60; seed++) {
+    const st = { seed, rn: 0 }, rng = rngOf(st);
+    const s = m.init([{ name: 'א' }, { name: 'ב' }, { name: 'ג' }], { limit: 60 }, rng);
+    const f = m._.symFn(s);
+    assert.equal(s.board.filter(x => x < 0).length, 1);
+    for (let k = 0; k < 5; k++) assert.ok(m._.longest(f, k) < 4, 'no run at start');
+    assert.equal(new Set(s.syms).size, 3);
+    // משחק אקראי עד הסוף: תמיד יש מהלך חוקי, ואסור להחזיר את הקלף האחרון
+    let guard = 0;
+    while (!s.over && guard++ < 200) {
+      const L = m._.legal(s); assert.ok(L.length >= 1);
+      if (s.lastTo >= 0) assert.throws(() => m.act(s, s.turn, { type: 'move', from: s.lastTo }));
+      assert.throws(() => m.act(s, (s.turn + 1) % 3, { type: 'move', from: L[0] }));
+      m.act(s, s.turn, { type: 'move', from: L[Math.floor(rng() * L.length)] });
+    }
+    assert.ok(s.over);
+    if (s.run.length) { assert.ok(s.run.length >= 4); assert.ok(s.run.every(i => s.cards[s.board[i]] === s.syms[s.winner])); }
+    else { assert.equal(s.moves, 60); assert.ok(m.winners(s).length >= 1); }
+  }
+  // מצב החלקת שורה: כמה קלפים זזים יחד, והמקום הריק עובר לקלף שנבחר
+  for (let seed = 1; seed <= 30; seed++) {
+    const st = { seed, rn: 0 }, rng = rngOf(st);
+    const s = m.init([{ name: 'א' }, { name: 'ב' }], { mode: 'line', limit: 60 }, rng);
+    let guard = 0;
+    while (!s.over && guard++ < 200) {
+      const L = m._.legal(s), e = s.board.indexOf(-1), from = L[Math.floor(rng() * L.length)], before = s.board.slice();
+      m.act(s, s.turn, { type: 'move', from });
+      assert.equal(s.board[from], -1);
+      assert.deepEqual(before.filter(x => x >= 0).sort((a, b) => a - b), s.board.filter(x => x >= 0).sort((a, b) => a - b));
+      assert.equal(s.board[e], before[e + (Math.abs(from - e) < 6 ? Math.sign(from - e) : 6 * Math.sign(from - e))]);
+    }
+  }
+});

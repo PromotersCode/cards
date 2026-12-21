@@ -250,6 +250,22 @@
           <a href="/klasbit.html" class="btn">לפתיחת שולחן ←</a>
         </div>
       </article>
+      <article class="game" style="--c:#14284F;--soft:#EAF2FF">
+        <div class="logo-badge" aria-hidden="true">
+          <svg viewBox="0 0 120 120"><rect x="12" y="12" width="96" height="96" rx="16" fill="#0f1b2d"/>
+            <rect x="20" y="20" width="18" height="18" rx="4" fill="#2f6fd0"/><rect x="41" y="20" width="18" height="18" rx="4" fill="#2f6fd0"/><rect x="62" y="20" width="18" height="18" rx="4" fill="#2f6fd0"/><rect x="83" y="20" width="18" height="18" rx="4" fill="none" stroke="#9db3d1" stroke-width="1.6" stroke-dasharray="3 2"/><rect x="20" y="41" width="18" height="18" rx="4" fill="#d89b00"/><rect x="41" y="41" width="18" height="18" rx="4" fill="#9b2f5f"/><rect x="62" y="41" width="18" height="18" rx="4" fill="#5f6f86"/><rect x="83" y="41" width="18" height="18" rx="4" fill="#2f6fd0"/><rect x="20" y="62" width="18" height="18" rx="4" fill="#a0612b"/><rect x="41" y="62" width="18" height="18" rx="4" fill="#d89b00"/><rect x="62" y="62" width="18" height="18" rx="4" fill="#9b2f5f"/><rect x="83" y="62" width="18" height="18" rx="4" fill="#5f6f86"/><rect x="20" y="83" width="18" height="18" rx="4" fill="#5f6f86"/><rect x="41" y="83" width="18" height="18" rx="4" fill="#a0612b"/><rect x="62" y="83" width="18" height="18" rx="4" fill="#d89b00"/><rect x="83" y="83" width="18" height="18" rx="4" fill="#9b2f5f"/>
+            <path d="M86 29h-8m3-4-4 4 4 4" stroke="#ffc857" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="96" cy="96" r="17" fill="#ffc857" stroke="#fff" stroke-width="3"/><text x="96" y="103" text-anchor="middle" font-size="20" font-weight="900" fill="#14284F">?</text>
+          </svg>
+        </div>
+        <div>
+          <h2>סוד הארבעה</h2>
+          <p class="sub">לכל אחד סמל סודי. מחליקים קלפים, ומי שהסמל שלו מגיע לרצף של 4 מנצח</p>
+          <p>לוח של 6×6 עם 35 קלפים של חמישה סמלי יהדות: מנורה, מגן דוד, לוחות הברית, שופר וכוס קידוש. מקום אחד ריק. בתחילת המשחק כל שחקן מקבל בסוד סמל אחד, ובכל תור מחליקים קלף אל המקום הריק. המטרה: לבנות רצף של 4 מהסמל שלכם בשורה או בעמודה, בלי שהאחרים יבינו מה אתם מחפשים. וזהירות: אם תשלימו בטעות רצף של מישהו אחר, הוא מנצח!</p>
+          <div class="chips"><span>👥 2–5 שחקנים</span><span>🤫 סמל סודי</span><span>🧩 משחק חשיבה</span><span>⏱ 10–15 דקות</span></div>
+          <a href="/lab.html?g=sod" class="btn">לפתיחת שולחן ←</a>
+        </div>
+      </article>
     </div>
 
     <h2 id="lab" style="margin:36px 0 6px">🧪 המעבדה: משחקי מדע והיסטוריה</h2>
@@ -288,11 +304,11 @@
     const [g, pl] = await Promise.all([fetch('/api/lab/games').then(r => r.json()), fetch('/api/member/plans').then(r => r.json()).catch(() => ({ prices: [] }))]);
     const price = k => ((pl.prices || []).find(x => x.key === k) || {}).price;
     const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    document.getElementById('lab-list').innerHTML = (g.games || []).map(x => {
+    document.getElementById('lab-list').innerHTML = (g.games || []).filter(x => x.family === 'lab').map(x => {
       const pr = price(x.key);
       return `<a class="panel" href="/lab.html?g=${esc(x.id)}" style="display:block;text-decoration:none;color:inherit;padding:16px"><h3 style="margin:0 0 4px">${esc(x.name)}</h3><p class="muted" style="margin:0 0 10px">${esc(x.tagline || '')}</p><span class="chip">👥 ${x.min}–${x.max}</span> <b>${pr === 0 ? 'חינם' : pr ? '₪' + (pr / 100).toFixed(2).replace(/\.00$/, '') : ''}</b></a>`;
     }).join('');
-    if (!(g.games || []).length) document.getElementById('lab').style.display = 'none';
+    if (!(g.games || []).some(x => x.family === 'lab')) document.getElementById('lab').style.display = 'none';
   } catch (e) {}
 })();
 storeConfig();

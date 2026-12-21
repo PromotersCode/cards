@@ -34,7 +34,7 @@ const saveName = n => { try { localStorage.setItem('lab:name', n); } catch {} };
 
 // ── דף נחיתה: פתיחת שולחן או הצטרפות ──
 function landing() {
-  document.title = `${meta.name} | משחקי המעבדה`;
+  document.title = `${meta.name} | ${meta.family === 'lab' ? 'משחקי המעבדה' : 'מנאטינג'}`;
   const opts = {};
   const name = h('input', { id: 'nm', placeholder: 'השם שלכם', maxlength: 16, value: savedName() });
   const codeIn = h('input', { id: 'cd', placeholder: 'קוד שולחן', maxlength: 5, style: 'text-transform:uppercase;width:130px' });
