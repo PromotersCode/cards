@@ -1,0 +1,142 @@
+{
+ "sections": [
+  {
+   "id": "torah",
+   "name": "תורה",
+   "books": [
+    {
+     "id": "genesis",
+     "name": "בראשית",
+     "ready": false
+    },
+    {
+     "id": "exodus",
+     "name": "שמות",
+     "ready": false
+    },
+    {
+     "id": "leviticus",
+     "name": "ויקרא",
+     "ready": false
+    },
+    {
+     "id": "numbers",
+     "name": "במדבר",
+     "ready": false
+    },
+    {
+     "id": "deuteronomy",
+     "name": "דברים",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "neviim",
+   "name": "נביאים",
+   "books": [
+    {
+     "id": "joshua",
+     "name": "יהושע",
+     "ready": false
+    },
+    {
+     "id": "judges",
+     "name": "שופטים",
+     "ready": true
+    },
+    {
+     "id": "samuel",
+     "name": "שמואל",
+     "ready": false
+    },
+    {
+     "id": "kings",
+     "name": "מלכים",
+     "ready": false
+    },
+    {
+     "id": "isaiah",
+     "name": "ישעיהו",
+     "ready": false
+    },
+    {
+     "id": "jeremiah",
+     "name": "ירמיהו",
+     "ready": false
+    },
+    {
+     "id": "ezekiel",
+     "name": "יחזקאל",
+     "ready": false
+    },
+    {
+     "id": "treiasar",
+     "name": "תרי עשר",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "ketuvim",
+   "name": "כתובים",
+   "books": [
+    {
+     "id": "psalms",
+     "name": "תהילים",
+     "ready": false
+    },
+    {
+     "id": "proverbs",
+     "name": "משלי",
+     "ready": false
+    },
+    {
+     "id": "job",
+     "name": "איוב",
+     "ready": false
+    },
+    {
+     "id": "song",
+     "name": "שיר השירים",
+     "ready": false
+    },
+    {
+     "id": "ruth",
+     "name": "רות",
+     "ready": false
+    },
+    {
+     "id": "lamentations",
+     "name": "איכה",
+     "ready": false
+    },
+    {
+     "id": "ecclesiastes",
+     "name": "קהלת",
+     "ready": false
+    },
+    {
+     "id": "esther",
+     "name": "אסתר",
+     "ready": false
+    },
+    {
+     "id": "daniel",
+     "name": "דניאל",
+     "ready": false
+    },
+    {
+     "id": "ezranehemiah",
+     "name": "עזרא ונחמיה",
+     "ready": false
+    },
+    {
+     "id": "chronicles",
+     "name": "דברי הימים",
+     "ready": false
+    }
+   ]
+  }
+ ]
+}
