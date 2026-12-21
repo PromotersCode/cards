@@ -46,8 +46,13 @@
      "ready": true
     },
     {
-     "id": "samuel",
-     "name": "שמואל",
+     "id": "samuela",
+     "name": "שמואל א",
+     "ready": true
+    },
+    {
+     "id": "samuelb",
+     "name": "שמואל ב",
      "ready": false
     },
     {

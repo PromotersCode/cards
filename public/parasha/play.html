@@ -22,8 +22,13 @@ catch { app.innerHTML = '<p>הפרשה לא נמצאה. <a href="/parasha/">חז
 document.title = `חידון רש״י: פרשת ${data.name} | מנאטינג`;
 let level = new URLSearchParams(location.search).get('l');
 let bestKey, qs, i, score, streak, right, answered, hintUsed, finalDone, wasBest;
-const best = l => Number(localStorage.getItem(`parasha:${id}:${l}:best`) || 0);
+const best = l => Number(localStorage.getItem(`parasha:${id}:${l}${sfx()}:best`) || 0);
 const L = () => LEVELS[level];
+// אורך המבחן: 10 או 20 שאלות. בכל פעם נבחר סט אקראי אחר מתוך מאגר השאלות.
+let len = Number(new URLSearchParams(location.search).get('n') || localStorage.getItem('quiz:len')) === 20 ? 20 : ROUND;
+const sfx = () => len === 20 ? ':20' : '';
+const pool = () => Math.max(...Object.keys(LEVELS).map(k => byLevel(data.questions, k).length));
+const qp = () => len === 20 ? '&n=20' : '';
 // בנק נקודות מצטבר בין כל המשחקים. רמזים נקנים ממנו.
 const bank = () => Number(localStorage.getItem('parasha:bank') || 0);
 const setBank = n => localStorage.setItem('parasha:bank', Math.max(0, n));
@@ -31,14 +36,16 @@ const setBank = n => localStorage.setItem('parasha:bank', Math.max(0, n));
 function menu() {
   level = null; history.replaceState(null, '', `?p=${id}`);
   app.innerHTML = `<h1>פרשת ${esc(data.name)}</h1><p class="muted">${esc(data.intro)}</p>
+    ${pool() > ROUND ? `<div class="row" style="justify-content:center;margin:10px 0" role="group" aria-label="אורך המבחן"><span class="muted">אורך המבחן:</span>${[ROUND, 20].map(n => `<button class="btn lenb${n === len ? ' primary' : ''}" data-n="${n}" aria-pressed="${n === len}">${n} שאלות</button>`).join('')}</div>${len === 20 ? '<p class="muted" style="text-align:center">כל מבחן הוא סט אקראי אחר מתוך כל השאלות. אם ברמה יש פחות מ-20 שאלות, יוצגו כולן.</p>' : ''}` : ''}
     <div class="glist">${Object.entries(LEVELS).map(([k, v]) => { const n = byLevel(data.questions, k).length;
       return n ? `<button class="box lvl" data-l="${k}"><span class="em">${v.emoji}</span><b>${v.label}</b><span class="muted">${n} שאלות · ${v.points} נקודות לשאלה</span><span class="muted">שיא: ${best(k)}</span></button>` : ''; }).join('')}</div>
     <p><a href="/parasha/#${esc(data.chumash || 'bereshit')}">→ לכל פרשות ${esc(data.book)}</a></p>`;
-  app.querySelectorAll('.lvl').forEach(b => b.onclick = () => { level = b.dataset.l; history.replaceState(null, '', `?p=${id}&l=${level}`); start(); });
+  app.querySelectorAll('.lenb').forEach(b => b.onclick = () => { len = Number(b.dataset.n); localStorage.setItem('quiz:len', len); menu(); });
+  app.querySelectorAll('.lvl').forEach(b => b.onclick = () => { level = b.dataset.l; history.replaceState(null, '', `?p=${id}&l=${level}${qp()}`); start(); });
 }
 function start() {
-  bestKey = `parasha:${id}:${level}:best`;
-  qs = pick(byLevel(data.questions, level), ROUND).map(q => {
+  bestKey = `parasha:${id}:${level}${sfx()}:best`;
+  qs = pick(byLevel(data.questions, level), len).map(q => {
     const opts = shuffle(q.options.map((t, k) => ({ t, ok: k === 0 })));
     return { ...q, opts, chosen: null, good: false, gain: 0, gone: [] };
   });
