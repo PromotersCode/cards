@@ -94,7 +94,7 @@
     {
      "id": "psalms",
      "name": "תהילים",
-     "ready": false
+     "ready": true
     },
     {
      "id": "proverbs",
