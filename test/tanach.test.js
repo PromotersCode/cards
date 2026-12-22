@@ -17,7 +17,7 @@ test('רשימת הספרים וקובצי הנתונים של פשט בתנ״ך
     for (const l of Object.keys(LEVELS)) assert.ok(byLevel(d.questions, l).length >= 5, b.id + ' ' + l);
     for (const q of d.questions) {
       assert.ok(q.ref && q.q && q.explain && q.level in LEVELS, q.q);
-      assert.ok(['fact', 'who'].includes(q.type), q.q);
+      assert.ok(['fact', 'who', 'complete'].includes(q.type), q.q);
       assert.match(q.sef, /^[A-Za-z_ ]+\.\d+\.\d+$/, q.q);
       assert.equal(q.options.length, 4, q.q);
       assert.equal(new Set(q.options).size, 4, q.q);

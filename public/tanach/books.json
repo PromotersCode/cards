@@ -99,7 +99,7 @@
     {
      "id": "proverbs",
      "name": "משלי",
-     "ready": false
+     "ready": true
     },
     {
      "id": "job",
