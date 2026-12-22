@@ -104,7 +104,7 @@
     {
      "id": "job",
      "name": "איוב",
-     "ready": false
+     "ready": true
     },
     {
      "id": "song",
