@@ -25,6 +25,9 @@ const CSS = `
 .sod-card.win > div { border-color: #ffd54a; animation: sodWin .7s ease-in-out infinite alternate; }
 .sod-hole { position: absolute; width: calc(100% / 6); height: calc(100% / 6); padding: 6px; transition: left .32s, top .32s; }
 .sod-hole > div { width: 100%; height: 100%; border-radius: 12px; border: 2px dashed #2b4467; }
+.sod-hole.used > div { display: grid; place-items: center; color: #4a688f; font-size: 1.4rem; opacity: .6; }
+.sod-hole.choose { cursor: pointer; z-index: 2; } .sod-hole.choose > div { border-color: #ffc857; background: rgba(255,200,87,.2); }
+.sod-card.pick > div { border-color: #ffc857; transform: scale(1.06); }
 @keyframes sodGlow { 50% { box-shadow: 0 0 0 4px rgba(79,195,247,.35), 0 3px 0 rgba(0,0,0,.35); } }
 @keyframes sodWin { to { transform: scale(1.08); box-shadow: 0 0 18px #ffd54a; } }
 .sod-mini { width: 22px; height: 22px; vertical-align: middle; }
@@ -46,10 +49,9 @@ function runLen(d, i) {
 
 export default function mount(root, ctx) {
   if (!document.getElementById('sod-css')) document.head.append(h('style', { id: 'sod-css' }, CSS));
-  let v = null, d = null, prevMoves = null, announced = false;
+  let v = null, d = null, prevMoves = null, announced = false, pick = -1; // pick: קלף שצמוד לשני המקומות הריקים ומחכה לבחירה
   const cardEls = new Map();
-  const board = h('div', { class: 'sod-board' }), hole = h('div', { class: 'sod-hole' }, h('div'));
-  board.append(hole);
+  const board = h('div', { class: 'sod-board' }), holeEls = [];
   const turnBox = h('div', { class: 'sod-turn' }), info = h('div', { class: 'row', style: 'justify-content:center;margin:8px 0' });
   const side = h('div', { class: 'panel' }), rules = h('div', { class: 'panel', style: 'margin-top:10px' }), logBox = h('div', { class: 'log' });
   root.replaceChildren(h('div', { class: 'grid2' },
@@ -58,14 +60,28 @@ export default function mount(root, ctx) {
 
   const pos = (el, i) => { el.style.left = (i % d.n) * 100 / d.n + '%'; el.style.top = Math.floor(i / d.n) * 100 / d.n + '%'; };
   async function move(i) {
-    if (!d || d.over || d.turn !== v.me.idx || !d.legal.includes(i)) return;
-    try { await ctx.act({ type: 'move', from: i }); } catch (e) { window.Reactions?.bad(board, e.message); }
+    if (!d || d.over || d.turn !== v.me.idx) return;
+    const ks = d.legal.filter(([f]) => f === i).map(([, k]) => k);
+    if (!ks.length) return;
+    if (ks.length > 1) { pick = pick === i ? -1 : i; paintBoard(); paint(); return; }
+    send(i, ks[0]);
+  }
+  async function send(from, hole) {
+    pick = -1;
+    try { await ctx.act({ type: 'move', from, hole }); } catch (e) { window.Reactions?.bad(board, e.message); }
   }
 
   function paintBoard() {
     const myTurn = !d.over && d.turn === v.me.idx;
+    if (!myTurn || !d.legal.some(([f]) => f === pick)) pick = -1;
+    d.holes.forEach((o, k) => {
+      if (!holeEls[k]) { holeEls[k] = h('div', { class: 'sod-hole' }, h('div')); holeEls[k].addEventListener('click', () => { if (pick >= 0) send(pick, k); }); board.append(holeEls[k]); }
+      pos(holeEls[k], o.at);
+      holeEls[k].className = 'sod-hole' + (o.used ? ' used' : '') + (pick >= 0 ? ' choose' : '');
+      holeEls[k].firstChild.textContent = o.used && !d.over ? '✓' : '';
+    });
     d.board.forEach((cid, i) => {
-      if (cid < 0) { pos(hole, i); return; }
+      if (cid < 0) return;
       let el = cardEls.get(cid);
       const sid = d.symbols[d.cards[cid]].id;
       if (!el) {
@@ -74,18 +90,19 @@ export default function mount(root, ctx) {
         cardEls.set(cid, el); board.append(el);
       }
       el.dataset.at = i; pos(el, i);
-      el.classList.toggle('can', myTurn && d.legal.includes(i));
-      el.classList.toggle('last', i === d.lastTo && !d.over);
+      el.classList.toggle('can', myTurn && d.legal.some(([f]) => f === i));
+      el.classList.toggle('pick', i === pick);
+      el.classList.toggle('last', d.last.includes(i) && !d.over);
       el.classList.toggle('win', d.winRun.includes(i));
     });
   }
 
   function paint() {
     const myTurn = !d.over && d.turn === v.me.idx, who = v.players[d.turn];
-    const step = d.per > 1 ? ` (מהלך ${d.per - d.left + 1} מתוך ${d.per})` : '';
+    const step = d.holes.length > 1 ? ` (קלף ${d.holes.length - d.left + 1} מתוך ${d.holes.length})` : '';
     turnBox.className = 'sod-turn' + (myTurn ? ' mine' : '');
     turnBox.textContent = d.over ? (d.winners.length === 1 ? `🏆 ${v.players[d.winners[0]].name} ניצח/ה!` : '🤝 תיקו! אף אחד לא השלים רצף')
-      : myTurn ? `👆 התור שלך${step}: מחליקים קלף מסומן אל המקום הריק` : `התור של ${who?.name || ''}${step}…`;
+      : myTurn ? (pick >= 0 ? '👇 הקלף צמוד לשני המקומות הריקים. לחצו על המקום שאליו הוא יעבור' : `👆 התור שלך${step}: ${d.left < d.holes.length ? 'עכשיו קלף אל המקום הריק השני' : 'מזיזים קלף מסומן אל מקום ריק'}`) : `התור של ${who?.name || ''}${step}…`;
     info.replaceChildren(
       d.over ? '' : h('span', { class: 'tag', style: 'border-color:#ffc857' }, `⏱ ${secondsLeft(d.deadlineAt)} שנ׳`),
       h('span', { class: 'tag' }, `מהלך ${d.moves}/${d.limit}`));
@@ -95,10 +112,10 @@ export default function mount(root, ctx) {
         d.over && d.winners.length === 1 && d.winners[0] === i ? '🏆' : '')));
     rules.replaceChildren(h('h2', {}, 'איך מנצחים'),
       h('p', { class: 'muted', style: 'font-size:.88rem;margin:0' },
-        `בכל תור ${d.per > 1 ? `מזיזים ${d.per} פעמים` : 'מזיזים פעם אחת'}: ${d.mode === 'line' ? 'בוחרים קלף באותה שורה או עמודה של המקום הריק, וכל הקלפים שביניהם מחליקים יחד' : 'מחליקים קלף שצמוד למקום הריק (למעלה, למטה או לצדדים)'}. ` +
+        `על הלוח שני מקומות ריקים. בכל תור מזיזים קלף אחד אל כל אחד מהם, בסדר שתבחרו: רק קלף שצמוד למקום הריק (למעלה, למטה או לצדדים). ` +
         `מי שבמהלך שלו נוצר רצף של 4 קלפים זהים, מכל סמל שהוא, בשורה או בעמודה, מנצח. ` +
-        `${d.per > 1 ? 'עם שני מהלכים אפשר להכין איום ולהשלים אותו באותו תור, אז לפני שמסיימים בודקים מה היריב יכול לעשות בשני המהלכים שלו. ' : ''}` +
-        `אסור להחזיר את הקלף שהוזז במהלך הקודם. אם נגמרים ${d.limit} המהלכים בלי רצף, זה תיקו.`));
+        `לפני שמסיימים כדאי לבדוק מה היריב יכול לעשות בשני המקומות הריקים. ` +
+        `אסור להחזיר מיד קלף למקום שממנו הוא הגיע. אם נגמרים ${d.limit} המהלכים בלי רצף, זה תיקו.`));
     logBox.replaceChildren(...v.log.slice().reverse().map(l => h('div', {}, l.text)));
   }
 
@@ -110,7 +127,7 @@ export default function mount(root, ctx) {
         if (w === v.me.idx) R.win?.('רצף של 4! ניצחתם 🏆');
         else if (w != null) R.bad(board, `${v.players[w].name} השלים/ה רצף`);
         else R.good(board, 'תיקו! אף אחד לא נתן לשני לנצח 🤝');
-      } else if (!d.over && d.moves !== prevMoves && d.lastBy === v.me.idx && d.lastTo >= 0 && runLen(d, d.lastTo) === 3) {
+      } else if (!d.over && d.moves !== prevMoves && d.lastBy === v.me.idx && d.last.length && runLen(d, d.last[d.last.length - 1]) === 3) {
         R.good(board, 'רצף של 3! עכשיו צריך רק עוד אחד');
       }
     }

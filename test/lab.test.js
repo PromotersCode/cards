@@ -221,45 +221,33 @@ test('lab detective: dealing, suggestions reveal privately, notebook deduces, ac
   assert.ok(m.finished(st)); assert.strictEqual(m.view(st, 0).solution.length, 3);
 });
 
-// סוד הארבעה
-test('sod: deal has no run, moves slide, any run of 4 wins for the mover', () => {
-  const m = require('../lib/lab/sod');
-  const { rngOf } = require('../lib/lab/rng');
+// רצף ארבע
+test('sod: two holes, one card into each per turn, any run of 4 wins for the mover', () => {
+  const m = require('../lib/lab/sod'), { legal, longest, symFn, canWin } = m._;
   for (let seed = 1; seed <= 60; seed++) {
-    const st = { seed, rn: 0 }, rng = rngOf(st);
-    const s = m.init([{ name: 'א' }, { name: 'ב' }, { name: 'ג' }], { limit: 60, per: seed % 2 ? 2 : 1 }, rng);
-    const f = m._.symFn(s);
-    assert.equal(s.board.filter(x => x < 0).length, 1);
-    for (let k = 0; k < 5; k++) assert.ok(m._.longest(f, k) < 4, 'no run at start');
-    assert.equal(m._.winningMoves(s).length, 0, 'no instant win');
-    // משחק אקראי עד הסוף: תמיד יש מהלך חוקי, ואסור להחזיר את הקלף האחרון
+    const st = { seed, rn: 0 }, rng = rngOf(st), s = m.init([{ name: 'א' }, { name: 'ב' }, { name: 'ג' }], { limit: 60 }, rng);
+    assert.equal(s.board.filter(x => x < 0).length, 2);
+    for (let k = 0; k < 5; k++) assert.ok(longest(symFn(s), k) < 4);
+    assert.equal(canWin(s), null, 'no win on the first turn');
     let guard = 0;
     while (!s.over && guard++ < 200) {
-      const L = m._.legal(s); assert.ok(L.length >= 1);
-      if (s.lastTo >= 0) assert.throws(() => m.act(s, s.turn, { type: 'move', from: s.lastTo }));
-      assert.throws(() => m.act(s, (s.turn + 1) % 3, { type: 'move', from: L[0] }));
-      const who = s.turn, left = s.left;
-      m.act(s, s.turn, { type: 'move', from: L[Math.floor(rng() * L.length)] });
-      if (s.over && s.run.length) assert.equal(s.winner, who);
-      else if (!s.over) assert.equal(s.turn, left > 1 ? who : (who + 1) % 3);
+      const L = legal(s), who = s.turn, first = !s.used.length; assert.ok(L.length);
+      assert.throws(() => m.act(s, (who + 1) % 3, { type: 'move', from: L[0][0], hole: L[0][1] }));
+      const [from, hole] = L[Math.floor(rng() * L.length)], card = s.board[from], to = s.holes[hole].at;
+      m.act(s, who, { type: 'move', from, hole });
+      assert.equal(s.board[to], card); assert.equal(s.board[from], -1); assert.equal(s.holes[hole].at, from);
+      if (s.over) break;
+      if (first && s.turn === who) assert.ok(legal(s).every(([, k]) => k !== hole), 'second card goes to the other hole');
+      if (!first) assert.equal(s.turn, (who + 1) % 3);
+      assert.ok(!legal(s).some(([f, k]) => k === hole && s.board[f] === card), 'no immediate undo');
     }
-    assert.ok(s.over);
-    if (s.run.length) { assert.ok(s.run.length >= 4); assert.deepEqual(m.winners(s), [s.winner]); }
-    else { assert.equal(s.moves, 60); assert.equal(m.winners(s).length, 3); }
+    if (s.run.length) assert.deepEqual(m.winners(s), [s.lastBy]); else assert.equal(s.moves, 60);
   }
-  // מצב החלקת שורה: כמה קלפים זזים יחד, והמקום הריק עובר לקלף שנבחר
-  for (let seed = 1; seed <= 30; seed++) {
-    const st = { seed, rn: 0 }, rng = rngOf(st);
-    const s = m.init([{ name: 'א' }, { name: 'ב' }], { mode: 'line', limit: 60 }, rng);
-    let guard = 0;
-    while (!s.over && guard++ < 200) {
-      const L = m._.legal(s), e = s.board.indexOf(-1), from = L[Math.floor(rng() * L.length)], before = s.board.slice();
-      m.act(s, s.turn, { type: 'move', from });
-      assert.equal(s.board[from], -1);
-      assert.deepEqual(before.filter(x => x >= 0).sort((a, b) => a - b), s.board.filter(x => x >= 0).sort((a, b) => a - b));
-      assert.equal(s.board[e], before[e + (Math.abs(from - e) < 6 ? Math.sign(from - e) : 6 * Math.sign(from - e))]);
-    }
-  }
+});
+test('sod: a table from the one-hole version keeps working', () => {
+  const m = require('../lib/lab/sod'), st = { seed: 3, rn: 0 }, s = m.init([{ name: 'א' }, { name: 'ב' }], {}, rngOf(st));
+  delete s.holes; delete s.used; delete s.last;
+  const [from, hole] = m.view(s, 0).legal[0]; m.act(s, s.turn, { type: 'move', from, hole }); assert.equal(s.moves, 1);
 });
 
 test('munach: talmudic division in whole coins', () => {
