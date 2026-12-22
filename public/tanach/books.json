@@ -139,12 +139,12 @@
     {
      "id": "ezranehemiah",
      "name": "עזרא ונחמיה",
-     "ready": false
+     "ready": true
     },
     {
      "id": "chronicles",
      "name": "דברי הימים",
-     "ready": false
+     "ready": true
     }
    ]
   }
