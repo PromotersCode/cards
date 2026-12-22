@@ -124,10 +124,20 @@ function finish() {
   app.innerHTML = `<section class="box center"><div class="em">${r.emoji}</div><h1>${r.title}</h1>
     <p class="big">${score}</p><p class="muted">נקודות · ${right} מתוך ${qs.length} נכונות · 🏦 בבנק: ${bank()}</p>
     <p>${isBest ? '🏆 שיא חדש!' : 'השיא שלך: ' + prev + ' נקודות'}</p>
-    <div class="row" style="justify-content:center"><button class="btn primary" id="again">🔁 שוב</button><button class="btn" id="revall">📖 סקירת התשובות</button><button class="btn" id="share">📋 העתקת תוצאה</button><button class="btn" id="menu">שינוי רמה</button><a class="btn" href="/parasha/#${esc(data.chumash || 'bereshit')}">לכל הפרשות</a></div><p id="cp" class="muted"></p></section>`;
+    <div class="row" style="justify-content:center"><button class="btn primary" id="again">🔁 שוב</button><button class="btn" id="revall">📖 סקירת התשובות</button><button class="btn primary" id="nshare">📤 שיתוף התוצאה</button><button class="btn" id="share">📋 העתקת תוצאה</button><button class="btn" id="menu">שינוי רמה</button><a class="btn" href="/parasha/#${esc(data.chumash || 'bereshit')}">לכל הפרשות</a></div><p id="cp" class="muted"></p></section>`;
   document.getElementById('again').onclick = start;
   document.getElementById('menu').onclick = menu;
   document.getElementById('revall').onclick = () => review(0);
+  // שיתוף: במובייל נפתח חלון השיתוף של המכשיר (וואטסאפ, הודעות ועוד). בדפדפן בלי תמיכה מעתיקים ללוח.
+  document.getElementById('nshare').onclick = async () => {
+    const cp = document.getElementById('cp');
+    if (navigator.share) {
+      try { await navigator.share({ title: document.title, text: share }); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(share); cp.textContent = 'השיתוף אינו נתמך בדפדפן הזה, אז הטקסט הועתק. אפשר להדביק אותו בכל מקום.'; }
+    catch { cp.textContent = share; }
+  };
   document.getElementById('share').onclick = async () => {
     try { await navigator.clipboard.writeText(share); document.getElementById('cp').textContent = 'התוצאה הועתקה'; }
     catch { document.getElementById('cp').textContent = share; }
