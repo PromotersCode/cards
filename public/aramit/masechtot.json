@@ -1,0 +1,225 @@
+{
+ "sections": [
+  {
+   "id": "zeraim",
+   "name": "סדר זרעים",
+   "books": [
+    {
+     "id": "berakhot",
+     "name": "ברכות",
+     "ready": true
+    }
+   ]
+  },
+  {
+   "id": "moed",
+   "name": "סדר מועד",
+   "books": [
+    {
+     "id": "shabbat",
+     "name": "שבת",
+     "ready": true
+    },
+    {
+     "id": "eruvin",
+     "name": "עירובין",
+     "ready": true
+    },
+    {
+     "id": "pesachim",
+     "name": "פסחים",
+     "ready": true
+    },
+    {
+     "id": "rosh_hashanah",
+     "name": "ראש השנה",
+     "ready": true
+    },
+    {
+     "id": "yoma",
+     "name": "יומא",
+     "ready": true
+    },
+    {
+     "id": "sukkah",
+     "name": "סוכה",
+     "ready": true
+    },
+    {
+     "id": "beitzah",
+     "name": "ביצה",
+     "ready": true
+    },
+    {
+     "id": "taanit",
+     "name": "תענית",
+     "ready": true
+    },
+    {
+     "id": "megillah",
+     "name": "מגילה",
+     "ready": true
+    },
+    {
+     "id": "moed_katan",
+     "name": "מועד קטן",
+     "ready": true
+    },
+    {
+     "id": "chagigah",
+     "name": "חגיגה",
+     "ready": true
+    }
+   ]
+  },
+  {
+   "id": "nashim",
+   "name": "סדר נשים",
+   "books": [
+    {
+     "id": "yevamot",
+     "name": "יבמות",
+     "ready": true
+    },
+    {
+     "id": "ketubot",
+     "name": "כתובות",
+     "ready": true
+    },
+    {
+     "id": "nedarim",
+     "name": "נדרים",
+     "ready": true
+    },
+    {
+     "id": "nazir",
+     "name": "נזיר",
+     "ready": true
+    },
+    {
+     "id": "sotah",
+     "name": "סוטה",
+     "ready": true
+    },
+    {
+     "id": "gittin",
+     "name": "גיטין",
+     "ready": true
+    },
+    {
+     "id": "kiddushin",
+     "name": "קידושין",
+     "ready": true
+    }
+   ]
+  },
+  {
+   "id": "nezikin",
+   "name": "סדר נזיקין",
+   "books": [
+    {
+     "id": "bava_kamma",
+     "name": "בבא קמא",
+     "ready": true
+    },
+    {
+     "id": "bava_metzia",
+     "name": "בבא מציעא",
+     "ready": true
+    },
+    {
+     "id": "bava_batra",
+     "name": "בבא בתרא",
+     "ready": true
+    },
+    {
+     "id": "sanhedrin",
+     "name": "סנהדרין",
+     "ready": true
+    },
+    {
+     "id": "makkot",
+     "name": "מכות",
+     "ready": true
+    },
+    {
+     "id": "shevuot",
+     "name": "שבועות",
+     "ready": true
+    },
+    {
+     "id": "avodah_zarah",
+     "name": "עבודה זרה",
+     "ready": true
+    },
+    {
+     "id": "horayot",
+     "name": "הוריות",
+     "ready": true
+    }
+   ]
+  },
+  {
+   "id": "kodashim",
+   "name": "סדר קדשים",
+   "books": [
+    {
+     "id": "zevachim",
+     "name": "זבחים",
+     "ready": true
+    },
+    {
+     "id": "menachot",
+     "name": "מנחות",
+     "ready": true
+    },
+    {
+     "id": "chullin",
+     "name": "חולין",
+     "ready": true
+    },
+    {
+     "id": "bekhorot",
+     "name": "בכורות",
+     "ready": true
+    },
+    {
+     "id": "arakhin",
+     "name": "ערכין",
+     "ready": true
+    },
+    {
+     "id": "temurah",
+     "name": "תמורה",
+     "ready": true
+    },
+    {
+     "id": "keritot",
+     "name": "כריתות",
+     "ready": true
+    },
+    {
+     "id": "meilah",
+     "name": "מעילה",
+     "ready": true
+    },
+    {
+     "id": "tamid",
+     "name": "תמיד",
+     "ready": true
+    }
+   ]
+  },
+  {
+   "id": "tahorot",
+   "name": "סדר טהרות",
+   "books": [
+    {
+     "id": "niddah",
+     "name": "נדה",
+     "ready": true
+    }
+   ]
+  }
+ ]
+}
