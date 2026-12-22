@@ -56,8 +56,13 @@
      "ready": true
     },
     {
-     "id": "kings",
-     "name": "מלכים",
+     "id": "kingsa",
+     "name": "מלכים א",
+     "ready": true
+    },
+    {
+     "id": "kingsb",
+     "name": "מלכים ב",
      "ready": false
     },
     {
