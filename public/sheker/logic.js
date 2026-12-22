@@ -37,3 +37,16 @@ export function decode(deck, answers) {
   const person = PEOPLE.findIndex((_, p) => mismatches(deck, p, answers).length <= 1);
   return { person, lie: mismatches(deck, person, answers)[0] ?? null };
 }
+
+// ── המצב ההפוך: המחשב בוחר דמות, משקר פעם אחת לכל היותר, והשחקן מפענח ──
+export const answersFor = (deck, person, lie = null) => deck.codes[person].map((bit, c) => (c === lie ? 1 - bit : bit));
+
+export function makeRiddle(rnd = Math.random) {
+  const deck = makeDeck(rnd), person = Math.floor(rnd() * PEOPLE.length), n = Math.floor(rnd() * (CARDS + 1));
+  const lie = n === CARDS ? null : n;
+  return { deck, person, lie, answers: answersFor(deck, person, lie) };
+}
+
+// נקודה על הדמות, ועוד שתיים על השקר. בלי הדמות הנכונה אין נקודות, כי אז השקר הוא ניחוש
+export const MAX_POINTS = 3;
+export const scoreGuess = (riddle, person, lie) => (person !== riddle.person ? 0 : lie === riddle.lie ? MAX_POINTS : 1);

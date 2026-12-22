@@ -29,6 +29,21 @@ tr.lie { background:#f8dcd6; font-weight:700; }
 .dist .hit i { background:var(--ok); min-width:12px; }
 summary { cursor:pointer; font-weight:700; }
 h2:focus { outline:none; }
+.modes { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 0 14px; }
+.modes .btn[aria-pressed=true] { background:var(--accent); border-color:var(--accent); color:#fff; }
+.claims { display:grid; gap:8px; }
+.claim { display:block; width:100%; padding:8px 10px; border-radius:12px; border:2px solid var(--line); background:#fff; color:var(--ink); font:inherit; text-align:start; cursor:pointer; }
+.claim[aria-pressed=true] { border-color:var(--bad); background:#f8dcd6; }
+.claim .head { display:flex; justify-content:space-between; font-weight:700; }
+.claim .faces { display:grid; grid-template-columns:repeat(8,1fr); text-align:center; font-size:1.35rem; }
+.claim .faces span, .pick button { border-radius:8px; }
+.claim .faces .on { background:#ffd77a; box-shadow:0 0 0 2px var(--sel); }
+.pick { position:sticky; bottom:0; margin:12px -16px 0; padding:8px 12px; background:#f3e9d4; border-top:2px solid var(--line); }
+.pick > div { display:grid; grid-template-columns:repeat(8,1fr); gap:3px; }
+.pick button { display:grid; justify-items:center; padding:3px 0; border:2px solid transparent; background:#fff; color:var(--ink); font:inherit; font-size:.68rem; font-weight:600; cursor:pointer; min-width:0; }
+@media (max-width:350px) { .pick button { font-size:.58rem; } }
+.pick button span { font-size:1.3rem; line-height:1.25; }
+.pick button[aria-pressed=true] { border-color:var(--sel); background:#ffd77a; }
 </style>
 </head>
 <body>
@@ -39,28 +54,36 @@ h2:focus { outline:none; }
 </main>
 <script src="/share-result.js"></script>
 <script type="module">
-import { PEOPLE, CARDS, makeDeck, mismatches, decode } from './logic.js';
+import { PEOPLE, CARDS, MAX_POINTS, makeDeck, mismatches, decode, makeRiddle, scoreGuess } from './logic.js';
 const app = document.getElementById('app');
 const yn = v => (v ? 'כן' : 'לא');
 const face = p => `<span aria-hidden="true">${PEOPLE[p].icon}</span>${PEOPLE[p].name}`;
 const grid = list => `<ul class="people">${list.map(p => `<li class="person">${face(p)}</li>`).join('')}</ul>`;
 const everyone = PEOPLE.map((_, p) => p);
 let deck, answers;
+const ROUNDS = 5;
+let game, riddle;
 
 function show(html, handlers = {}) {
   app.innerHTML = html;
   for (const [id, fn] of Object.entries(handlers)) document.getElementById(id).onclick = fn;
   scrollTo(0, 0);
 }
+async function share(btn, text) {
+  const r = await window.ShareResult.share(text);
+  if (r === 'copied') btn.textContent = '✓ הועתק'; else if (r === 'failed') prompt('העתיקו את ההודעה:', text);
+}
 // מעבירים את הפוקוס לכותרת, כדי שקורא מסך יקריא את המסך החדש
 const focusTitle = () => app.querySelector('h2')?.focus();
 
+const modes = decoding => `<div class="modes"><button class="btn" id="m1" aria-pressed="${!decoding}">🤥 אתם משקרים</button><button class="btn" id="m2" aria-pressed="${decoding}">🕵️ אתם מפענחים</button></div>`;
+
 function intro() {
   deck = makeDeck(); answers = [];
-  show(`<p>בחרו בסתר דמות אחת וזכרו אותה. אל תלחצו עליה, ואל תגלו לנו!</p>
+  show(`${modes(false)}<p>בחרו בסתר דמות אחת וזכרו אותה. אל תלחצו עליה, ואל תגלו לנו!</p>
     ${grid(everyone)}
     <div class="box"><p style="margin:0">נראה לכם 7 קלפים, ובכל אחד נשאל אם הדמות שלכם נמצאת בו. <b>מותר לשקר פעם אחת</b>, באיזה קלף שתרצו, או לא לשקר בכלל. בסוף נגלה מי הדמות, וגם איפה שיקרתם.</p></div>
-    <button class="btn primary" id="go" style="width:100%">בחרתי, אפשר להתחיל</button>`, { go: ask });
+    <button class="btn primary" id="go" style="width:100%">בחרתי, אפשר להתחיל</button>`, { go: ask, m2: decodeIntro });
 }
 
 function ask() {
@@ -77,7 +100,7 @@ function ask() {
   focusTitle();
 }
 
-const answersTable = (person, bad) => `<table><thead><tr><th>קלף</th><th>עניתם</th><th>האמת על ${PEOPLE[person].name}</th></tr></thead><tbody>
+const answersTable = (person, bad, said = 'עניתם') => `<table><thead><tr><th>קלף</th><th>${said}</th><th>האמת על ${PEOPLE[person].name}</th></tr></thead><tbody>
   ${answers.map((a, c) => `<tr${bad.includes(c) ? ' class="lie"' : ''}><td>${c + 1}</td><td>${yn(a)}</td><td>${yn(deck.codes[person][c])}${bad.includes(c) ? ' 🤥' : ''}</td></tr>`).join('')}</tbody></table>`;
 
 function why(person) {
@@ -99,10 +122,9 @@ function result() {
       <div class="row" style="justify-content:center"><button class="btn primary" id="again">משחק חדש</button><button class="btn" id="share">📤 שיתוף</button><button class="btn" id="wrong">זו לא הדמות שלי</button></div></div>
     <details class="box"><summary>כל התשובות שלכם</summary>${answersTable(person, lie === null ? [] : [lie])}</details>
     ${why(person)}`,
-  { again: intro, wrong: () => dispute(person), share: async e => {
+  { again: intro, wrong: () => dispute(person), share: e => {
     const text = `🤥 מותר לשקר פעם אחת\n\nבחרתי דמות בסתר, והאתר גילה אותה${lie === null ? '' : ', וגם באיזה קלף שיקרתי'}!\n\n👈 תצליחו לעבוד עליו?\n${location.origin}/sheker/`;
-    const btn = e.currentTarget, r = await window.ShareResult.share(text);
-    if (r === 'copied') btn.textContent = '✓ הועתק'; else if (r === 'failed') prompt('העתיקו את ההודעה:', text);
+    share(e.currentTarget, text);
   } });
   focusTitle();
 }
@@ -125,7 +147,69 @@ function proof(person) {
   focusTitle();
 }
 
-intro();
+// ── המצב ההפוך: המחשב משקר והשחקן מפענח ──
+function decodeIntro() {
+  show(`${modes(true)}<p>עכשיו תורנו! נבחר דמות בסתר ונענה על כל 7 הקלפים. <b>אולי נשקר פעם אחת</b>, ואולי לא נשקר בכלל.</p>
+    <div class="box"><p style="margin-top:0"><b>מה צריך לגלות?</b></p>
+      <p>1. מי הדמות: <b>נקודה אחת</b>.<br>2. באיזה קלף שיקרנו: <b>עוד 2 נקודות</b>, רק אם גם הדמות נכונה.</p>
+      <p style="margin-bottom:0">💡 לחצו על דמות, והיא תסומן בכל הקלפים שבהם היא נמצאת. הדמות הנכונה מתאימה לכל התשובות שלנו, חוץ מאחת לכל היותר.</p></div>
+    <button class="btn primary" id="go" style="width:100%">מתחילים! ${ROUNDS} סיבובים</button>`,
+  { m1: intro, go: () => { game = { round: 0, points: 0, marks: [] }; nextRound(); } });
+}
+
+function nextRound() {
+  game.round++;
+  riddle = makeRiddle();
+  ({ deck, answers } = riddle);
+  let person = null, lie; // lie: undefined = עוד לא נבחר, null = לא היה שקר
+  show(`<div class="hud"><span>סיבוב ${game.round} מתוך ${ROUNDS}</span><span>ניקוד: ${game.points}</span></div>
+    <h2 class="q" tabindex="-1" style="margin-top:10px">מי הדמות, ובאיזה קלף שיקרנו?</h2>
+    <p class="muted">בחרו דמות למטה, ואז לחצו על הקלף שבו לדעתכם שיקרנו.</p>
+    <div class="claims">${deck.cards.map((card, c) => `<button class="claim" data-lie="${c}" aria-pressed="false"><span class="head"><span>קלף ${c + 1}</span><span>הדמות כאן? אמרנו: ${answers[c] ? '✓ כן' : '✗ לא'}</span></span><span class="faces">${card.map(p => `<span data-face="${p}" role="img" aria-label="${PEOPLE[p].name}">${PEOPLE[p].icon}</span>`).join('')}</span></button>`).join('')}
+      <button class="claim" data-lie="none" aria-pressed="false"><span class="head"><span>😇 לא היה שקר</span></span></button></div>
+    <div class="pick"><div role="group" aria-label="בחירת הדמות">${everyone.map(p => `<button data-p="${p}" aria-pressed="false">${face(p)}</button>`).join('')}</div>
+      <button class="btn primary" id="check" style="display:flex;width:100%;margin-top:8px;font-size:1rem" disabled></button></div>`,
+  { check: () => roundResult(person, lie) });
+  const check = document.getElementById('check');
+  const update = () => {
+    app.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.p) === person));
+    app.querySelectorAll('[data-face]').forEach(f => f.classList.toggle('on', Number(f.dataset.face) === person));
+    app.querySelectorAll('[data-lie]').forEach(b => b.setAttribute('aria-pressed', lie !== undefined && b.dataset.lie === String(lie ?? 'none')));
+    check.disabled = person === null || lie === undefined;
+    check.textContent = person === null ? 'בחרו דמות' : lie === undefined ? `${PEOPLE[person].name}. ואיפה השקר?` : `בדיקה: ${PEOPLE[person].name}, ${lie === null ? 'בלי שקר' : `שקר בקלף ${lie + 1}`}`;
+  };
+  app.querySelectorAll('[data-p]').forEach(b => { b.onclick = () => { person = Number(b.dataset.p); update(); }; });
+  app.querySelectorAll('[data-lie]').forEach(b => { b.onclick = () => { lie = b.dataset.lie === 'none' ? null : Number(b.dataset.lie); update(); }; });
+  update();
+  focusTitle();
+}
+
+function roundResult(person, lie) {
+  const pts = scoreGuess(riddle, person, lie), who = PEOPLE[riddle.person], last = game.round === ROUNDS;
+  game.points += pts; game.marks.push(pts === MAX_POINTS ? '🟩' : pts ? '🟨' : '⬜');
+  const guessBad = mismatches(deck, person, answers).length;
+  show(`<div class="box center"><p class="verdict">${pts === MAX_POINTS ? '🎉 תפסתם אותנו! +3' : pts ? '👍 הדמות נכונה, השקר לא. +1' : '😅 הפעם הצלחנו לעבוד עליכם'}</p>
+      <div class="found pop" aria-hidden="true">${who.icon}</div><h2 class="big" tabindex="-1">${who.name}</h2>
+      <p class="verdict">${riddle.lie === null ? 'לא שיקרנו בכלל 😇' : `שיקרנו בקלף ${riddle.lie + 1} 🤥`}</p>
+      ${pts ? '' : `<p>בחרתם ב${PEOPLE[person].name}, אבל אז היו ${guessBad} שקרים, ומותר רק אחד.</p>`}
+      <p class="muted">ניקוד: ${game.points} · סיבוב ${game.round} מתוך ${ROUNDS}</p>
+      <button class="btn primary" id="next">${last ? 'לתוצאה הסופית' : 'לסיבוב הבא'}</button></div>
+    <details class="box" open><summary>התשובות שלנו מול האמת</summary>${answersTable(riddle.person, riddle.lie === null ? [] : [riddle.lie], 'אמרנו')}</details>`,
+  { next: last ? finalScore : nextRound });
+  focusTitle();
+}
+
+function finalScore() {
+  const max = ROUNDS * MAX_POINTS, n = game.points;
+  const title = n === max ? '🏆 אי אפשר לעבוד עליכם!' : n >= max * .6 ? '🕵️ בלשים אמיתיים!' : n >= max * .3 ? '👏 יפה! עוד קצת אימון' : '😄 ננסה שוב?';
+  show(`<div class="box center"><h2 class="verdict" tabindex="-1">${title}</h2><p class="big">${n} מתוך ${max}</p>
+      <p style="font-size:1.8rem;margin:8px 0" aria-hidden="true">${game.marks.join('')}</p>
+      <div class="row" style="justify-content:center"><button class="btn primary" id="again">עוד משחק</button><button class="btn" id="share">📤 שיתוף</button></div></div>`,
+  { again: decodeIntro, share: e => share(e.currentTarget, `🕵️ מותר לשקר פעם אחת\n\nהאתר שיקר, ואני פענחתי: ${n} מתוך ${max} נקודות!\n${game.marks.join('')}\n\n👈 תצליחו יותר?\n${location.origin}/sheker/#decode`) });
+  focusTitle();
+}
+
+if (location.hash === '#decode') decodeIntro(); else intro();
 </script>
 </body>
 </html>
