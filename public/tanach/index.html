@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3b2c1c">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/parasha/parasha.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>פשט בתנ״ך: חידוני ספרים | מנאטינג</title>
+<meta name="description" content="חידונים אינטראקטיביים על מה שכתוב בספרי התנ״ך. שאלות אמריקאיות על העלילה: מי עשה מה, מי אמר למי. נקודות והסבר אחרי כל שאלה.">
+</head>
+<body>
+<header class="top"><a href="/online.html">→ משחקים אונליין</a><a href="/">מנאטינג</a></header>
+<main class="wrap">
+  <h1>📜 פשט בתנ״ך</h1>
+  <p class="muted">חידונים על מה שכתוב בפסוקים עצמם, ספר אחרי ספר: מי עשה מה, מי אמר למי, איפה ומתי. נקודות על כל תשובה נכונה, וקישור לפסוק בספריא אחרי כל שאלה. בלי הרשמה ובחינם.</p>
+  <p class="muted" id="bank"></p>
+  <nav class="chips" id="secs" aria-label="חלקי התנ״ך"></nav>
+  <div class="plist" id="list"></div>
+  <p class="muted" style="font-size:.9rem;margin-top:18px">התוכן עדיין ממתין לבדיקה של איש תוכן. אם מצאתם טעות, נשמח לשמוע.</p>
+</main>
+<script type="module">
+import { byLevel, LEVELS } from '/parasha/quiz.js';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+document.getElementById('bank').textContent = `🏦 בבנק הנקודות שלך: ${Number(localStorage.getItem('parasha:bank') || 0)}. הבנק משותף לכל החידונים באתר, ואפשר לקנות ממנו רמזים.`;
+const reg = await (await fetch('/tanach/books.json')).json();
+const cache = {};
+const load = async id => cache[id] ||= await (await fetch(`/tanach/data/${id}.json`)).json();
+const secs = document.getElementById('secs'), list = document.getElementById('list');
+const total = qs => Object.keys(LEVELS).reduce((t, l) => t + byLevel(qs, l).length, 0);
+async function show() {
+  const sec = reg.sections.find(s => s.id === location.hash.slice(1)) || reg.sections.find(s => s.books.some(b => b.ready)) || reg.sections[0];
+  secs.innerHTML = reg.sections.map(s => `<a class="btn${s === sec ? ' on' : ''}" href="#${s.id}" aria-current="${s === sec}">${s.name}</a>`).join('');
+  const ready = reg.sections.flatMap(s => s.books).filter(b => b.ready);
+  const items = [];
+  if (ready.length > 1) {
+    const all = (await Promise.all(ready.map(b => load(b.id)))).flatMap(d => d.questions);
+    items.push(`<a class="btn" href="/tanach/play.html?b=all"><b>🌟 כל התנ״ך</b><small class="muted">${total(all)} שאלות מ-${ready.length} ספרים</small></a>`);
+  }
+  items.push(...await Promise.all(sec.books.map(async b => {
+    if (!b.ready) return `<span class="btn soon" aria-disabled="true"><b>${esc(b.name)}</b><small>בקרוב</small></span>`;
+    const d = await load(b.id);
+    return `<a class="btn" href="/tanach/play.html?b=${b.id}"><b>${d.emoji} ${esc(b.name)}</b><small class="muted">${total(d.questions)} שאלות</small></a>`;
+  })));
+  list.innerHTML = items.join('');
+}
+addEventListener('hashchange', show);
+show();
+</script>
+</body>
+</html>

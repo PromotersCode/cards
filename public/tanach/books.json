@@ -1,0 +1,152 @@
+{
+ "sections": [
+  {
+   "id": "torah",
+   "name": "תורה",
+   "books": [
+    {
+     "id": "genesis",
+     "name": "בראשית",
+     "ready": true
+    },
+    {
+     "id": "exodus",
+     "name": "שמות",
+     "ready": true
+    },
+    {
+     "id": "leviticus",
+     "name": "ויקרא",
+     "ready": true
+    },
+    {
+     "id": "numbers",
+     "name": "במדבר",
+     "ready": false
+    },
+    {
+     "id": "deuteronomy",
+     "name": "דברים",
+     "ready": false
+    }
+   ]
+  },
+  {
+   "id": "neviim",
+   "name": "נביאים",
+   "books": [
+    {
+     "id": "joshua",
+     "name": "יהושע",
+     "ready": true
+    },
+    {
+     "id": "judges",
+     "name": "שופטים",
+     "ready": true
+    },
+    {
+     "id": "samuela",
+     "name": "שמואל א",
+     "ready": true
+    },
+    {
+     "id": "samuelb",
+     "name": "שמואל ב",
+     "ready": true
+    },
+    {
+     "id": "kingsa",
+     "name": "מלכים א",
+     "ready": true
+    },
+    {
+     "id": "kingsb",
+     "name": "מלכים ב",
+     "ready": true
+    },
+    {
+     "id": "isaiah",
+     "name": "ישעיהו",
+     "ready": true
+    },
+    {
+     "id": "jeremiah",
+     "name": "ירמיהו",
+     "ready": true
+    },
+    {
+     "id": "ezekiel",
+     "name": "יחזקאל",
+     "ready": true
+    },
+    {
+     "id": "treiasar",
+     "name": "תרי עשר",
+     "ready": true
+    }
+   ]
+  },
+  {
+   "id": "ketuvim",
+   "name": "כתובים",
+   "books": [
+    {
+     "id": "psalms",
+     "name": "תהילים",
+     "ready": true
+    },
+    {
+     "id": "proverbs",
+     "name": "משלי",
+     "ready": true
+    },
+    {
+     "id": "job",
+     "name": "איוב",
+     "ready": true
+    },
+    {
+     "id": "song",
+     "name": "שיר השירים",
+     "ready": true
+    },
+    {
+     "id": "ruth",
+     "name": "רות",
+     "ready": true
+    },
+    {
+     "id": "lamentations",
+     "name": "איכה",
+     "ready": true
+    },
+    {
+     "id": "ecclesiastes",
+     "name": "קהלת",
+     "ready": true
+    },
+    {
+     "id": "esther",
+     "name": "אסתר",
+     "ready": true
+    },
+    {
+     "id": "daniel",
+     "name": "דניאל",
+     "ready": true
+    },
+    {
+     "id": "ezranehemiah",
+     "name": "עזרא ונחמיה",
+     "ready": true
+    },
+    {
+     "id": "chronicles",
+     "name": "דברי הימים",
+     "ready": true
+    }
+   ]
+  }
+ ]
+}
