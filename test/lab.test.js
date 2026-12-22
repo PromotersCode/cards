@@ -222,27 +222,30 @@ test('lab detective: dealing, suggestions reveal privately, notebook deduces, ac
 });
 
 // סוד הארבעה
-test('sod: deal has no run, moves slide, win goes to the symbol owner', () => {
+test('sod: deal has no run, moves slide, any run of 4 wins for the mover', () => {
   const m = require('../lib/lab/sod');
   const { rngOf } = require('../lib/lab/rng');
   for (let seed = 1; seed <= 60; seed++) {
     const st = { seed, rn: 0 }, rng = rngOf(st);
-    const s = m.init([{ name: 'א' }, { name: 'ב' }, { name: 'ג' }], { limit: 60 }, rng);
+    const s = m.init([{ name: 'א' }, { name: 'ב' }, { name: 'ג' }], { limit: 60, per: seed % 2 ? 2 : 1 }, rng);
     const f = m._.symFn(s);
     assert.equal(s.board.filter(x => x < 0).length, 1);
     for (let k = 0; k < 5; k++) assert.ok(m._.longest(f, k) < 4, 'no run at start');
-    assert.equal(new Set(s.syms).size, 3);
+    assert.equal(m._.winningMoves(s).length, 0, 'no instant win');
     // משחק אקראי עד הסוף: תמיד יש מהלך חוקי, ואסור להחזיר את הקלף האחרון
     let guard = 0;
     while (!s.over && guard++ < 200) {
       const L = m._.legal(s); assert.ok(L.length >= 1);
       if (s.lastTo >= 0) assert.throws(() => m.act(s, s.turn, { type: 'move', from: s.lastTo }));
       assert.throws(() => m.act(s, (s.turn + 1) % 3, { type: 'move', from: L[0] }));
+      const who = s.turn, left = s.left;
       m.act(s, s.turn, { type: 'move', from: L[Math.floor(rng() * L.length)] });
+      if (s.over && s.run.length) assert.equal(s.winner, who);
+      else if (!s.over) assert.equal(s.turn, left > 1 ? who : (who + 1) % 3);
     }
     assert.ok(s.over);
-    if (s.run.length) { assert.ok(s.run.length >= 4); assert.ok(s.run.every(i => s.cards[s.board[i]] === s.syms[s.winner])); }
-    else { assert.equal(s.moves, 60); assert.ok(m.winners(s).length >= 1); }
+    if (s.run.length) { assert.ok(s.run.length >= 4); assert.deepEqual(m.winners(s), [s.winner]); }
+    else { assert.equal(s.moves, 60); assert.equal(m.winners(s).length, 3); }
   }
   // מצב החלקת שורה: כמה קלפים זזים יחד, והמקום הריק עובר לקלף שנבחר
   for (let seed = 1; seed <= 30; seed++) {
