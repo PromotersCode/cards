@@ -7,7 +7,7 @@
     {
      "id": "genesis",
      "name": "בראשית",
-     "ready": false
+     "ready": true
     },
     {
      "id": "exodus",
