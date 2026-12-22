@@ -41,8 +41,8 @@ export function decode(deck, answers) {
 // ── המצב ההפוך: המחשב בוחר דמות, משקר פעם אחת לכל היותר, והשחקן מפענח ──
 export const answersFor = (deck, person, lie = null) => deck.codes[person].map((bit, c) => (c === lie ? 1 - bit : bit));
 
-export function makeRiddle(rnd = Math.random) {
-  const deck = makeDeck(rnd), person = Math.floor(rnd() * PEOPLE.length), n = Math.floor(rnd() * (CARDS + 1));
+export function makeRiddle(rnd = Math.random, deck = makeDeck(rnd)) {
+  const person = Math.floor(rnd() * PEOPLE.length), n = Math.floor(rnd() * (CARDS + 1));
   const lie = n === CARDS ? null : n;
   return { deck, person, lie, answers: answersFor(deck, person, lie) };
 }
@@ -50,3 +50,30 @@ export function makeRiddle(rnd = Math.random) {
 // נקודה על הדמות, ועוד שתיים על השקר. בלי הדמות הנכונה אין נקודות, כי אז השקר הוא ניחוש
 export const MAX_POINTS = 3;
 export const scoreGuess = (riddle, person, lie) => (person !== riddle.person ? 0 : lie === riddle.lie ? MAX_POINTS : 1);
+
+// ── למדו את הקסם: חפיסה קבועה, שאפשר לפענח בראש ──
+// המספר של כל דמות הוא מקומה ב-PEOPLE (0 עד 15). מספרי הקלפים כאן הם 1 עד 7, כמו שהשחקן רואה.
+// כשאין שקר, בכל קבוצה מספר ה"כן" זוגי. סכום הערכים של הקבוצות האי-זוגיות הוא מספר הקלף שבו שיקרו.
+export const GROUPS = [
+  { value: 4, cards: [4, 5, 6, 7] },
+  { value: 2, cards: [2, 3, 6, 7] },
+  { value: 1, cards: [1, 3, 5, 7] },
+];
+export const WEIGHTS = { 3: 8, 5: 4, 6: 2, 7: 1 };
+
+const magicCodes = PEOPLE.map((_, n) => hamming([0, 1, 2, 3].reduce((m, i) => m | (((n >> (3 - i)) & 1) << i), 0)));
+export const MAGIC_DECK = {
+  codes: magicCodes,
+  cards: [...Array(CARDS).keys()].map(c => PEOPLE.map((_, p) => p).filter(p => magicCodes[p][c])),
+};
+
+export const countYes = (answers, cards) => cards.reduce((n, c) => n + answers[c - 1], 0);
+export const fixLie = (answers, lie) => answers.map((a, c) => (c === lie ? 1 - a : a));
+
+// בדיוק החישוב שהקוסם עושה בראש
+export function magicDecode(answers) {
+  const sum = GROUPS.reduce((t, g) => t + (countYes(answers, g.cards) % 2 ? g.value : 0), 0);
+  const lie = sum ? sum - 1 : null, fixed = fixLie(answers, lie);
+  const person = Object.entries(WEIGHTS).reduce((t, [c, w]) => t + (fixed[c - 1] ? w : 0), 0);
+  return { person, lie };
+}
