@@ -25,3 +25,20 @@ test('מותר לשקר פעם אחת: 8 דמויות בכל קלף, ואין ד
     for (let p = 0; p < 16; p++) { const n = cards.filter(c => c.includes(p)).length; assert.ok(n > 0 && n < CARDS); }
   }
 });
+
+test('מותר לשקר פעם אחת, מצב פענוח: לכל חידה פתרון יחיד, והניקוד נכון', async () => {
+  const { makeRiddle, decode, scoreGuess, mismatches } = await load();
+  const lies = new Set();
+  for (let i = 0; i < 2000; i++) {
+    const r = makeRiddle();
+    lies.add(r.lie);
+    r.answers.forEach((a, c) => assert.equal(a, Number(r.deck.cards[c].includes(r.person) !== (c === r.lie))));
+    assert.deepEqual(decode(r.deck, r.answers), { person: r.person, lie: r.lie });
+    const other = (r.person + 1) % 16;
+    assert.ok(mismatches(r.deck, other, r.answers).length >= 2);
+    assert.equal(scoreGuess(r, r.person, r.lie), 3);
+    assert.equal(scoreGuess(r, r.person, r.lie === 0 ? null : 0), 1);
+    assert.equal(scoreGuess(r, other, r.lie), 0);
+  }
+  assert.equal(lies.size, 8, 'שקר בכל אחד מהקלפים, וגם בלי שקר');
+});
