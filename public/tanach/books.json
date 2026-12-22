@@ -109,7 +109,7 @@
     {
      "id": "song",
      "name": "שיר השירים",
-     "ready": false
+     "ready": true
     },
     {
      "id": "ruth",
