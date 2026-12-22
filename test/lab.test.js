@@ -258,3 +258,36 @@ test('sod: deal has no run, moves slide, win goes to the symbol owner', () => {
     }
   }
 });
+
+test('munach: talmudic division in whole coins', () => {
+  const { divide } = require('../lib/lab/munach')._;
+  const share = (bids, pot) => { const r = divide(bids, pot); return [...r.got, r.left]; };
+  assert.deepStrictEqual(share([2, 4, 6], 3), [1, 1, 1, 0]);
+  assert.deepStrictEqual(share([2, 4, 6], 6), [1, 2, 3, 0]);
+  assert.deepStrictEqual(share([2, 4, 6], 8), [1, 2, 4, 1]);
+  assert.deepStrictEqual(share([2, 4, 6], 9), [1, 3, 5, 0]);
+  assert.deepStrictEqual(share([2, 2], 9), [2, 2, 5]);
+});
+test('munach: picks stay secret, full game ends after 5 rounds', () => {
+  const m = require('../lib/lab/munach');
+  const st = start(m, 3);
+  for (let r = 1; r <= 5; r++) {
+    assert.throws(() => m.act(st, (st.dealer + 1) % 3, { type: 'pot', n: 6 }));
+    m.act(st, st.dealer, { type: 'pot', n: 6 });
+    m.act(st, 0, { type: 'pick', v: st.hands[0][0] });
+    assert.strictEqual(m.view(st, 1).myPick, null);
+    assert.strictEqual(m.view(st, 1).last, null);
+    assert.ok(!('picks' in m.view(st, 1)));
+    m.act(st, 1, { type: 'pick', v: st.hands[1][0] });
+    m.act(st, 2, { type: 'pick', v: st.hands[2][0] });
+    if (r < 5) m.act(st, (st.first + st.round) % 3, { type: 'next' });
+  }
+  assert.ok(m.finished(st) && m.winners(st).length >= 1);
+  assert.strictEqual(st.hands[0].length, 1);
+});
+test('munach: timeouts finish the game', () => {
+  const m = require('../lib/lab/munach');
+  const st = start(m, 4);
+  for (let i = 0; i < 40 && !m.finished(st); i++) m.tick(st, Date.now() + 1e9, rngOf(st));
+  assert.ok(m.finished(st));
+});
