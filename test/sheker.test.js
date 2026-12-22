@@ -42,3 +42,17 @@ test('מותר לשקר פעם אחת, מצב פענוח: לכל חידה פתר
   }
   assert.equal(lies.size, 8, 'שקר בכל אחד מהקלפים, וגם בלי שקר');
 });
+
+test('למדו את הקסם: החישוב בראש נותן את התשובה הנכונה בכל 128 המקרים', async () => {
+  const { MAGIC_DECK, CARDS, PEOPLE, GROUPS, magicDecode, countYes, decode } = await load();
+  MAGIC_DECK.cards.forEach(c => assert.equal(c.length, 8));
+  for (let person = 0; person < 16; person++) for (const lie of [null, ...Array(CARDS).keys()]) {
+    const answers = MAGIC_DECK.cards.map((card, c) => Number(card.includes(person) !== (c === lie)));
+    assert.deepEqual(magicDecode(answers), { person, lie });
+    assert.deepEqual(decode(MAGIC_DECK, answers), { person, lie });
+    if (lie === null) GROUPS.forEach(g => assert.equal(countYes(answers, g.cards) % 2, 0));
+  }
+  // הדוגמה מההסבר: ״כן״ בקלפים 2, 3, 7
+  const r = magicDecode([0, 1, 1, 0, 0, 0, 1]);
+  assert.equal(PEOPLE[r.person].name, 'דוד'); assert.equal(r.lie, 5);
+});

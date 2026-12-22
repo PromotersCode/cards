@@ -31,6 +31,19 @@ summary { cursor:pointer; font-weight:700; }
 h2:focus { outline:none; }
 .modes { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 0 14px; }
 .modes .btn[aria-pressed=true] { background:var(--accent); border-color:var(--accent); color:#fff; }
+.modes .wide { grid-column:1 / -1; }
+.strip { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; margin:12px 0; padding:0; }
+.cell { display:grid; justify-items:center; padding:6px 0; border:2px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); font:inherit; font-weight:700; min-width:0; }
+.cell { text-align:center; line-height:1.3; }
+.cell small { color:var(--soft); font-weight:600; font-size:.72rem; white-space:nowrap; }
+@media (max-width:350px) { .strip { gap:3px; } .cell small { font-size:.58rem; } }
+.cell .w { color:var(--accent); }
+.cell.on { border-color:var(--sel); background:#ffe9b0; }
+.cell.fixed, .cell[data-lie][aria-pressed=true] { border-color:var(--bad); background:#f8dcd6; }
+button.cell { cursor:pointer; }
+.person[aria-pressed=true] { border-color:var(--sel); background:#ffd77a; }
+.person b { font-size:.85rem; color:var(--soft); }
+.done { margin:4px 0; }
 .claims { display:grid; gap:8px; }
 .claim { display:block; width:100%; padding:8px 10px; border-radius:12px; border:2px solid var(--line); background:#fff; color:var(--ink); font:inherit; text-align:start; cursor:pointer; }
 .claim[aria-pressed=true] { border-color:var(--bad); background:#f8dcd6; }
@@ -54,7 +67,7 @@ h2:focus { outline:none; }
 </main>
 <script src="/share-result.js"></script>
 <script type="module">
-import { PEOPLE, CARDS, MAX_POINTS, makeDeck, mismatches, decode, makeRiddle, scoreGuess } from './logic.js';
+import { PEOPLE, CARDS, MAX_POINTS, makeDeck, mismatches, decode, makeRiddle, scoreGuess, GROUPS, WEIGHTS, MAGIC_DECK, countYes, fixLie, magicDecode } from './logic.js';
 const app = document.getElementById('app');
 const yn = v => (v ? 'כן' : 'לא');
 const face = p => `<span aria-hidden="true">${PEOPLE[p].icon}</span>${PEOPLE[p].name}`;
@@ -76,14 +89,14 @@ async function share(btn, text) {
 // מעבירים את הפוקוס לכותרת, כדי שקורא מסך יקריא את המסך החדש
 const focusTitle = () => app.querySelector('h2')?.focus();
 
-const modes = decoding => `<div class="modes"><button class="btn" id="m1" aria-pressed="${!decoding}">🤥 אתם משקרים</button><button class="btn" id="m2" aria-pressed="${decoding}">🕵️ אתם מפענחים</button></div>`;
+const modes = on => `<div class="modes"><button class="btn" id="m1" aria-pressed="${on === 1}">🤥 אתם משקרים</button><button class="btn" id="m2" aria-pressed="${on === 2}">🕵️ אתם מפענחים</button><button class="btn wide" id="m3" aria-pressed="${on === 3}">🎩 למדו את הקסם</button></div>`;
 
 function intro() {
   deck = makeDeck(); answers = [];
-  show(`${modes(false)}<p>בחרו בסתר דמות אחת וזכרו אותה. אל תלחצו עליה, ואל תגלו לנו!</p>
+  show(`${modes(1)}<p>בחרו בסתר דמות אחת וזכרו אותה. אל תלחצו עליה, ואל תגלו לנו!</p>
     ${grid(everyone)}
     <div class="box"><p style="margin:0">נראה לכם 7 קלפים, ובכל אחד נשאל אם הדמות שלכם נמצאת בו. <b>מותר לשקר פעם אחת</b>, באיזה קלף שתרצו, או לא לשקר בכלל. בסוף נגלה מי הדמות, וגם איפה שיקרתם.</p></div>
-    <button class="btn primary" id="go" style="width:100%">בחרתי, אפשר להתחיל</button>`, { go: ask, m2: decodeIntro });
+    <button class="btn primary" id="go" style="width:100%">בחרתי, אפשר להתחיל</button>`, { go: ask, m2: decodeIntro, m3: magicIntro });
 }
 
 function ask() {
@@ -149,12 +162,12 @@ function proof(person) {
 
 // ── המצב ההפוך: המחשב משקר והשחקן מפענח ──
 function decodeIntro() {
-  show(`${modes(true)}<p>עכשיו תורנו! נבחר דמות בסתר ונענה על כל 7 הקלפים. <b>אולי נשקר פעם אחת</b>, ואולי לא נשקר בכלל.</p>
+  show(`${modes(2)}<p>עכשיו תורנו! נבחר דמות בסתר ונענה על כל 7 הקלפים. <b>אולי נשקר פעם אחת</b>, ואולי לא נשקר בכלל.</p>
     <div class="box"><p style="margin-top:0"><b>מה צריך לגלות?</b></p>
       <p>1. מי הדמות: <b>נקודה אחת</b>.<br>2. באיזה קלף שיקרנו: <b>עוד 2 נקודות</b>, רק אם גם הדמות נכונה.</p>
       <p style="margin-bottom:0">💡 לחצו על דמות, והיא תסומן בכל הקלפים שבהם היא נמצאת. הדמות הנכונה מתאימה לכל התשובות שלנו, חוץ מאחת לכל היותר.</p></div>
     <button class="btn primary" id="go" style="width:100%">מתחילים! ${ROUNDS} סיבובים</button>`,
-  { m1: intro, go: () => { game = { round: 0, points: 0, marks: [] }; nextRound(); } });
+  { m1: intro, m3: magicIntro, go: () => { game = { round: 0, points: 0, marks: [] }; nextRound(); } });
 }
 
 function nextRound() {
@@ -209,7 +222,118 @@ function finalScore() {
   focusTitle();
 }
 
-if (location.hash === '#decode') decodeIntro(); else intro();
+// ── למדו את הקסם: חפיסה קבועה וחישוב בראש ──
+const numbered = (tag, attrs = () => '') => everyone.map(p => `<${tag} class="person"${attrs(p)}>${face(p)}<b>${p}</b></${tag}>`).join('');
+// שורת 7 התשובות. on: קלפים מודגשים, fixed: הקלף שתוקן (0 עד 6), weights: להציג כמה שווה כל קלף
+const strip = (a, { on = [], fixed = null, weights = false } = {}) => `<div class="strip">${a.map((v, c) => `<div class="cell${c === fixed ? ' fixed' : on.includes(c + 1) ? ' on' : ''}"><small>קלף ${c + 1}</small><span>${v ? '✓<br>כן' : '✗<br>לא'}</span>${weights ? `<b class="w" dir="ltr">${WEIGHTS[c + 1] ? `+${WEIGHTS[c + 1]}` : '&nbsp;'}</b>` : ''}</div>`).join('')}</div>`;
+const parity = n => (n % 2 ? 'אי-זוגי' : 'זוגי');
+const yesCount = n => (n === 0 ? 'אין אף ״כן״' : n === 1 ? 'יש ״כן״ אחד' : `יש ${n} ״כן״`);
+const sumText = list => (list.length ? `${list.join(' + ')}${list.length > 1 ? ` = ${list.reduce((a, b) => a + b, 0)}` : ''}` : '0');
+const groupLine = (a, g) => { const n = countYes(a, g.cards); return `<p class="done">✔ קלפים ${g.cards.join(', ')}: ${yesCount(n)}, ${parity(n)} ← <b>${n % 2 ? g.value : 0}</b></p>`; };
+const lieSum = a => sumText(GROUPS.filter(g => countYes(a, g.cards) % 2).map(g => g.value));
+const personSum = a => sumText(Object.entries(WEIGHTS).filter(([c]) => a[c - 1]).map(([, w]) => w));
+
+function magicIntro() {
+  show(`${modes(3)}<p>כאן <b>אתם</b> הקוסמים: חבר בוחר דמות, עונה על 7 קלפים ומשקר פעם אחת, ואתם מגלים הכול בחישוב בראש. החפיסה כאן קבועה, ולכל דמות יש מספר.</p>
+    <div class="box"><p class="q">שלב 1: איפה השקר?</p>
+      <p>סופרים כמה ״כן״ יש בכל קבוצת קלפים. אם המספר <b>אי-זוגי</b>, מוסיפים:</p>
+      <table><thead><tr><th>קלפים</th><th>מוסיפים</th></tr></thead><tbody>${GROUPS.map(g => `<tr><td>${g.cards.join(', ')}</td><td><b>${g.value}</b></td></tr>`).join('')}</tbody></table>
+      <p style="margin-bottom:0"><b>הסכום הוא מספר הקלף שבו שיקרו.</b> אם יצא 0, לא היה שקר.</p></div>
+    <div class="box"><p class="q">שלב 2: מי הדמות?</p>
+      <p>הופכים את התשובה השקרית, ומחברים רק את הקלפים האלה, אם התשובה בהם ״כן״:</p>
+      <table><thead><tr>${Object.keys(WEIGHTS).map(c => `<th>קלף ${c}</th>`).join('')}</tr></thead><tbody><tr>${Object.values(WEIGHTS).map(w => `<td><b>${w}</b></td>`).join('')}</tr></tbody></table>
+      <p style="margin-bottom:0"><b>הסכום הוא המספר של הדמות.</b></p></div>
+    <button class="btn primary" id="guided" style="width:100%">1. תרגול צעד אחר צעד</button>
+    <button class="btn" id="solo" style="width:100%;margin-top:8px">2. תרגול לבד, בלי עזרה</button>
+    <button class="btn" id="perform" style="width:100%;margin-top:8px">3. עושים את הקסם לחבר</button>
+    <details class="box"><summary>המספרים של הדמויות</summary><ul class="people">${numbered('li')}</ul></details>
+    <details class="box"><summary>למה זה עובד?</summary><p>כשעונים אמת, בכל קבוצה יש מספר זוגי של ״כן״. שקר אחד מקלקל רק את הקבוצות שהקלף שלו נמצא בהן, ולכל קלף יש צירוף אחר של קבוצות. לכן הקבוצות שהתקלקלו מצביעות בדיוק עליו.</p></details>`,
+  { m1: intro, m2: decodeIntro, guided: () => guided(), solo: () => solo(), perform: () => perform(0) });
+}
+
+const backToMagic = '<button class="btn" id="menu">חזרה להסבר</button>';
+
+// step 0 עד 2: שלוש הקבוצות. step 3: הדמות
+function guided(r = makeRiddle(Math.random, MAGIC_DECK), step = 0, note = '') {
+  const a = r.answers, done = GROUPS.slice(0, step).map(g => groupLine(a, g)).join('');
+  if (step < GROUPS.length) {
+    const g = GROUPS[step], n = countYes(a, g.cards);
+    const pick = odd => () => (n % 2 === odd ? guided(r, step + 1) : guided(r, step, `לא מדויק. ${yesCount(n)} בקלפים המסומנים. אז זה זוגי או אי-זוגי?`));
+    show(`<div class="box"><div class="hud"><span>איפה השקר? קבוצה ${step + 1} מתוך 3</span></div>${strip(a, { on: g.cards })}${done}
+        <h2 class="q" tabindex="-1">כמה ״כן״ יש בקלפים ${g.cards.join(', ')}?</h2><p role="status">${note}</p>
+        <div class="yesno"><button class="btn" id="even">זוגי (או 0)</button><button class="btn" id="odd">אי-זוגי: +${g.value}</button></div></div>${backToMagic}`,
+    { even: pick(0), odd: pick(1), menu: magicIntro });
+  } else {
+    const fixed = fixLie(a, r.lie);
+    show(`<div class="box">${done}<p class="verdict">${r.lie === null ? 'הסכום 0: לא היה שקר 😇' : `הסכום ${lieSum(a)}: השקר בקלף ${r.lie + 1}! הפכנו אותו ל״${yn(fixed[r.lie])}״`}</p>
+        ${strip(fixed, { fixed: r.lie, weights: true })}
+        <h2 class="q" tabindex="-1">חברו את הקלפים שיש בהם ״כן״. מי הדמות?</h2><p role="status">${note}</p>
+        <div class="people">${numbered('button', p => ` data-p="${p}"`)}</div></div>${backToMagic}`, { menu: magicIntro });
+    app.querySelectorAll('[data-p]').forEach(b => { b.onclick = () => (Number(b.dataset.p) === r.person ? magicDone(r, true, guided) : guided(r, step, 'עוד לא. מחברים רק את קלפים 3, 5, 6 ו-7, ורק אם כתוב בהם ״כן״.')); });
+  }
+  focusTitle();
+}
+
+function solo() {
+  const r = makeRiddle(Math.random, MAGIC_DECK);
+  let person = null, lie;
+  show(`<div class="box"><h2 class="q" tabindex="-1">אלה התשובות של החבר. באיזה קלף השקר?</h2>
+      <div class="strip">${r.answers.map((v, c) => `<button class="cell" data-lie="${c}" aria-pressed="false"><small>קלף ${c + 1}</small><span>${v ? '✓<br>כן' : '✗<br>לא'}</span></button>`).join('')}</div>
+      <button class="claim" data-lie="none" aria-pressed="false">😇 לא היה שקר</button>
+      <p class="q" style="margin-top:14px">ומי הדמות?</p><div class="people">${numbered('button', p => ` data-p="${p}" aria-pressed="false"`)}</div>
+      <button class="btn primary" id="check" style="width:100%" disabled>בדיקה</button></div>${backToMagic}`,
+  { menu: magicIntro, check: () => magicDone(r, person === r.person && lie === r.lie, solo) });
+  const update = () => {
+    app.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.p) === person));
+    app.querySelectorAll('[data-lie]').forEach(b => b.setAttribute('aria-pressed', lie !== undefined && b.dataset.lie === String(lie ?? 'none')));
+    document.getElementById('check').disabled = person === null || lie === undefined;
+  };
+  app.querySelectorAll('[data-p]').forEach(b => { b.onclick = () => { person = Number(b.dataset.p); update(); }; });
+  app.querySelectorAll('[data-lie]').forEach(b => { b.onclick = () => { lie = b.dataset.lie === 'none' ? null : Number(b.dataset.lie); update(); }; });
+  focusTitle();
+}
+
+function magicDone(r, ok, again) {
+  const fixed = fixLie(r.answers, r.lie);
+  show(`<div class="box center"><p class="verdict">${ok ? '🎩 קסם! חישבתם נכון' : '😅 לא הפעם. כך מחשבים:'}</p>
+      <div class="found pop" aria-hidden="true">${PEOPLE[r.person].icon}</div><h2 class="big" tabindex="-1">${PEOPLE[r.person].name}</h2>
+      <p class="verdict">${r.lie === null ? 'בלי שקר 😇' : `השקר בקלף ${r.lie + 1} 🤥`}</p></div>
+    <div class="box"><b>איפה השקר?</b>${strip(r.answers, { fixed: r.lie })}${GROUPS.map(g => groupLine(r.answers, g)).join('')}<p>סכום: <b>${lieSum(r.answers)}</b></p>
+      <b>מי הדמות?</b>${strip(fixed, { fixed: r.lie, weights: true })}<p style="margin-bottom:0">סכום: <b>${personSum(fixed)}</b>, וזה המספר של ${PEOPLE[r.person].name}.</p></div>
+    <div class="row"><button class="btn primary" id="again">עוד תרגיל</button>${backToMagic}</div>`, { again: () => again(), menu: magicIntro });
+  focusTitle();
+}
+
+// מציגים את הקלפים לחבר. הוא עונה בקול, והקוסם מחשב. בסוף אפשר להזין את התשובות ולבדוק
+function perform(n) {
+  if (n === 0) {
+    show(`<div class="box"><h2 class="q" tabindex="-1">איך מציגים את הקסם</h2>
+        <p>1. החבר בוחר בסתר דמות מהרשימה.<br>2. מראים לו את 7 הקלפים. בכל קלף הוא אומר בקול ״כן״ או ״לא״, ומותר לו לשקר פעם אחת.<br>3. אתם זוכרים את התשובות (אפשר לרשום), מחשבים, ומגלים את הדמות ואת השקר!</p>
+        <p style="margin-bottom:0">💡 את המספרים של הדמויות הסתרנו, כדי שהחבר לא יגלה את הסוד.</p></div>
+      <ul class="people">${everyone.map(p => `<li class="person">${face(p)}</li>`).join('')}</ul>
+      <button class="btn primary" id="go" style="width:100%">החבר בחר, לקלף הראשון</button><div class="row">${backToMagic}</div>`, { go: () => perform(1), menu: magicIntro });
+  } else if (n <= CARDS) {
+    show(`<div class="box"><div class="hud"><span>קלף ${n} מתוך ${CARDS}</span></div><h2 class="q" tabindex="-1" style="margin-top:14px">הדמות שלך נמצאת בקלף הזה?</h2>
+        ${grid(MAGIC_DECK.cards[n - 1])}<p class="muted center">עונים בקול, כן או לא</p>
+        <div class="yesno"><button class="btn" id="prev">הקודם</button><button class="btn primary" id="next">${n === CARDS ? 'סיימנו' : 'הבא'}</button></div></div>`,
+    { prev: () => perform(n - 1), next: () => perform(n + 1) });
+  } else {
+    show(`<div class="box center"><div class="found" aria-hidden="true">🎩</div><h2 class="verdict" tabindex="-1">עכשיו תורו של הקוסם!</h2><p>חשבו בראש, והכריזו על הדמות ועל השקר.</p></div>
+      <details class="box"><summary>הצצה לקוסמים: בדיקת החישוב</summary><p>סמנו את הקלפים שבהם החבר ענה ״כן״:</p>
+        <div class="strip">${MAGIC_DECK.cards.map((_, c) => `<button class="cell" data-c="${c}" aria-pressed="false" aria-label="קלף ${c + 1}"><small>קלף</small><span>${c + 1}</span></button>`).join('')}</div>
+        <button class="btn" id="peek">מה התשובה?</button><p id="out" role="status"></p></details>
+      <div class="row"><button class="btn primary" id="again">קסם נוסף</button>${backToMagic}</div>`,
+    { again: () => perform(0), menu: magicIntro, peek: () => {
+      const { person, lie } = magicDecode(a);
+      document.getElementById('out').innerHTML = `<b>${PEOPLE[person].icon} ${PEOPLE[person].name}</b>, ${lie === null ? 'בלי שקר' : `והשקר בקלף ${lie + 1}`}.`;
+    } });
+    const a = Array(CARDS).fill(0);
+    app.querySelectorAll('[data-c]').forEach(b => { b.onclick = () => { const c = Number(b.dataset.c); a[c] = 1 - a[c]; b.setAttribute('aria-pressed', a[c] === 1); b.classList.toggle('on', a[c] === 1); document.getElementById('out').textContent = ''; }; });
+  }
+  focusTitle();
+}
+
+({ '#decode': decodeIntro, '#magic': magicIntro }[location.hash] || intro)();
 </script>
 </body>
 </html>
