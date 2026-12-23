@@ -17,7 +17,9 @@
   .qz-hero h1 { font-family: Fredoka, Rubik, sans-serif; font-size: clamp(2rem, 5vw, 3.2rem); margin: 0 0 12px; line-height: 1.15; }
   .qz-hero p { font-size: 1.15rem; max-width: 640px; margin: 0; }
   .qz-hero .bank { display: inline-block; margin-top: 18px; padding: 8px 16px; border-radius: 14px; background: rgba(255,255,255,.16); font-size: 1rem; }
-  .qz-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; margin: 74px 0 34px; }
+  .qz-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; margin: 0 0 34px; }
+  .qz-h { font-family: Fredoka, Rubik, sans-serif; font-size: 1.7rem; margin: 0 0 16px; padding-top: 10px; }
+  #together { padding-top: 74px; }
   .qz { background: #fff; border-radius: 26px; padding: 24px; box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: flex-start; }
   .qz-ico { width: 72px; height: 72px; border-radius: 20px; display: grid; place-items: center; font-size: 2.2rem; background: var(--soft); }
   .qz h2 { font-family: Fredoka, Rubik, sans-serif; font-size: 1.5rem; margin: 14px 0 4px; }
@@ -35,6 +37,7 @@
   <div class="wrap">
     <a href="/" class="logo" aria-label="מנאטינג, לעמוד הבית"><span class="logo-mark"></span><span class="logo-text"><b data-store-name>מנאטינג</b><small data-tagline>חנות קלפים</small></span></a>
     <nav class="nav" aria-label="ניווט ראשי">
+      <a href="#together">ביחד</a>
       <a href="#quizzes">החידונים</a>
       <a href="/account.html">האזור האישי</a>
       <a href="/#contact">צור קשר</a>
@@ -48,13 +51,31 @@
   <div class="wrap">
     <h1>חידונים</h1>
     <p>יותר מ-6,600 שאלות אמריקאיות על רש״י, תנ״ך, ארמית וציונות. אחרי כל תשובה מקבלים הסבר וצוברים נקודות. בחינם ובלי הרשמה.</p>
-    <p style="margin-top:10px">⚔️ חדש: בסוף כל חידון אפשר לשלוח אתגר לחבר, עם אותן שאלות בדיוק.</p>
+    <p style="margin-top:10px">⚔️ בסוף כל חידון אפשר לשלוח אתגר לחבר, עם אותן שאלות בדיוק.</p>
     <span class="bank" id="bank" hidden></span>
   </div>
 </section>
 
 <main class="page-body" style="padding-top:0">
   <div class="wrap">
+    <h2 class="qz-h" id="together">משחקים ביחד</h2>
+    <div class="qz-list">
+      <article class="qz" style="--c:#c2410c;--soft:#fdeadb">
+        <div class="qz-ico" aria-hidden="true">📣</div>
+        <h2>חידון חי</h2>
+        <p>פותחים, שולחים קוד, וכולם עונים על אותה שאלה מהטלפון. כל אחד לעצמו, או בקבוצות שחייבות להסכים על תשובה.</p>
+        <p class="qz-n">מתאים למשפחה, לכיתה ולסניף, עד 24 טלפונים</p>
+        <div class="qz-go"><a href="/quizzes/live.html" class="btn">לחידון חי ←</a></div>
+      </article>
+      <article class="qz" style="--c:#0f766e;--soft:#ddf3f0">
+        <div class="qz-ico" aria-hidden="true">📅</div>
+        <h2>החידון השבועי</h2>
+        <p>10 שאלות רש״י על פרשת השבוע, אותן שאלות לכולם. פותחים קבוצה ורואים מי מוביל בטבלה.</p>
+        <p class="qz-n">כל אחד עונה מתי שנוח לו, עד סוף השבוע</p>
+        <div class="qz-go"><a href="/quizzes/weekly.html" class="btn">לחידון השבועי ←</a></div>
+      </article>
+    </div>
+    <h2 class="qz-h">כל החידונים</h2>
     <div class="qz-list" id="quizzes">
       <article class="qz" id="parasha" style="--c:#8a5a2b;--soft:#f6ead8">
         <div class="qz-ico" aria-hidden="true">📖</div>

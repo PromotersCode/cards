@@ -20,6 +20,9 @@ const mailer = require('./lib/mailer');
 const games = require('./lib/games');
 const pampam = require('./lib/pampam');
 const lab = require('./lib/lab/engine');
+const quizdata = require('./lib/quizdata');
+const quizlive = require('./lib/quizlive');
+const weekly = require('./lib/weekly');
 
 const app = express();
 app.set('trust proxy', true); // Cloud Run יושב מאחורי פרוקסי של גוגל
@@ -93,6 +96,7 @@ app.get('/g/:code', async (req, res) => {
   const g = await store.getGame(code).catch(() => null);
   const ach = { kings: 'kings', wars: 'wars', avarnu: 'avarnu' }[g?.theme] || 'play';
   if (g?.game === 'dla' || g?.game === 'klasbit') return res.redirect(`/${g.game}.html?c=${code}`);
+  if (g?.game === 'quizlive') return res.redirect(`/quizzes/live.html?c=${code}`);
   if (String(g?.game || '').startsWith('lab-')) return res.redirect(`/lab.html?g=${g.game.slice(4)}&c=${code}`);
   res.redirect(`/${g?.game === 'pampam' ? (g.deck === 'tarmil' ? 'tarmil' : 'pampam') : ach}.html?c=${code}`);
 });
@@ -161,6 +165,31 @@ app.post('/api/lab/:code/act', async (req, res) => {
   await lab.act(code, player(req), req.body.action);
   res.json(await lab.view(code, player(req)));
 });
+// ── חידונים חברתיים: חינם ובלי הרשמה, כמו שאר החידונים ──
+app.use(['/api/live', '/api/weekly'], (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+const quizHits = new Map();
+const quizLimit = req => {
+  const t = Date.now(), hits = (quizHits.get(req.ip) || []).filter(x => t - x < 3600e3);
+  if (hits.length >= 30) throw Object.assign(new Error('פתחתם הרבה חידונים. נסו שוב בעוד שעה'), { isUser: true, status: 429 });
+  if (quizHits.size > 5000) quizHits.clear();
+  quizHits.set(req.ip, [...hits, t]);
+};
+app.get('/api/live/catalog', (req, res) => res.json(quizdata.catalog()));
+app.post('/api/live', async (req, res) => { quizLimit(req); res.json(await quizlive.create(req.body)); });
+app.post('/api/live/:code/join', async (req, res) => res.json(await quizlive.join(req.params.code, req.body)));
+app.get('/api/live/:code', async (req, res) => res.json(await quizlive.view(req.params.code, player(req), req.query.v)));
+app.post('/api/live/:code/:action', async (req, res) => {
+  await quizlive.act(req.params.code, player(req), req.params.action, req.body);
+  res.json(await quizlive.view(req.params.code, player(req)).catch(e => (e.status === 403 ? { left: true } : Promise.reject(e))));
+});
+app.get('/api/weekly', async (req, res) => res.json(await weekly.current()));
+app.post('/api/weekly/check', async (req, res) => res.json(await weekly.check(req.body)));
+app.post('/api/weekly/groups', async (req, res) => { quizLimit(req); res.json(await weekly.create(req.body)); });
+app.get('/api/weekly/groups/:code/name', async (req, res) => res.json(await weekly.peek(req.params.code)));
+app.post('/api/weekly/groups/:code/join', async (req, res) => res.json(await weekly.join(req.params.code, req.body)));
+app.get('/api/weekly/groups/:code', async (req, res) => res.json(await weekly.view(req.params.code, player(req))));
+app.post('/api/weekly/groups/:code/submit', async (req, res) => res.json(await weekly.submit(req.params.code, player(req), req.body)));
+app.post('/api/weekly/groups/:code/remove', async (req, res) => res.json(await weekly.remove(req.params.code, player(req), req.body.pid)));
 // פעם פעם
 app.use('/api/pam', (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
 app.post('/api/pam', async (req, res) => {

@@ -1,0 +1,30 @@
+.forms { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); }
+.forms .box { margin:0; }
+h2 { font-family:Fredoka,Rubik,sans-serif; margin:0 0 6px; font-size:1.3rem; }
+label.f { display:block; font-weight:600; margin-top:10px; }
+.inp { display:block; width:100%; min-height:44px; margin-top:4px; padding:8px 12px; border-radius:12px; border:2px solid var(--line); background:#fff; color:var(--ink); font:inherit; }
+.code { font-family:Fredoka,Rubik,sans-serif; font-size:clamp(2.4rem,14vw,4rem); font-weight:700; letter-spacing:.12em; line-height:1.1; direction:ltr; margin:4px 0; }
+.people { display:flex; flex-wrap:wrap; gap:8px; list-style:none; margin:8px 0 0; padding:0; }
+.people li { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:99px; background:#f3e9d4; overflow-wrap:anywhere; }
+.people li.done { background:#e3f3e8; }
+.x { min-width:32px; min-height:32px; border:0; border-radius:50%; background:none; color:var(--bad); font:inherit; cursor:pointer; }
+.teams { display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); }
+.tm { border:2px solid var(--t); border-radius:14px; padding:10px; background:#fff; }
+.tm h3 { margin:0; font-size:1rem; display:flex; justify-content:space-between; gap:6px; }
+.tm h3::before { content:""; width:14px; height:14px; border-radius:50%; background:var(--t); align-self:center; flex:none; }
+.tm h3 span { margin-inline-end:auto; }
+.tm.me { box-shadow:0 0 0 3px var(--t); }
+.t0{--t:#2f6fc1}.t1{--t:#c93c33}.t2{--t:#2a8a4c}.t3{--t:#b98500}.t4{--t:#7d45b8}.t5{--t:#cf6414}
+.clock { font-family:Fredoka,Rubik,sans-serif; font-size:1.5rem; min-width:2.2em; text-align:end; font-variant-numeric:tabular-nums; }
+.clock.low { color:var(--bad); }
+.who { display:block; font-size:.85rem; color:var(--soft); font-weight:600; }
+.board { width:100%; border-collapse:collapse; margin-top:8px; }
+.board th { text-align:start; font-size:.85rem; color:var(--soft); font-weight:600; }
+.board th, .board td { padding:8px 6px; border-bottom:1px solid var(--line); }
+.board td:first-child, .board th:first-child { width:2.2em; }
+.board .nm { overflow-wrap:anywhere; }
+.board .num { text-align:center; white-space:nowrap; }
+.board tr.me td { background:#fdf0d5; font-weight:700; }
+.err { color:var(--bad); font-weight:600; min-height:1.5em; margin:8px 0 0; }
+.note { padding:12px; border-radius:12px; background:#f3e9d4; margin:10px 0; }
+.opt:disabled { color:var(--ink); cursor:default; }

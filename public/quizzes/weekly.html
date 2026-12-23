@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3b2c1c">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/parasha/parasha.css"><link rel="stylesheet" href="/quizzes/social.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>החידון השבועי: רש״י על פרשת השבוע | מנאטינג</title>
+<meta name="description" content="10 שאלות רש״י על פרשת השבוע, זהות לכולם, עם טבלה למשפחה, לכיתה או לסניף. בחינם ובלי הרשמה.">
+</head>
+<body>
+<header class="top"><a href="/quizzes/">→ כל החידונים</a><a href="/">מנאטינג</a></header>
+<main class="wrap" id="app"></main>
+<script type="module">
+import { esc, $, api, store, myName, saveName, share, ranked, medal } from '/quizzes/social.js';
+const app = $('app'), code7 = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 7);
+const invited = code7(new URLSearchParams(location.search).get('g'));
+const groups = () => store.get('weekly:groups', []), setGroups = g => store.set('weekly:groups', g);
+let w, ans, i = 0, result = null;
+const save = () => store.set('weekly:answers', { week: w.week, answers: ans, done: !!result });
+const full = () => ans.every(a => a != null);
+
+async function boot() {
+  try { w = await api('/api/weekly'); } catch (e) { app.innerHTML = `<p class="err">${esc(e.message)}</p><button class="btn" onclick="location.reload()">ניסיון נוסף</button>`; return; }
+  const s = store.get('weekly:answers', null);
+  ans = s?.week === w.week && s.answers?.length === w.total ? s.answers : w.questions.map(() => null);
+  if (s?.done && s.week === w.week && full()) { try { result = await api('/api/weekly/check', { body: { week: w.week, answers: ans } }); } catch { /* יוצג כחידון שעוד לא הוגש */ } }
+  home();
+}
+function home(msg = '') {
+  const started = ans.some(a => a != null);
+  app.innerHTML = `<h1>📅 החידון השבועי: ${esc(w.parasha)}</h1>
+    <p class="muted">${w.total} שאלות רש״י, אותן שאלות לכולם. עונים פעם אחת, והחידון מתחלף ביום ראשון.${w.holiday ? ' השבת היא חג, אז לומדים את הפרשה הבאה בתור.' : ''}</p>
+    ${result ? `<section class="box center"><p class="big">${result.right} מתוך ${w.total}</p><p>${result.score} נקודות מתוך ${w.maxScore}</p><div class="row" style="justify-content:center"><button class="btn" id="sol">📖 התשובות וההסברים</button><button class="btn primary" id="shr">📤 שיתוף התוצאה</button></div><p class="muted" id="cp" role="status"></p></section>`
+      : `<section class="box center"><button class="btn primary" id="go">${full() ? 'חזרה לחידון והגשה ←' : started ? 'ממשיכים בחידון ←' : 'מתחילים את החידון ←'}</button><p class="muted">התוצאה והתשובות מופיעות בסוף.</p></section>`}
+    <div id="tables"></div>
+    <section class="box"><label class="f" for="name" style="margin-top:0">השם שלך בטבלה</label><input class="inp" id="name" maxlength="16" autocomplete="nickname" value="${esc(myName().slice(0, 16))}"><p class="muted" style="margin:6px 0 0">כל מי שבקבוצה רואה את השם. לילדים מספיק שם פרטי.</p><p class="err" id="err" role="alert">${esc(msg)}</p></section>
+    <div class="forms"><section class="box" id="jbox"><h2>הצטרפות לקבוצה</h2><p id="jname" class="muted">קיבלתם קוד מהמשפחה, מהכיתה או מהסניף?</p><label class="f" for="code">קוד הקבוצה</label><input class="inp" id="code" maxlength="7" autocomplete="off" dir="ltr" value="${esc(invited && !groups().some(g => g.code === invited) ? invited : '')}"><div class="row"><button class="btn primary" id="join">הצטרפות ←</button></div></section>
+    <section class="box"><h2>קבוצה חדשה</h2><p class="muted">טבלה משותפת לכל השבועות.</p><label class="f" for="gname">שם הקבוצה</label><input class="inp" id="gname" maxlength="30" placeholder="למשל: כיתה ו׳2" autocomplete="off"><div class="row"><button class="btn" id="make">פתיחת קבוצה ←</button></div></section></div>
+    <p class="muted" style="font-size:.9rem">התוכן עדיין ממתין לבדיקה של איש תוכן. אם מצאתם טעות, נשמח לשמוע.</p>`;
+  if (result) { $('sol').onclick = solution; $('shr').onclick = async () => { $('cp').textContent = await share(`📅 עניתי נכון על ${result.right} מתוך ${w.total} בחידון השבועי על פרשת ${w.parasha}!\n\n👈 אותן שאלות מחכות גם לך:\n${location.origin}/quizzes/weekly.html`); }; }
+  else $('go').onclick = () => { const k = ans.findIndex(a => a == null); i = k < 0 ? w.total - 1 : k; play(); };
+  const err = m => { $('err').textContent = m; };
+  let busy = false;
+  const enter = async (url, body) => {
+    const name = $('name').value.trim();
+    if (!name) { err('כתבו קודם את השם שלכם'); $('name').focus(); return; }
+    if (busy) return; busy = true;
+    try {
+      const r = await api(url, { body: { ...body, name } });
+      saveName(name); setGroups([...groups(), { code: r.code, pid: r.pid, secret: r.secret }]);
+      history.replaceState(null, '', location.pathname);
+      home(await submitAll());
+    } catch (e) { err(e.message); } finally { busy = false; }
+  };
+  $('join').onclick = () => { const c = code7($('code').value); if (c.length !== 7) return err('הקוד הוא 7 אותיות או ספרות'); if (groups().some(g => g.code === c)) return err('אתם כבר בקבוצה הזאת'); enter(`/api/weekly/groups/${c}/join`, {}); };
+  $('make').onclick = () => { const n = $('gname').value.trim(); if (!n) { err('איך קוראים לקבוצה?'); return $('gname').focus(); } enter('/api/weekly/groups', { group: n }); };
+  if ($('code').value) api(`/api/weekly/groups/${$('code').value}/name`).then(g => { const e = $('jname'); if (e) e.innerHTML = `הוזמנתם לקבוצה <b>${esc(g.name)}</b>. כתבו שם ולחצו על הצטרפות.`; }).catch(e => { if ($('err')) err(e.message); });
+  tables();
+}
+// שולח את התשובות לכל הקבוצות. בקבוצה שכבר הוגש אליה התוצאה לא משתנה
+async function submitAll() {
+  if (!result) return '';
+  const bad = (await Promise.all(groups().map(g => api(`/api/weekly/groups/${g.code}/submit`, { body: { week: w.week, answers: ans }, auth: g }).then(() => null, e => e)))).filter(Boolean);
+  return bad.length ? `חלק מהתוצאות לא נשלחו לטבלה: ${bad[0].message}` : '';
+}
+async function tables() {
+  const box = $('tables'), list = groups();
+  if (!list.length) return;
+  box.innerHTML = '<p class="muted">טוען את הטבלאות…</p>';
+  const got = await Promise.all(list.map(async g => {
+    try {
+      let t = await api(`/api/weekly/groups/${g.code}`, { auth: g });
+      if (result && !t.rows.find(r => r.pid === t.me).now) t = await api(`/api/weekly/groups/${g.code}/submit`, { body: { week: w.week, answers: ans }, auth: g }); // הגשה שנקטעה
+      return { g, t };
+    } catch (e) { return { g, e }; }
+  }));
+  if (!box.isConnected) return;
+  const gone = got.filter(x => x.e && (x.e.status === 403 || x.e.status === 404)).map(x => x.g.code);
+  if (gone.length) setGroups(groups().filter(g => !gone.includes(g.code)));
+  box.innerHTML = got.filter(x => !gone.includes(x.g.code)).map(({ g, t, e }) => {
+    if (e) return `<section class="box"><p class="err">${esc(e.message)}</p></section>`;
+    const rows = ranked(t.rows, r => (r.now ? r.now.score + 1 : 0) * 1e6 + r.total);
+    return `<section class="box" data-g="${g.code}"><h2>👥 ${esc(t.name)}</h2><p class="muted" style="margin:0">קוד: <b dir="ltr">${g.code}</b></p>
+      <table class="board"><thead><tr><th></th><th>שם</th><th class="num">השבוע</th><th class="num">סה״כ</th></tr></thead><tbody>${rows.map(r => `<tr${r.pid === t.me ? ' class="me"' : ''}><td>${r.now ? medal(r.place) : ''}</td><td class="nm">${esc(r.name)}${t.owner && r.pid !== t.me ? ` <button class="x" data-rm="${r.pid}" data-n="${esc(r.name)}" aria-label="להוציא את ${esc(r.name)}">✕</button>` : ''}</td><td class="num">${r.now ? `${r.now.right}/${t.total} · ${r.now.score}` : '<span class="muted">טרם</span>'}</td><td class="num">${r.total}</td></tr>`).join('')}</tbody></table>
+      <div class="row"><button class="btn primary" data-inv>📤 הזמנה לקבוצה</button><button class="btn" data-out>יציאה מהקבוצה</button></div><p class="muted" data-cp role="status"></p></section>`;
+  }).join('');
+  for (const { g, t } of got) {
+    const s = box.querySelector(`[data-g="${g.code}"]`); if (!s) continue;
+    s.querySelector('[data-inv]').onclick = async () => { s.querySelector('[data-cp]').textContent = await share(`📅 הצטרפו לקבוצה ״${t.name}״ בחידון השבועי על פרשת השבוע!\n10 שאלות רש״י, אותן שאלות לכולם. מי יוביל בטבלה?\n\nקוד הקבוצה: ${g.code}\n${location.origin}/quizzes/weekly.html?g=${g.code}`); };
+    const rm = async pid => { try { await api(`/api/weekly/groups/${g.code}/remove`, { body: { pid }, auth: g }); if (pid === t.me) setGroups(groups().filter(x => x.code !== g.code)); home(); } catch (e) { s.querySelector('[data-cp]').textContent = e.message; } };
+    s.querySelector('[data-out]').onclick = () => { if (confirm(`לצאת מהקבוצה ״${t.name}״? כל התוצאות שלך בה יימחקו.`)) rm(t.me); };
+    s.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { if (confirm(`להוציא את ${b.dataset.n} מהקבוצה? התוצאות יימחקו.`)) rm(b.dataset.rm); });
+  }
+}
+const card = (q, k) => `<div class="ref">${esc(q.ref)} · ${q.points} נקודות</div>${q.verse ? `<div class="verse">${esc(q.verse)}</div>` : ''}<p class="q">${k + 1}. ${esc(q.q)}</p>`;
+function play() {
+  const q = w.questions[i], last = i === w.total - 1;
+  app.innerHTML = `<div class="hud"><span>📅 ${esc(w.parasha)}</span><span>שאלה ${i + 1} מתוך ${w.total}</span></div><div class="bar"><i style="width:${ans.filter(a => a != null).length / w.total * 100}%"></i></div>
+    <section class="box">${card(q, i)}<div class="opts" role="group" aria-label="תשובות">${q.options.map((t, k) => `<button class="opt${ans[i] === k ? ' sel' : ''}" data-k="${k}" aria-pressed="${ans[i] === k}"><span class="n">${k + 1}</span><span>${esc(t)}</span></button>`).join('')}</div>
+    <div class="row">${i ? '<button class="btn" id="prev">→ הקודמת</button>' : ''}<button class="btn primary" id="next" ${ans[i] == null ? 'disabled' : ''}>${last ? 'הגשת החידון ←' : 'לשאלה הבאה ←'}</button></div><p class="err" id="err" role="alert"></p></section>
+    <p><button class="btn" id="back">שמירה וחזרה</button></p>`;
+  app.querySelectorAll('.opt').forEach(b => b.onclick = () => { ans[i] = +b.dataset.k; save(); app.querySelectorAll('.opt').forEach((x, k) => { x.classList.toggle('sel', k === ans[i]); x.setAttribute('aria-pressed', k === ans[i]); }); $('next').disabled = false; });
+  if (i) $('prev').onclick = () => { i--; play(); };
+  $('back').onclick = () => home();
+  $('next').onclick = async () => {
+    if (!last) { i++; return play(); }
+    $('next').disabled = true;
+    try { result = await api('/api/weekly/check', { body: { week: w.week, answers: ans } }); save(); home(await submitAll()); scrollTo(0, 0); }
+    catch (e) { $('err').textContent = e.message; $('next').disabled = false; }
+  };
+}
+function solution() {
+  app.innerHTML = `<h1>📖 התשובות וההסברים</h1><p><button class="btn" id="b1">↩ חזרה</button></p>${w.questions.map((q, k) => { const s = result.solution[k]; return `<section class="box">${card(q, k)}<div class="opts">${q.options.map((t, j) => `<div class="opt static${j === s.ok ? ' ok' : j === ans[k] ? ' bad' : ''}"><span class="n">${j + 1}</span><span>${esc(t)}${j === ans[k] ? ' <b>(התשובה שלך)</b>' : ''}</span></div>`).join('')}</div><div class="explain"><b>${ans[k] === s.ok ? '✓ נכון' : '✗ לא נכון'}</b>${esc(s.explain)}</div></section>`; }).join('')}<p><button class="btn" id="b2">↩ חזרה</button></p>`;
+  $('b1').onclick = $('b2').onclick = () => { home(); scrollTo(0, 0); }; scrollTo(0, 0);
+}
+boot();
+</script>
+</body>
+</html>
