@@ -55,3 +55,9 @@ h1 { font-family:Fredoka,Rubik,sans-serif; font-size:clamp(1.5rem,5vw,2.1rem); m
 .sumlist .good, .sumlist .wrong { flex:none; min-width:4em; white-space:nowrap; }
 .sumlist .good { color:var(--ok); font-weight:700; }
 .sumlist .wrong { color:var(--bad); font-weight:700; }
+.versus { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:12px 0; }
+.versus div { display:grid; gap:2px; padding:12px; border-radius:12px; background:#f3e9d4; overflow-wrap:anywhere; }
+.versus b { font-size:2.4rem; line-height:1.1; font-family:Fredoka,Rubik,sans-serif; }
+.chname { display:block; width:100%; max-width:280px; min-height:44px; margin-top:6px; padding:8px 12px; border-radius:12px; border:2px solid var(--line); background:#fff; color:var(--ink); font:inherit; }
+#chmsg { overflow-wrap:anywhere; white-space:pre-line; }
+.sumlist .them { display:block; color:var(--soft); font-size:.9rem; }

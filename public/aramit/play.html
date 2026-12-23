@@ -13,6 +13,7 @@
 <main class="wrap" id="app" aria-live="polite"></main>
 <script type="module">
 import { shuffle, pick, byLevel, ROUND, LEVELS, grade, streakBonus } from '/parasha/quiz.js';
+import { decode, introHtml, versusHtml, sendHtml, wireSend } from '/parasha/challenge.js';
 const id = (new URLSearchParams(location.search).get('b') || 'berakhot').replace(/[^a-z_]/g, '');
 const app = document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -27,6 +28,8 @@ try {
 } catch { app.innerHTML = '<p>המסכת לא נמצאה. <a href="/aramit/">חזרה לרשימה</a></p>'; throw 0; }
 document.title = `חידון ארמית: ${id === 'all' ? '' : 'מסכת '}${data.name} | מנאטינג`;
 let level = new URLSearchParams(location.search).get('l');
+const title = document.title.split(' | ')[0];
+let ch = LEVELS[level] ? decode(new URLSearchParams(location.search), data.questions) : null; // אתגר מחבר, אם הגיעו מקישור כזה
 let bestKey, qs, i, score, streak, right, answered, hintUsed, finalDone, wasBest;
 const best = l => Number(localStorage.getItem(`aramit:${id}:${l}${sfx()}:best`) || 0);
 const L = () => LEVELS[level];
@@ -41,21 +44,29 @@ let atEnd = localStorage.getItem('quiz:feedback') === 'end';
 const bank = () => Number(localStorage.getItem('parasha:bank') || 0);
 const setBank = n => localStorage.setItem('parasha:bank', Math.max(0, n));
 
+const fbRow = () => `<div class="row" style="justify-content:center;margin:10px 0" role="group" aria-label="מתי לראות אם צדקתי"><span class="muted" style="flex:1 1 100%;text-align:center">מתי לראות אם צדקתי?</span>${[[false, 'אחרי כל שאלה'], [true, 'סיכום בסוף']].map(([v, t]) => `<button class="btn fbm${v === atEnd ? ' primary' : ''}" data-v="${v ? 'end' : 'now'}" aria-pressed="${v === atEnd}">${t}</button>`).join('')}</div>`;
+const wireFb = redraw => app.querySelectorAll('.fbm').forEach(b => b.onclick = () => { atEnd = b.dataset.v === 'end'; localStorage.setItem('quiz:feedback', b.dataset.v); redraw(); });
+function challengeIntro() {
+  app.innerHTML = `${introHtml(ch, title, level)}${fbRow()}<div class="row" style="justify-content:center"><button class="btn primary" id="chgo">קדימה, מתחילים ←</button><button class="btn" id="chno">לחידון רגיל</button></div></section>`;
+  wireFb(challengeIntro);
+  document.getElementById('chgo').onclick = start;
+  document.getElementById('chno').onclick = menu;
+}
 function menu() {
-  level = null; history.replaceState(null, '', `?b=${id}`);
+  ch = null; level = null; history.replaceState(null, '', `?b=${id}`);
   app.innerHTML = `<h1>${id === 'all' ? '' : 'מסכת '}${esc(data.name)}</h1><p class="muted">${esc(data.intro)}</p>
     ${pool() > ROUND ? `<div class="row" style="justify-content:center;margin:10px 0" role="group" aria-label="אורך המבחן"><span class="muted">אורך המבחן:</span>${[ROUND, 20].map(n => `<button class="btn lenb${n === len ? ' primary' : ''}" data-n="${n}" aria-pressed="${n === len}">${n} שאלות</button>`).join('')}</div>${len === 20 ? '<p class="muted" style="text-align:center">כל מבחן הוא סט אקראי אחר מתוך כל השאלות. אם ברמה יש פחות מ-20 שאלות, יוצגו כולן.</p>' : ''}` : ''}
-    <div class="row" style="justify-content:center;margin:10px 0" role="group" aria-label="מתי לראות אם צדקתי"><span class="muted" style="flex:1 1 100%;text-align:center">מתי לראות אם צדקתי?</span>${[[false, 'אחרי כל שאלה'], [true, 'סיכום בסוף']].map(([v, t]) => `<button class="btn fbm${v === atEnd ? ' primary' : ''}" data-v="${v ? 'end' : 'now'}" aria-pressed="${v === atEnd}">${t}</button>`).join('')}</div>
+    ${fbRow()}
     <div class="glist">${Object.entries(LEVELS).map(([k, v]) => { const n = byLevel(data.questions, k).length;
       return n ? `<button class="box lvl" data-l="${k}"><span class="em">${v.emoji}</span><b>${v.label}</b><span class="muted">${n} שאלות · ${v.points} נקודות לשאלה</span><span class="muted">שיא: ${best(k)}</span></button>` : ''; }).join('')}</div>
     <p><a href="/aramit/#${esc(data.seder || 'zeraim')}">→ לכל המסכתות</a></p>`;
   app.querySelectorAll('.lenb').forEach(b => b.onclick = () => { len = Number(b.dataset.n); localStorage.setItem('quiz:len', len); menu(); });
-  app.querySelectorAll('.fbm').forEach(b => b.onclick = () => { atEnd = b.dataset.v === 'end'; localStorage.setItem('quiz:feedback', b.dataset.v); menu(); });
+  wireFb(menu);
   app.querySelectorAll('.lvl').forEach(b => b.onclick = () => { level = b.dataset.l; history.replaceState(null, '', `?b=${id}&l=${level}${qp()}`); start(); });
 }
 function start() {
   bestKey = `aramit:${id}:${level}${sfx()}:best`;
-  qs = pick(byLevel(data.questions, level), len).map(q => {
+  qs = (ch ? ch.qs : pick(byLevel(data.questions, level), len)).map(q => {
     const opts = shuffle(q.options.map((t, k) => ({ t, ok: k === 0 })));
     return { ...q, opts, chosen: null, good: false, gain: 0, gone: [] };
   });
@@ -141,20 +152,22 @@ function finish() {
     const g = grade(qs.map(q => q.good), L().points);
     qs.forEach((q, k) => { q.gain = g.gains[k]; }); score = g.score; right = g.right; setBank(bank() + score);
   }
-  if (!finalDone) { finalDone = true; const prev = Number(localStorage.getItem(bestKey) || 0); wasBest = score > prev; if (wasBest) localStorage.setItem(bestKey, score); }
+  if (!finalDone) { finalDone = true; const prev = Number(localStorage.getItem(bestKey) || 0); wasBest = !ch && score > prev; if (wasBest) localStorage.setItem(bestKey, score); }
   const prev = Number(localStorage.getItem(bestKey) || 0), isBest = wasBest;
   const p0 = right / qs.length;
   const r = p0 === 1 ? { emoji: '🏆', title: 'מדברים ארמית!' } : p0 >= .7 ? { emoji: '📚', title: 'כל הכבוד, אתם מבינים ארמית' } : p0 >= .4 ? { emoji: '📖', title: 'התחלה טובה, כדאי לחזור על המשפטים' } : { emoji: '🌱', title: 'אפשר לקרוא ולנסות שוב' };
   const pct = right / qs.length;
   const open = pct >= 0.9 ? '🎉 יש!!! כמעט הכול נכון' : pct >= 0.7 ? '💪 איזה כיף, עברתי' : pct >= 0.5 ? '✨ עשיתי את זה! עברתי' : '😅 היה מאתגר, אבל סיימתי';
   const share = `${open} בחידון ארמית מהתלמוד: ${id === 'all' ? data.name : 'מסכת ' + data.name}!\n${r.emoji} ${right} מתוך ${qs.length} נכונות · ${score} נקודות (${L().label})\n\n👈 כמה ארמית של הגמרא אתם מבינים? כנסו ושחקו בחינם:\n${location.origin}/aramit/\n\n🃏 עוד משחקים, קלפים ומתנות באתר מנאטינג:\n${location.origin}/`;
-  app.innerHTML = `<section class="box center"><div class="em">${r.emoji}</div><h1>${r.title}</h1>
+  app.innerHTML = `${ch ? versusHtml(ch, qs.map(q => q.good), L().points) : ''}<section class="box center"><div class="em">${r.emoji}</div><h1>${r.title}</h1>
     <p class="big">${score}</p><p class="muted">נקודות · ${right} מתוך ${qs.length} נכונות · 🏦 בבנק: ${bank()}</p>
-    <p>${isBest ? '🏆 שיא חדש!' : 'השיא שלך: ' + prev + ' נקודות'}</p>
-    <div class="row" style="justify-content:center"><button class="btn primary" id="again">🔁 שוב</button><button class="btn" id="revall">📖 סקירת התשובות</button><button class="btn primary" id="nshare">📤 שיתוף התוצאה</button><button class="btn" id="share">📋 העתקת תוצאה</button><button class="btn" id="menu">שינוי רמה</button><a class="btn" href="/aramit/#${esc(data.seder || 'zeraim')}">לכל המסכתות</a></div><p id="cp" class="muted"></p></section>
-    ${atEnd ? `<section class="box"><h2 style="margin-top:0">סיכום התשובות</h2><p class="muted">לחיצה על שאלה מציגה את התשובה הנכונה וההסבר.</p><ol class="sumlist">${qs.map((q, k) => `<li><button data-i="${k}"><span class="${q.good ? 'good' : 'wrong'}">${q.good ? '✓ נכון' : '✗ טעות'}</span><span>${k + 1}. ${esc(q.verse || q.q)}</span></button></li>`).join('')}</ol></section>` : ''}`;
+    ${ch ? '' : `<p>${isBest ? '🏆 שיא חדש!' : 'השיא שלך: ' + prev + ' נקודות'}</p>`}
+    <div class="row" style="justify-content:center"><button class="btn primary" id="again">🔁 ${ch ? 'חידון חדש' : 'שוב'}</button><button class="btn" id="revall">📖 סקירת התשובות</button><button class="btn primary" id="nshare">📤 שיתוף התוצאה</button><button class="btn" id="share">📋 העתקת תוצאה</button><button class="btn" id="menu">שינוי רמה</button><a class="btn" href="/aramit/#${esc(data.seder || 'zeraim')}">לכל המסכתות</a></div><p id="cp" class="muted"></p></section>
+    ${sendHtml(ch)}
+    ${atEnd || ch ? `<section class="box"><h2 style="margin-top:0">סיכום התשובות</h2><p class="muted">לחיצה על שאלה מציגה את התשובה הנכונה וההסבר.</p><ol class="sumlist">${qs.map((q, k) => `<li><button data-i="${k}"><span class="${q.good ? 'good' : 'wrong'}">${q.good ? '✓ נכון' : '✗ טעות'}</span><span>${k + 1}. ${esc(q.verse || q.q)}${ch ? `<small class="them">${esc(ch.name)}: ${ch.goods[k] ? '✓ נכון' : '✗ טעות'}</small>` : ''}</span></button></li>`).join('')}</ol></section>` : ''}`;
   app.querySelectorAll('.sumlist button').forEach(b => b.onclick = () => review(+b.dataset.i));
-  document.getElementById('again').onclick = start;
+  document.getElementById('again').onclick = () => { if (ch) { ch = null; history.replaceState(null, '', `?b=${id}&l=${level}${qp()}`); } start(); };
+  wireSend({ qs, ch, title, level, base: `b=${id}` });
   document.getElementById('menu').onclick = menu;
   document.getElementById('revall').onclick = () => review(0);
   // שיתוף: במובייל נפתח חלון השיתוף של המכשיר (וואטסאפ, הודעות ועוד). בדפדפן בלי תמיכה מעתיקים ללוח.
@@ -173,12 +186,14 @@ function finish() {
   };
 }
 document.addEventListener('keydown', e => {
+  if (e.target.closest('input')) return;
   if (e.key >= '1' && e.key <= '4') app.querySelector(`.opt[data-k="${+e.key - 1}"]`)?.click();
   else if (e.key === 'Enter' && !e.target.closest('a, #prev, .opt:not(.sel), .sumlist')) document.getElementById('next')?.click();
   else if (e.key === 'ArrowRight') document.getElementById('rprev')?.click();
   else if (e.key === 'ArrowLeft') document.getElementById('rnext')?.click();
 });
-LEVELS[level] && byLevel(data.questions, level).length ? start() : menu();
+if (ch) challengeIntro();
+else LEVELS[level] && byLevel(data.questions, level).length ? start() : menu();
 </script>
 </body>
 </html>
