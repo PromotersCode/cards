@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { resolve } from '../omes/logic.mjs';
 import { GREATS, STATIONS, COLORS } from './deck.mjs';
-import { scene, city, WHEEL } from './art.mjs';
+import { scene, city, WHEEL } from '../../public/lab/mefanim-art.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const dir = import.meta.dirname;

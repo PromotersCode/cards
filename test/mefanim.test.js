@@ -3,11 +3,59 @@ const assert = require('node:assert');
 
 test('מפנים מקום: 54 קלפים, איור לכל דמות, ועומסים זהים לאלה שנבדקו בסימולציה', async () => {
   const { GREATS, STATIONS, COLORS } = await import('../print/mefanim/deck.mjs');
-  const { scene, city } = await import('../print/mefanim/art.mjs');
+  const { scene, city } = await import('../public/lab/mefanim-art.js');
   const { VALUES, LIFTS } = await import('../print/omes/logic.mjs');
   assert.deepEqual(GREATS.map(g => g.v), VALUES);
   assert.equal(GREATS.length * COLORS.length + STATIONS.length, 54);
   assert.equal(new Set(STATIONS.map(s => s.name)).size, 12);
   STATIONS.forEach((s, i) => { for (const n of [3, 4, 5, 6]) assert.equal(s[n], LIFTS[i][n]); });
   for (const svg of [...VALUES.map(scene), ...STATIONS.map(s => city(s.land))]) assert.doesNotMatch(svg, /undefined|NaN/);
+});
+
+const m = require('../lib/lab/mefanim');
+const { rngOf } = require('../lib/lab/rng');
+const begin = (n, seed = 7) => { const s = { seed, rn: 0 }; return Object.assign(s, m.init(Array.from({ length: n }, (_, i) => ({ name: 'ש' + i })), {}, rngOf(s))); };
+
+test('מפנים מקום אונליין: אותם חוקים, תחנות ועומסים כמו בקלפים המודפסים', async () => {
+  const { resolve } = await import('../print/omes/logic.mjs'), { STATIONS } = await import('../print/mefanim/deck.mjs');
+  m._.STATIONS.forEach((s, i) => assert.deepEqual([s[0], s[1], ...s.slice(2)], [STATIONS[i].name, STATIONS[i].land, ...[3, 4, 5, 6].map(n => STATIONS[i][n])]));
+  for (const n of [3, 4]) for (let x = 0; x < 7 ** n; x++) {
+    const cards = Array.from({ length: n }, (_, i) => Math.floor(x / 7 ** i) % 7 + 1);
+    for (const st of [0, 5, 11]) {
+      const a = m._.resolve(cards, m._.limitOf(st, n)), b = resolve(cards, m._.limitOf(st, n));
+      assert.deepEqual([a.steps.flat(), a.taker, a.gain], [b.out, b.taker, b.gain]);
+    }
+  }
+});
+test('מפנים מקום אונליין: הבחירה סודית, ומהלכים לא חוקיים נדחים', () => {
+  const s = begin(3), r = rngOf(s);
+  m.act(s, 0, { type: 'pick', v: 7, round: 1 }, r);
+  const v = m.view(s, 1);
+  assert.equal(v.myPick, null); assert.ok(v.chose[0]); assert.ok(!('picks' in v) && !('route' in v));
+  assert.ok(v.hands[0].includes(7), 'הקלף שנבחר לא נעלם מהיד לפני החשיפה');
+  assert.equal(m.view(s, 0).myPick, 7);
+  assert.throws(() => m.act(s, 0, { type: 'pick', v: 6, round: 1 }, r), /כבר בחרתם/);
+  assert.throws(() => m.act(s, 1, { type: 'pick', v: 8, round: 1 }, r), /אין לכם/);
+  assert.throws(() => m.act(s, 1, { type: 'pick', v: 3, round: 2 }, r), /כבר נגמרה/);
+  assert.throws(() => m.act(s, 1, { type: 'next', round: 1 }, r));
+  m.act(s, 1, { type: 'pick', v: 3, round: 1 }, r); m.act(s, 2, { type: 'pick', v: 2, round: 1 }, r);
+  assert.equal(s.phase, 'show'); assert.ok(!s.hands[0].includes(7));
+  assert.throws(() => m.act(s, 1, { type: 'pick', v: 4, round: 1 }, r));
+});
+test('מפנים מקום אונליין: כל גודל שולחן מסתיים אחרי 7 תחנות, גם כשהזמן נגמר', () => {
+  for (const n of [2, 3, 4, 5, 6]) for (let seed = 1; seed <= 30; seed++) {
+    const s = begin(n, seed);
+    assert.equal(s.names.length, Math.max(3, n));
+    let g = 0;
+    while (!m.finished(s) && g++ < 50) m.tick(s, Date.now() + 1e9, rngOf(s));
+    assert.ok(m.finished(s)); assert.equal(g, 13); assert.ok(s.hands.every(h => !h.length));
+    assert.ok(m.winners(s).every(i => i < n));
+    if (n > 2) assert.ok(m.winners(s).length);
+  }
+});
+test('מפנים מקום אונליין: תיקו נשבר לפי מספר הקלפים, והאורח יכול להביס את שניכם', () => {
+  const s = begin(2);
+  Object.assign(s, { score: [10, 10, 5], cards: [2, 3, 1] }); assert.deepEqual(m.winners(s), [1]);
+  Object.assign(s, { score: [10, 10, 12] }); assert.deepEqual(m.winners(s), []);
+  assert.ok(m.noWinner);
 });
