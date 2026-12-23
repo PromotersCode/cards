@@ -54,7 +54,7 @@ const joyBack = (id, title, frame, ray1, ray2, ink) => {
   <circle cx="28.5" cy="41" r="19.5" fill="#fff"/>${SPOKES.map((c, i) => wedge(17.8, i * 30, i * 30 + 30, c)).join('')}
   ${SPOKES.map((_, i) => `<path d="M28.5 41L${at(17.8, i * 30)}" stroke="#fff" stroke-width="1.6"/>`).join('')}<circle cx="28.5" cy="41" r="6" fill="#fff"/><circle cx="28.5" cy="41" r="4.4" fill="${ink}"/><circle cx="28.5" cy="41" r="1.7" fill="#ffd23f"/></g><rect x=".5" y=".5" width="56" height="81" rx="3.6" fill="none" stroke="#fff" stroke-width="1"/></svg>`, `--c:${frame}`);
 };
-const backP = joyBack('bp', 'עלה לעגלה', '#ff7a45', '#ffc93c', '#ffdf7e', '#d6336c'), backL = joyBack('bl', 'התחנה הבאה', '#1fa3b8', '#5fd3c8', '#8fe5da', '#2457a6');
+const back = joyBack('bp', 'עלה לעגלה', '#ff7a45', '#ffc93c', '#ffdf7e', '#d6336c'); // גב אחד לכל 54 הקלפים
 if (people.length + lifts.length !== 54) throw new Error('החפיסה חייבת להיות 54 קלפים');
 
 // הדוגמאות בהוראות מחושבות מהקוד, כדי שלא תהיה בהן טעות
@@ -91,12 +91,11 @@ const html = (style, body) => `<!DOCTYPE html><html lang="he" dir="rtl"><head><m
 const marks = [0, 1, 2, 3].flatMap(i => [`left:${10.5 + i * 63}mm;top:8mm;width:0;height:7mm`, `left:${10.5 + i * 63}mm;bottom:8mm;width:0;height:7mm`, `top:${16.5 + i * 88}mm;left:3mm;width:6mm;height:0`, `top:${16.5 + i * 88}mm;right:3mm;width:6mm;height:0`]).map(s => `<i class="m" style="${s}"></i>`).join('');
 // הצבע גולש 3 מ"מ מחוץ לקלפים שבשולי הדף, כדי שחיתוך או הדפסה עם סטייה קטנה לא ישאירו פס לבן
 const sheet = list => `<section>${marks}<div class="g">${list.map((c, i) => `<div class="clip" style="clip-path:inset(${i < 3 ? -3 : -.1}mm ${i % 3 === 0 ? -3 : -.1}mm ${i > 5 ? -3 : -.1}mm ${i % 3 === 2 ? -3 : -.1}mm)">${c}</div>`).join('')}</div></section>`;
-// בכל שורה בדף יש סוג אחד בלבד (42 קלפי גדולים = 14 שורות), ולכן הגב מתאים בהיפוך על הצד הארוך
-const all = [...people.map(f => [f, backP]), ...lifts.map(f => [f, backL])];
-const sheets = [0, 1, 2, 3, 4, 5].map(i => all.slice(i * 9, i * 9 + 9)), side = k => sheets.map(s => sheet(s.map(x => x[k])));
+const all = [...people, ...lifts], backSheet = sheet(Array(9).fill(back)); // הגב זהה וסימטרי, ולכן מתאים בכל כיוון היפוך
+const sheets = [0, 1, 2, 3, 4, 5].map(i => all.slice(i * 9, i * 9 + 9)).map(sheet);
 const A4 = `@page{size:A4;margin:0}section{position:relative;width:210mm;height:297mm;break-after:page;overflow:hidden}section:last-child{break-after:auto}
   .g{position:absolute;left:10.5mm;top:16.5mm;display:grid;grid-template-columns:repeat(3,63mm)}.clip{width:63mm;height:88mm}.m{position:absolute;border-left:.2mm solid #000;border-top:.2mm solid #000}`;
-const a4 = html(A4, side(0).map((f, i) => f + side(1)[i]).join('')), cards = html(A4, side(0).join('')), backs = html(A4, side(1).join(''));
+const a4 = html(A4, sheets.map(f => f + backSheet).join('')), cards = html(A4, sheets.join('')), backs = html(A4, backSheet);
 // הוראות על חצי A4: שני עותקים זהים על דף לרוחב, חותכים באמצע
 const half = `<article><header>${WHEEL('#e9c46a')}<h1>עלה לעגלה</h1><div>2 עד 6 שחקנים<br>מגיל 7, כ-10 דקות</div></header>
 <p class="lead">העגלה עמוסה מדי? בעל המשא הכבד מפנה מקום, ובעל המשא הקל לוקח את המשא שלו.</p>
@@ -115,7 +114,7 @@ h2{font-size:12pt;line-height:1.2;margin:2mm 0 .3mm;color:#7a2f2a}h3{font-size:1
 .key{background:#f3dfae;border-radius:2.5mm;padding:2mm 4mm;margin:2mm 0;display:grid;gap:.6mm}.key h2{margin:0}.ex{border:.4mm solid #cdb88a;border-radius:2.5mm;padding:2mm 3mm;margin-top:2mm}
 table{width:100%;border-collapse:collapse;margin:.6mm 0}td{border-top:.25mm solid #e4d5b2;padding:.3mm 0}.o td{color:#a03325}.fine{font-size:7.6pt;margin-top:2mm}`, `<section>${half}${half}</section>`);
 const shop = html('@page{size:70mm 95mm;margin:0}section{position:relative;width:70mm;height:95mm;padding:3.5mm;break-after:page;overflow:hidden}section:last-child{break-after:auto}',
-  [...people, backP, ...lifts, backL].map(c => `<section>${c}</section>`).join(''));
+  [...people, ...lifts, back].map(c => `<section>${c}</section>`).join(''));
 
 const browser = await chromium.launch(), page = await browser.newPage();
 for (const [name, doc] of [['mefanim-a4', a4], ['mefanim-print-shop', shop], ['mefanim-rules', rules], ['mefanim-1-cards', cards], ['mefanim-2-back', backs], ['mefanim-3-rules-half', rulesHalf]]) {

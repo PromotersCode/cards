@@ -15,8 +15,8 @@ fs.mkdirSync(out, { recursive: true });
 execFileSync('pdftoppm', ['-r', '220', '-png', path.join(dir, 'mefanim-print-shop.pdf'), path.join(tmp, 'c')]);
 const b64 = f => fs.readFileSync(f).toString('base64');
 const page = n => `data:image/png;base64,${b64(path.join(tmp, `c-${String(n).padStart(2, '0')}.png`))}`;
-// בקובץ לדפוס: 42 קלפי גדולים (צבע אחר צבע), הגב שלהם, 12 תחנות, הגב שלהן
-const great = (v, color = 0) => color * 7 + v, BACK = 56, station = i => 44 + i;
+// בקובץ לדפוס: 42 קלפי גדולים (צבע אחר צבע), 12 תחנות, והגב
+const great = (v, color = 0) => color * 7 + v, BACK = 55, station = i => 43 + i;
 const font = (family, weight, file) => ['hebrew', 'latin'].map(s => `@font-face{font-family:'${family}${s === 'latin' ? 'L' : ''}';font-weight:${weight};src:url(data:font/woff2;base64,${b64(path.join(dir, `../sheker/assets/${file}-${s}-${weight}-normal.woff2`))})}`).join('');
 const css = `${font('Fredoka', 600, 'fredoka')}${font('Rubik', 400, 'rubik')}
 *{box-sizing:border-box;margin:0}body{width:1600px;height:1600px;overflow:hidden;position:relative;font-family:Rubik,RubikL;text-align:center;background:#3a2a1c;color:#f7ecd2}
