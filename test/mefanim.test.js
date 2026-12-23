@@ -57,12 +57,13 @@ test('מפנים מקום אונליין: תיקו נשבר לפי מספר הק
   const s = begin(2);
   Object.assign(s, { score: [10, 10, 5], cards: [2, 3, 1] }); assert.deepEqual(m.winners(s), [1]);
   Object.assign(s, { score: [10, 10, 12] }); assert.deepEqual(m.winners(s), []);
-  assert.ok(m.noWinner);
+  assert.match(m.noWinner(s), /האורח ניצח/);
 });
 
 test('מפנים מקום אונליין: כל ערכת דמויות שלמה, והבחירה משנה רק שמות ואיורים', async () => {
-  const art = { gdolim: await import('../public/lab/mefanim-art.js'), time: await import('../public/lab/mefanim-time.js') };
+  const art = { gdolim: await import('../public/lab/mefanim-art.js'), time: await import('../public/lab/mefanim-time.js'), builders: await import('../public/lab/mefanim-builders.js') };
   assert.deepEqual(m.options[0].values.map(v => v.v), Object.keys(m._.SETS));
+  assert.deepEqual(Object.keys(art).sort(), Object.keys(m._.SETS).sort());
   for (const [set, places] of Object.entries(m._.SETS)) {
     const people = art[set].GREATS || art[set].PEOPLE;
     assert.deepEqual(people.map(p => p.v), [1, 2, 3, 4, 5, 6, 7]);
@@ -75,4 +76,34 @@ test('מפנים מקום אונליין: כל ערכת דמויות שלמה, �
   }
   const old = begin(3); delete old.set; // שולחן שנפתח לפני העדכון
   assert.equal(m.view(old, 0).set, 'gdolim');
+});
+
+test('מפנים מקום מול המחשב: גודל השולחן, בלי שעון לבד, והבחירה לא מודלפת', () => {
+  const mk = (n, bots, seed = 3) => { const s = { seed, rn: 0 }; return Object.assign(s, m.init(Array.from({ length: n }, (_, i) => ({ name: 'ש' + i })), { bots }, rngOf(s))); };
+  for (const [n, bots, seats, guest] of [[1, 0, 3, false], [1, 1, 3, false], [1, 5, 6, false], [2, 0, 3, true], [2, 1, 3, false], [3, 0, 3, false], [4, 5, 6, false], [6, 3, 6, false]]) {
+    const s = mk(n, bots);
+    assert.deepEqual([s.names.length, m.view(s, 0).guest], [seats, guest], `${n} שחקנים, ${bots} מחשבים`);
+  }
+  const two = mk(2, 1), r2 = rngOf(two);
+  assert.ok(m.deadline(two) > Date.now(), 'עם אנשים נוספים יש שעון');
+  m.act(two, 0, { type: 'pick', v: 3, round: 1 }, r2); assert.equal(two.phase, 'pick');
+  m.act(two, 1, { type: 'pick', v: 4, round: 1 }, r2); assert.notEqual(two.phase, 'pick');
+  const s = mk(1, 2), r = rngOf(s);
+  assert.equal(m.deadline(s), null); assert.equal(m.tick(s, Date.now() + 1e9, r), false);
+  assert.ok(s.picks.every(p => p == null), 'המחשב בוחר רק בחשיפה, אז אין מה להדליף');
+  for (let i = 1; i <= 7; i++) { m.act(s, 0, { type: 'pick', v: s.hands[0][0], round: i }, r); if (i < 7) m.act(s, 0, { type: 'next', round: i }, r); }
+  assert.ok(m.finished(s) && s.hands.every(h => !h.length));
+  Object.assign(s, { score: [1, 30, 2] }); assert.deepEqual(m.winners(s), []); assert.match(m.noWinner(s), /רובי ניצח/);
+});
+test('מפנים מקום מול המחשב: המחשב חזק משחקן אקראי', () => {
+  for (const seats of [3, 6]) {
+    const N = 200; let human = 0;
+    for (let g = 1; g <= N; g++) {
+      const s = { seed: g * 7919, rn: 0 }; Object.assign(s, m.init([{ name: 'א' }], { bots: seats - 1 }, rngOf(s)));
+      const r = rngOf(s);
+      while (!s.over) { m.act(s, 0, { type: 'pick', v: s.hands[0][Math.floor(r() * s.hands[0].length)], round: s.round }, r); if (!s.over) m.act(s, 0, { type: 'next', round: s.round }, r); }
+      human += m.winners(s).length;
+    }
+    assert.ok(human / N < 0.95 / seats, `${seats}: אקראי ניצח ${(100 * human / N).toFixed(1)}%`);
+  }
 });

@@ -2,10 +2,12 @@
 import { h, secondsLeft } from './common.js';
 import * as gdolim from './mefanim-art.js';
 import * as time from './mefanim-time.js';
+import * as builders from './mefanim-builders.js';
 
-// ערכות הדמויות. f אצל דמות: המשא בלשון נקבה
+// ערכות הדמויות. f אצל דמות: המשא בלשון נקבה, many: בלשון רבים
 const SETS = {
   gdolim: { people: gdolim.GREATS, scene: gdolim.scene, city: gdolim.city, holds: 'העגלה נושאת עד ', on: 'על העגלה', who: 'מי יעלה על העגלה?', stuck: 'תקענו!', go: 'נוסעים!', all: 'כולם נסעו', out: ['יורד', 'יורדת', 'יורדים'], allOut: 'כולם ירדו!', left: 'שירד', put: 'מעלים', moves: 'שהעגלה זזה', stop: 'תחנה', stops: 'תחנות', next: 'לתחנה הבאה', icon: '🛞', note: 'המספר הוא משקל המשא בלבד, ולא דירוג של גדולי ישראל.' },
+  builders: { people: builders.PEOPLE, scene: builders.scene, city: builders.city, holds: 'הרכבת נושאת עד ', on: 'על הרכבת', who: 'מי יעלה על הרכבת?', stuck: 'הרכבת נתקעה!', go: 'נוסעים!', all: 'כולם נסעו', out: ['יורד', 'יורדת', 'יורדים'], allOut: 'כולם ירדו!', left: 'שירד', put: 'מעלים', moves: 'שהרכבת זזה', stop: 'תחנה', stops: 'תחנות', next: 'לתחנה הבאה', icon: '🚂', note: 'המספר הוא משקל המשא בלבד, ולא דירוג של האנשים.' },
   time: { people: time.PEOPLE, scene: time.scene, city: time.city, holds: 'המעלית נושאת עד ', on: 'במעלית', who: 'מי ייכנס למעלית?', stuck: 'ביפ! עומס יתר!', go: 'עולים!', all: 'כולם עלו', out: ['יוצא', 'יוצאת', 'יוצאים'], allOut: 'כולם יצאו!', left: 'שיצא', put: 'מכניסים', moves: 'שהמעלית עולה', stop: 'קומה', stops: 'קומות', next: 'לקומה הבאה', icon: '🛗', note: 'המספר הוא משקל המשא בלבד. הדמויות מצוירות מהדמיון.' },
 };
 
@@ -34,14 +36,14 @@ const CSS = `
 @media (max-width: 480px) { .mf-seats { grid-template-columns: repeat(3, 1fr); } .mf-slot { width: 74px; } .mf-hand { grid-template-columns: repeat(4, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .mf-card { transition: none; } }
 `;
-const GUEST = '#7d8590', calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const GUEST = '#7d8590', SEATS = ['#d9534f', '#2f7dc1', '#2f9e55', '#e0a100', '#8a4fc7', '#e0699a'], calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export default function mount(root, ctx) {
   if (!document.getElementById('mf-css')) document.head.append(h('style', { id: 'mf-css' }, CSS));
   let v = null, d = null, painted = null, key = '', sel = null, sending = false, step = 0, anim = null;
   const wrap = h('div', { class: 'mf' }), clock = h('span', { class: 'tag' });
   root.replaceChildren(wrap);
-  const me = () => v.me.idx, color = i => v.players[i]?.color || GUEST, T = () => SETS[d.set] || SETS.gdolim, great = n => T().people[n - 1];
+  const me = () => v.me.idx, color = i => v.players[i]?.color || (d.guest ? GUEST : SEATS[i]), T = () => SETS[d.set] || SETS.gdolim, great = n => T().people[n - 1];
   const nm = i => (i === me() ? 'אתם' : d.names[i]);
   async function act(a) {
     if (sending) return;
@@ -50,28 +52,29 @@ export default function mount(root, ctx) {
     sending = false; paint();
   }
   const showClock = () => { clock.textContent = `⏱ ${secondsLeft(d.deadlineAt)} שנ׳`; };
-  const timer = setInterval(() => { if (!root.isConnected) { clearInterval(timer); clearInterval(anim); } else if (d && !d.over) showClock(); }, 500);
+  const timer = setInterval(() => { if (!root.isConnected) { clearInterval(timer); clearInterval(anim); } else if (d?.deadlineAt && !d.over) showClock(); }, 500);
 
   const card = (n, c, cls = '', tag = 'div', props = {}) => h(tag, { class: 'mf-card ' + cls, style: `--c:${c}`, ...props },
     h('div', { class: 'win', html: T().scene(n) }), h('span', { class: 'n' }, String(n)), h('span', { class: 'n', 'aria-hidden': 'true' }, String(n)), h('div', { class: 'nm' }, great(n).name));
   // step 0: נחשפו כולם. אחר כך שלב לכל ירידה, ובסוף שלב אחד של סיכום
   const done = () => d.phase === 'show' && step > d.last.steps.length;
   const gone = () => (d.phase === 'show' ? d.last.steps.slice(0, step).flat() : []);
+  const form = p => (p.many ? 2 : p.f ? 1 : 0);
   const list = a => a.map(nm).join(' ו');
 
   function say() {
     if (d.phase === 'pick') {
       if (d.myPick != null) { const wait = d.names.filter((_, i) => i < d.humans && !d.chose[i]); return `בחרתם: ${great(d.myPick).name}, ${d.myPick}. ממתינים ל${wait.join(' ול')}…`; }
-      return T().who + (d.round === 1 ? ' אף אחד לא רואה עד שכולם בוחרים.' : '');
+      return T().who + (d.round === 1 ? (d.humans === 1 ? ' המחשב לא רואה מה בחרתם.' : ' אף אחד לא רואה עד שכולם בוחרים.') : '');
     }
     const L = d.last, off = gone(), inside = L.cards.filter((_, i) => !off.includes(i)), sum = inside.reduce((a, b) => a + b, 0), lim = d.station.limit;
     const total = `${step ? 'נשארו' : T().on} ${sum}, מותר ${lim}.`;
     if (!done()) {
       if (!step) return sum > lim ? `${total} ${T().stuck}` : `${total} ${T().go}`;
-      return `${L.steps[step - 1].map(i => `${great(L.cards[i]).load} (${nm(i)})`).join(' ו')} ${T().out[L.steps[step - 1].length > 1 ? 2 : great(L.cards[L.steps[step - 1][0]]).f ? 1 : 0]}. ${total}${sum > lim ? ' עדיין כבד!' : ''}`;
+      return `${L.steps[step - 1].map(i => `${great(L.cards[i]).load} (${nm(i)})`).join(' ו')} ${T().out[L.steps[step - 1].length > 1 ? 2 : form(great(L.cards[L.steps[step - 1][0]]))]}. ${total}${sum > lim ? ' עדיין כבד!' : ''}`;
     }
     if (!L.steps.length) return `${sum} מתוך ${lim}: ${T().all}, וכל אחד מקבל את המשא שלו.`;
-    if (L.taker != null) return `המשא הקל ביותר היה של ${L.taker === me() ? 'כם' : d.names[L.taker]}. ${L.taker === me() ? 'לקחתם' : `${d.names[L.taker]} לקח/ה`} את ${off.map(i => great(L.cards[i]).load).join(' ואת ')}: ${L.gain[L.taker]} נקודות!`.replace('של כם', 'שלכם');
+    if (L.taker != null) return `המשא הקל ביותר היה של ${L.taker === me() ? 'כם' : d.names[L.taker]}. ${L.taker === me() ? 'לקחתם' : `${d.names[L.taker]} ${L.taker < d.humans ? 'לקח/ה' : 'לקח'}`} את ${off.map(i => great(L.cards[i]).load).join(' ואת ')}: ${L.gain[L.taker]} נקודות!`.replace('של כם', 'שלכם');
     return inside.length ? `${list(L.cards.map((_, i) => i).filter(i => !off.includes(i) && L.cards[i] === Math.min(...inside)))} שווים בתחתית, ולכן אף אחד לא לקח את מי ${T().left}.` : `${T().allOut} אף אחד לא מקבל נקודות.`;
   }
 
@@ -97,7 +100,7 @@ export default function mount(root, ctx) {
   const rules = () => h('details', { class: 'panel', open: d.round === 1 && d.phase === 'pick' }, h('summary', {}, h('b', {}, 'איך משחקים')),
     h('p', {}, `לכולם אותם 7 קלפים, וכל קלף משחקים פעם אחת. בכל ${T().stop} כולם בוחרים בסתר וחושפים ביחד. אם הסכום לא עובר את המשקל המותר, כל אחד מקבל את הנקודות של הקלף שלו.`),
     h('p', {}, `עמוס מדי? המשא הכבד ביותר ${T().out[0]}, ושוב, עד ${T().moves}. בעל המשא הקל ביותר שנשאר לוקח את כל מי ${T().left}. שווים בראש ${T().out[2]} יחד. שווים בתחתית לא לוקחים.`),
-    h('p', {}, 'המספר מתחת לכל שחקן הוא הקלפים שנשארו לו. אחרי 7 ' + T().stops + ' הסכום הגבוה מנצח.' + (d.names.length > d.humans ? ' האורח משחק קלף אקראי. אם הוא מוביל בסוף, שניכם הפסדתם.' : '')),
+    h('p', {}, 'המספר מתחת לכל שחקן הוא הקלפים שנשארו לו. אחרי 7 ' + T().stops + ' הסכום הגבוה מנצח.' + (!d.guest && d.names.length > d.humans ? ' שחקני המחשב בוחרים בלי לראות מה בחרתם.' : d.guest ? ' האורח משחק קלף אקראי. אם הוא מוביל בסוף, שניכם הפסדתם.' : '')),
     h('p', { class: 'muted', style: 'margin:0' }, T().note));
 
   function shareBox() {
@@ -109,9 +112,9 @@ export default function mount(root, ctx) {
   function paint() {
     if (!d) return;
     const mine = me();
-    showClock();
+    if (d.deadlineAt) showClock();
     wrap.replaceChildren(...[
-      h('div', { class: 'row' }, h('span', { class: 'tag' }, `${T().stop} ${d.round} מתוך ${d.rounds}`), d.over ? null : clock),
+      h('div', { class: 'row' }, h('span', { class: 'tag' }, `${T().stop} ${d.round} מתוך ${d.rounds}`), d.over || !d.deadlineAt ? null : clock),
       h('div', { class: 'panel mf-st' }, h('div', { style: 'height:100%', html: T().city(d.station.land) }), h('div', {}, h('h2', { style: 'margin:0' }, d.station.name), h('div', {}, T().holds, h('b', {}, String(d.station.limit))))),
       h('div', { class: 'panel' }, h('p', { class: 'mf-say', 'aria-live': 'polite' }, say()),
         done() && !d.over ? h('button', { disabled: sending || d.ready[mine], onclick: () => act({ type: 'next' }) }, d.ready[mine] ? `ממתינים לשאר (${d.ready.filter(Boolean).length} מתוך ${d.humans})` : T().next) : null,

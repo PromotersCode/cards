@@ -49,6 +49,14 @@ function landing() {
     h('div', { class: 'row' }, optEls, h('button', { onclick: async () => {
       try { saveName(name.value); const r = await call('POST', `/api/lab/new/${gid}`, { name: name.value, opts }); code = r.code; localStorage.setItem(credKey(code), r.pid + '.' + r.secret); history.replaceState(null, '', `?g=${gid}&c=${code}`); start(); } catch (e) { say(e.message); }
     } }, 'פתיחת שולחן')),
+    // משחק שאפשר לשחק גם לבד (min 1): פותחים שולחן ומתחילים מיד מול המחשב
+    meta.min === 1 ? h('div', { class: 'row', style: 'margin-top:10px' }, h('button', { id: 'solo', onclick: async () => {
+      try {
+        const nm = name.value.trim() || 'שחקן'; if (name.value.trim()) saveName(nm);
+        const r = await call('POST', `/api/lab/new/${gid}`, { name: nm, opts }); code = r.code; localStorage.setItem(credKey(code), r.pid + '.' + r.secret); history.replaceState(null, '', `?g=${gid}&c=${code}`);
+        await call('POST', `/api/lab/${code}/start`, { opts }); start();
+      } catch (e) { say(e.message); }
+    } }, '🤖 לשחק לבד מול המחשב')) : null,
     h('h2', { style: 'margin-top:18px' }, 'או מצטרפים לשולחן קיים'),
     h('div', { class: 'row' }, codeIn, h('button', { class: 'sec', onclick: async () => {
       try { saveName(name.value); const c = codeIn.value.toUpperCase().trim(); const r = await call('POST', `/api/lab/${c}/join`, { name: name.value }); code = c; localStorage.setItem(credKey(code), r.pid + '.' + r.secret); history.replaceState(null, '', `?g=${gid}&c=${code}`); start(); } catch (e) { say(e.message); }
@@ -71,7 +79,7 @@ function lobby(v) {
     h('h2', { style: 'margin-top:14px' }, `שחקנים (${v.players.length}/${v.max})`),
     v.players.map(p => h('div', { class: 'pl' + (p.idx === v.me.idx ? ' me' : '') }, playerDot(p), h('b', {}, p.name), p.isHost ? h('span', { class: 'tag' }, 'פותח/ת השולחן') : null)),
     v.me.isHost ? h('div', {}, h('div', { class: 'row', style: 'margin:10px 0' }, v.options.map(o => h('label', {}, o.label, h('select', { onchange: e => (sel[o.id] = e.target.value) }, o.values.map(x => h('option', { value: x.v, selected: String(x.v) === String(v.opts[o.id]) }, x.label)))))),
-      h('button', { id: 'go', disabled: v.players.length < v.min, onclick: async () => { try { await call('POST', `/api/lab/${v.code}/start`, { opts: sel }); poll(true); } catch (e) { say(e.message); } } }, v.players.length < v.min ? `מחכים לעוד ${v.min - v.players.length} שחקנים` : 'מתחילים!'))
+      h('button', { id: 'go', disabled: v.players.length < v.min, onclick: async () => { try { await call('POST', `/api/lab/${v.code}/start`, { opts: sel }); poll(true); } catch (e) { say(e.message); } } }, v.players.length < v.min ? `מחכים לעוד ${v.min - v.players.length} שחקנים` : v.players.length === 1 ? 'מתחילים לבד מול המחשב' : 'מתחילים!'))
       : h('p', { class: 'muted' }, 'מחכים שמי שפתח את השולחן יתחיל…'),
     h('p', { class: 'err', id: 'err' })));
 }
