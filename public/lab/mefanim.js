@@ -1,6 +1,13 @@
 // מפנים מקום: צד הלקוח. חושפים את כל הקלפים, ואז מורידים מהעגלה שלב אחר שלב.
 import { h, secondsLeft } from './common.js';
-import { GREATS, scene, city } from './mefanim-art.js';
+import * as gdolim from './mefanim-art.js';
+import * as time from './mefanim-time.js';
+
+// ערכות הדמויות. f אצל דמות: המשא בלשון נקבה
+const SETS = {
+  gdolim: { people: gdolim.GREATS, scene: gdolim.scene, city: gdolim.city, holds: 'העגלה נושאת עד ', on: 'על העגלה', who: 'מי יעלה על העגלה?', stuck: 'תקענו!', go: 'נוסעים!', all: 'כולם נסעו', out: ['יורד', 'יורדת', 'יורדים'], allOut: 'כולם ירדו!', left: 'שירד', put: 'מעלים', moves: 'שהעגלה זזה', stop: 'תחנה', stops: 'תחנות', next: 'לתחנה הבאה', icon: '🛞', note: 'המספר הוא משקל המשא בלבד, ולא דירוג של גדולי ישראל.' },
+  time: { people: time.PEOPLE, scene: time.scene, city: time.city, holds: 'המעלית נושאת עד ', on: 'במעלית', who: 'מי ייכנס למעלית?', stuck: 'ביפ! עומס יתר!', go: 'עולים!', all: 'כולם עלו', out: ['יוצא', 'יוצאת', 'יוצאים'], allOut: 'כולם יצאו!', left: 'שיצא', put: 'מכניסים', moves: 'שהמעלית עולה', stop: 'קומה', stops: 'קומות', next: 'לקומה הבאה', icon: '🛗', note: 'המספר הוא משקל המשא בלבד. הדמויות מצוירות מהדמיון.' },
+};
 
 const CSS = `
 .mf { display: grid; gap: 10px; }
@@ -34,7 +41,7 @@ export default function mount(root, ctx) {
   let v = null, d = null, painted = null, key = '', sel = null, sending = false, step = 0, anim = null;
   const wrap = h('div', { class: 'mf' }), clock = h('span', { class: 'tag' });
   root.replaceChildren(wrap);
-  const me = () => v.me.idx, color = i => v.players[i]?.color || GUEST, great = n => GREATS[n - 1];
+  const me = () => v.me.idx, color = i => v.players[i]?.color || GUEST, T = () => SETS[d.set] || SETS.gdolim, great = n => T().people[n - 1];
   const nm = i => (i === me() ? 'אתם' : d.names[i]);
   async function act(a) {
     if (sending) return;
@@ -46,7 +53,7 @@ export default function mount(root, ctx) {
   const timer = setInterval(() => { if (!root.isConnected) { clearInterval(timer); clearInterval(anim); } else if (d && !d.over) showClock(); }, 500);
 
   const card = (n, c, cls = '', tag = 'div', props = {}) => h(tag, { class: 'mf-card ' + cls, style: `--c:${c}`, ...props },
-    h('div', { class: 'win', html: scene(n) }), h('span', { class: 'n' }, String(n)), h('span', { class: 'n', 'aria-hidden': 'true' }, String(n)), h('div', { class: 'nm' }, great(n).name));
+    h('div', { class: 'win', html: T().scene(n) }), h('span', { class: 'n' }, String(n)), h('span', { class: 'n', 'aria-hidden': 'true' }, String(n)), h('div', { class: 'nm' }, great(n).name));
   // step 0: נחשפו כולם. אחר כך שלב לכל ירידה, ובסוף שלב אחד של סיכום
   const done = () => d.phase === 'show' && step > d.last.steps.length;
   const gone = () => (d.phase === 'show' ? d.last.steps.slice(0, step).flat() : []);
@@ -55,17 +62,17 @@ export default function mount(root, ctx) {
   function say() {
     if (d.phase === 'pick') {
       if (d.myPick != null) { const wait = d.names.filter((_, i) => i < d.humans && !d.chose[i]); return `בחרתם: ${great(d.myPick).name}, ${d.myPick}. ממתינים ל${wait.join(' ול')}…`; }
-      return d.round === 1 ? 'מי יעלה על העגלה? אף אחד לא רואה עד שכולם בוחרים.' : 'מי יעלה על העגלה?';
+      return T().who + (d.round === 1 ? ' אף אחד לא רואה עד שכולם בוחרים.' : '');
     }
     const L = d.last, off = gone(), inside = L.cards.filter((_, i) => !off.includes(i)), sum = inside.reduce((a, b) => a + b, 0), lim = d.station.limit;
-    const total = `${step ? 'נשארו' : 'על העגלה'} ${sum}, מותר ${lim}.`;
+    const total = `${step ? 'נשארו' : T().on} ${sum}, מותר ${lim}.`;
     if (!done()) {
-      if (!step) return sum > lim ? `${total} תקענו!` : `${total} נוסעים!`;
-      return `${L.steps[step - 1].map(i => `${great(L.cards[i]).load} (${nm(i)})`).join(' ו')} ${L.steps[step - 1].length > 1 ? 'יורדים' : 'יורד'}. ${total}${sum > lim ? ' עדיין כבד!' : ''}`;
+      if (!step) return sum > lim ? `${total} ${T().stuck}` : `${total} ${T().go}`;
+      return `${L.steps[step - 1].map(i => `${great(L.cards[i]).load} (${nm(i)})`).join(' ו')} ${T().out[L.steps[step - 1].length > 1 ? 2 : great(L.cards[L.steps[step - 1][0]]).f ? 1 : 0]}. ${total}${sum > lim ? ' עדיין כבד!' : ''}`;
     }
-    if (!L.steps.length) return `${sum} מתוך ${lim}: כולם נסעו, וכל אחד מקבל את המשא שלו.`;
+    if (!L.steps.length) return `${sum} מתוך ${lim}: ${T().all}, וכל אחד מקבל את המשא שלו.`;
     if (L.taker != null) return `המשא הקל ביותר היה של ${L.taker === me() ? 'כם' : d.names[L.taker]}. ${L.taker === me() ? 'לקחתם' : `${d.names[L.taker]} לקח/ה`} את ${off.map(i => great(L.cards[i]).load).join(' ואת ')}: ${L.gain[L.taker]} נקודות!`.replace('של כם', 'שלכם');
-    return inside.length ? `${list(L.cards.map((_, i) => i).filter(i => !off.includes(i) && L.cards[i] === Math.min(...inside)))} שווים בתחתית, ולכן אף אחד לא לקח את מי שירד.` : 'כולם ירדו! אף אחד לא מקבל נקודות.';
+    return inside.length ? `${list(L.cards.map((_, i) => i).filter(i => !off.includes(i) && L.cards[i] === Math.min(...inside)))} שווים בתחתית, ולכן אף אחד לא לקח את מי ${T().left}.` : `${T().allOut} אף אחד לא מקבל נקודות.`;
   }
 
   function seat(i) {
@@ -83,19 +90,19 @@ export default function mount(root, ctx) {
     if (!mine.length || d.over) return null;
     return h('div', { class: 'panel' }, h('h2', {}, 'הקלפים שלכם'),
       h('div', { class: 'mf-hand' }, mine.map(n => card(n, color(me()), sel === n || d.myPick === n ? 'sel' : '', 'button', { disabled: !open, 'aria-pressed': String(sel === n), 'aria-label': `${n}: ${great(n).name}, ${great(n).load}`, onclick: () => { sel = n; paint(); } }))),
-      d.phase === 'pick' && d.myPick == null ? h('button', { class: 'mf-go', style: 'margin-top:8px', disabled: !open || !sel, onclick: () => act({ type: 'pick', v: sel }) }, sel ? `מעלים את ${great(sel).name} (${sel})` : 'בחרו קלף') : null,
+      d.phase === 'pick' && d.myPick == null ? h('button', { class: 'mf-go', style: 'margin-top:8px', disabled: !open || !sel, onclick: () => act({ type: 'pick', v: sel }) }, sel ? `${T().put} את ${great(sel).name} (${sel})` : 'בחרו קלף') : null,
       open && sel ? h('p', { class: 'muted', style: 'margin:8px 0' }, `${great(sel).load}: ${great(sel).src}`) : null);
   }
 
   const rules = () => h('details', { class: 'panel', open: d.round === 1 && d.phase === 'pick' }, h('summary', {}, h('b', {}, 'איך משחקים')),
-    h('p', {}, 'לכולם אותם 7 קלפים, וכל קלף משחקים פעם אחת. בכל תחנה כולם בוחרים בסתר וחושפים ביחד. אם הסכום לא עובר את מה שהעגלה נושאת, כל אחד מקבל את הנקודות של הקלף שלו.'),
-    h('p', {}, 'עמוס מדי? המשא הכבד ביותר יורד, ושוב, עד שהעגלה זזה. בעל המשא הקל ביותר שנשאר לוקח את כל מי שירד. שווים בראש יורדים יחד. שווים בתחתית לא לוקחים.'),
-    h('p', {}, 'המספר מתחת לכל שחקן הוא הקלפים שנשארו לו. אחרי 7 תחנות הסכום הגבוה מנצח.' + (d.names.length > d.humans ? ' האורח משחק קלף אקראי. אם הוא מוביל בסוף, שניכם הפסדתם.' : '')),
-    h('p', { class: 'muted', style: 'margin:0' }, 'המספר הוא משקל המשא בלבד, ולא דירוג של גדולי ישראל.'));
+    h('p', {}, `לכולם אותם 7 קלפים, וכל קלף משחקים פעם אחת. בכל ${T().stop} כולם בוחרים בסתר וחושפים ביחד. אם הסכום לא עובר את המשקל המותר, כל אחד מקבל את הנקודות של הקלף שלו.`),
+    h('p', {}, `עמוס מדי? המשא הכבד ביותר ${T().out[0]}, ושוב, עד ${T().moves}. בעל המשא הקל ביותר שנשאר לוקח את כל מי ${T().left}. שווים בראש ${T().out[2]} יחד. שווים בתחתית לא לוקחים.`),
+    h('p', {}, 'המספר מתחת לכל שחקן הוא הקלפים שנשארו לו. אחרי 7 ' + T().stops + ' הסכום הגבוה מנצח.' + (d.names.length > d.humans ? ' האורח משחק קלף אקראי. אם הוא מוביל בסוף, שניכם הפסדתם.' : '')),
+    h('p', { class: 'muted', style: 'margin:0' }, T().note));
 
   function shareBox() {
     const box = h('div', { style: 'margin-top:10px', html: window.ShareResult.buttons() });
-    window.ShareResult.wire(box, window.ShareResult.text({ game: 'מפנים מקום', icon: '🛞', players: d.names.map((name, i) => ({ name, score: d.score[i], me: i === me() })), url: `${location.origin}/lab.html?g=mefanim` }));
+    window.ShareResult.wire(box, window.ShareResult.text({ game: 'מפנים מקום', icon: T().icon, players: d.names.map((name, i) => ({ name, score: d.score[i], me: i === me() })), url: `${location.origin}/lab.html?g=mefanim` }));
     return box;
   }
 
@@ -104,10 +111,10 @@ export default function mount(root, ctx) {
     const mine = me();
     showClock();
     wrap.replaceChildren(...[
-      h('div', { class: 'row' }, h('span', { class: 'tag' }, `תחנה ${d.round} מתוך ${d.rounds}`), d.over ? null : clock),
-      h('div', { class: 'panel mf-st' }, h('div', { style: 'height:100%', html: city(d.station.land) }), h('div', {}, h('h2', { style: 'margin:0' }, d.station.name), h('div', {}, 'העגלה נושאת עד ', h('b', {}, String(d.station.limit))))),
+      h('div', { class: 'row' }, h('span', { class: 'tag' }, `${T().stop} ${d.round} מתוך ${d.rounds}`), d.over ? null : clock),
+      h('div', { class: 'panel mf-st' }, h('div', { style: 'height:100%', html: T().city(d.station.land) }), h('div', {}, h('h2', { style: 'margin:0' }, d.station.name), h('div', {}, T().holds, h('b', {}, String(d.station.limit))))),
       h('div', { class: 'panel' }, h('p', { class: 'mf-say', 'aria-live': 'polite' }, say()),
-        done() && !d.over ? h('button', { disabled: sending || d.ready[mine], onclick: () => act({ type: 'next' }) }, d.ready[mine] ? `ממתינים לשאר (${d.ready.filter(Boolean).length} מתוך ${d.humans})` : 'לתחנה הבאה') : null,
+        done() && !d.over ? h('button', { disabled: sending || d.ready[mine], onclick: () => act({ type: 'next' }) }, d.ready[mine] ? `ממתינים לשאר (${d.ready.filter(Boolean).length} מתוך ${d.humans})` : T().next) : null,
         done() && d.over && window.ShareResult ? shareBox() : null),
       h('div', { class: 'mf-seats' }, d.names.map((_, i) => seat(i))),
       hand(), rules()].filter(Boolean));

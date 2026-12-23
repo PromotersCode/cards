@@ -59,3 +59,20 @@ test('מפנים מקום אונליין: תיקו נשבר לפי מספר הק
   Object.assign(s, { score: [10, 10, 12] }); assert.deepEqual(m.winners(s), []);
   assert.ok(m.noWinner);
 });
+
+test('מפנים מקום אונליין: כל ערכת דמויות שלמה, והבחירה משנה רק שמות ואיורים', async () => {
+  const art = { gdolim: await import('../public/lab/mefanim-art.js'), time: await import('../public/lab/mefanim-time.js') };
+  assert.deepEqual(m.options[0].values.map(v => v.v), Object.keys(m._.SETS));
+  for (const [set, places] of Object.entries(m._.SETS)) {
+    const people = art[set].GREATS || art[set].PEOPLE;
+    assert.deepEqual(people.map(p => p.v), [1, 2, 3, 4, 5, 6, 7]);
+    assert.ok(people.every(p => p.name && p.load && p.src));
+    assert.equal(new Set(places.map(p => p[0])).size, 12);
+    for (const svg of [...people.map(p => art[set].scene(p.v)), ...places.map(p => art[set].city(p[1]))]) assert.doesNotMatch(svg, /undefined|NaN/);
+    const s = { seed: 5, rn: 0 }; Object.assign(s, m.init([{ name: 'א' }, { name: 'ב' }, { name: 'ג' }], { set }, rngOf(s)));
+    const v = m.view(s, 0);
+    assert.equal(v.set, set); assert.equal(v.station.name, places[s.route[0]][0]); assert.equal(v.station.limit, m._.limitOf(s.route[0], 3));
+  }
+  const old = begin(3); delete old.set; // שולחן שנפתח לפני העדכון
+  assert.equal(m.view(old, 0).set, 'gdolim');
+});

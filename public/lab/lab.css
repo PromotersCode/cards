@@ -31,3 +31,4 @@ label { display: grid; gap: 4px; font-weight: 600; }
 .me { outline: 2px solid var(--accent); }
 .tag { background: var(--panel2); border: 1px solid var(--line); border-radius: 99px; padding: 1px 10px; font-size: .85rem; }
 canvas.lab { width: 100%; height: auto; display: block; border-radius: 14px; background: #08111f; touch-action: none; }
+select { max-width: 100%; }
