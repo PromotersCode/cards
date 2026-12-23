@@ -282,3 +282,74 @@ test('munach: timeouts finish the game', () => {
   for (let i = 0; i < 40 && !m.finished(st); i++) m.tick(st, Date.now() + 1e9, rngOf(st));
   assert.ok(m.finished(st));
 });
+
+// שקר אחד
+const bluff = require('../lib/lab/bluff');
+const { PEOPLE: BP, QUESTIONS: BQ } = require('../lib/lab/bluff-data');
+const toReact = (st, lie = false) => {
+  const r = rngOf(st);
+  if (st.phase === 'secret') bluff.act(st, st.liar, { type: 'choose', p: st.offer[0] }, r);
+  bluff.act(st, st.asker, { type: 'ask', q: st.hands[st.asker][0] }, r);
+  bluff.act(st, st.liar, { type: 'answer', lie }, r);
+};
+const react = (st, i, a = {}) => bluff.act(st, i, { type: 'react', at: st.asked.length, ...a }, rngOf(st));
+const others = st => st.names.map((_, i) => i).filter(i => i !== st.liar);
+
+test('bluff: data is valid and one lie can never make two characters look the same', () => {
+  assert.strictEqual(new Set(BP.map(p => p.name)).size, 24);
+  assert.strictEqual(new Set(BQ.map(q => q.text)).size, BQ.length);
+  for (const q of BQ) {
+    assert.ok(q.yes.every(i => BP[i]) && new Set(q.yes).size === q.yes.length, q.text);
+    assert.ok(q.yes.length >= 3 && q.yes.length <= 21, q.text);
+  }
+  for (let a = 0; a < 24; a++) for (let b = 0; b < a; b++) {
+    assert.ok(BQ.filter(q => q.yes.includes(a) !== q.yes.includes(b)).length >= 3, BP[a].name + '/' + BP[b].name);
+  }
+  assert.ok(BQ.length >= 5 * bluff._.HAND + bluff._.MAX_Q - 1, 'enough questions for 6 players');
+});
+test('bluff: scoring for first, later, lie calls, mistakes and survival', () => {
+  const st = start(bluff, 4), [a, b, c] = others(st);
+  toReact(st, true);
+  const wrong = (st.target + 1) % 24;
+  react(st, a, { guess: st.target, call: 0 }); react(st, b, { guess: wrong }); react(st, c);
+  assert.deepStrictEqual(st.score, [0, 0, 0, 0], 'scores stay hidden during the round');
+  toReact(st);
+  assert.throws(() => react(st, a, { guess: 0 }), /אין לכם/);
+  react(st, b, { guess: st.target }); react(st, c, { call: 1 });
+  while (st.phase !== 'show') { toReact(st); react(st, c); }
+  assert.strictEqual(st.asked.length, 10);
+  assert.deepStrictEqual([a, b, c, st.liar].map(i => st.score[i]), [8, 1, -2, 0]);
+});
+test('bluff: only one lie, stale and illegal moves are refused', () => {
+  const st = start(bluff, 3), [a, b] = others(st), r = rngOf(st);
+  assert.throws(() => bluff.act(st, a, { type: 'choose', p: st.offer[0] }, r));
+  toReact(st, true);
+  assert.throws(() => bluff.act(st, a, { type: 'react', at: 0 }, r));
+  assert.throws(() => react(st, a, { guess: 99 })); assert.throws(() => react(st, a, { call: 5 })); assert.throws(() => react(st, st.liar));
+  react(st, a); assert.throws(() => react(st, a), /כבר בחרתם/); react(st, b);
+  bluff.act(st, st.asker, { type: 'ask', q: st.hands[st.asker][0] }, r);
+  assert.throws(() => bluff.act(st, st.liar, { type: 'answer', lie: true }, r), /כבר שיקרתם/);
+});
+test('bluff: views never leak the character, the lie or private results', () => {
+  const st = start(bluff, 3, { help: 'expert' }), [a, b] = others(st);
+  toReact(st, true);
+  react(st, a, { guess: (st.target + 1) % 24, call: 0 });
+  const v = bluff.view(st, b);
+  assert.ok(!('secret' in v) && v.summary === null && v.misses === null);
+  for (const k of ['target', 'lieAt', 'delta', 'moves', 'offer', 'hands']) assert.ok(!(k in v), k);
+  assert.deepStrictEqual(v.mine, []);
+  assert.strictEqual(bluff.view(st, st.liar).secret.target, st.target);
+  react(st, b);
+  assert.deepStrictEqual(bluff.view(st, b).mine, []);
+  assert.strictEqual(bluff.view(st, a).mine.length, 2);
+});
+test('bluff: timeouts finish the game for every table size', () => {
+  for (let n = 2; n <= 6; n++) {
+    const st = start(bluff, n, { laps: 2 });
+    let guard = 0;
+    while (!bluff.finished(st) && guard++ < 2000) bluff.tick(st, Date.now() + 1e9, rngOf(st));
+    assert.ok(bluff.finished(st));
+    assert.strictEqual(st.round, n * 2);
+    assert.deepStrictEqual(st.score, Array(n).fill(20), 'nobody guessed, so each liar survived 10 questions twice');
+  }
+});
