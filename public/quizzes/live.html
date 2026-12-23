@@ -14,6 +14,7 @@
 <main class="wrap" id="app"></main>
 <script type="module">
 import { esc, $, api, store, myName, saveName, share, ranked, medal } from '/quizzes/social.js';
+import { reportHtml } from '/parasha/report.js';
 const app = $('app'), KEY = 'live:seat';
 const urlCode = (new URLSearchParams(location.search).get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
 let seat = store.get(KEY, null), v = null, off = 0, screen = '', pending = false, optsSeen = '';
@@ -123,7 +124,7 @@ function question() {
       <div class="bar"><i style="width:${(v.i + (show ? 1 : 0)) / v.n * 100}%"></i></div>
       <section class="box"><div class="ref">${esc(q.ref)}</div>${q.verse ? `<div class="verse">${esc(q.verse)}</div>` : ''}<p class="q">${esc(q.q)}</p>
         <div class="opts" role="group" aria-label="תשובות">${q.options.map((t, k) => `<button class="opt" data-k="${k}"><span class="n">${k + 1}</span><span>${esc(t)}<span class="who"></span></span></button>`).join('')}</div>
-        <div id="fb" role="status"></div><p class="err" id="err" role="alert"></p></section>
+        <div id="fb" role="status"></div><p class="err" id="err" role="alert"></p>${reportHtml(`חידון חי, ${v.title}`, q)}</section>
       <section class="box"><div id="side"></div></section><p class="muted" id="net" role="status"></p>`;
     app.querySelectorAll('.opt').forEach(b => b.onclick = () => pick(+b.dataset.k));
     scrollTo(0, 0); tick();

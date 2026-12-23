@@ -14,6 +14,7 @@
 <main class="wrap" id="app"></main>
 <script type="module">
 import { esc, $, api, store, myName, saveName, share, ranked, medal } from '/quizzes/social.js';
+import { reportHtml } from '/parasha/report.js';
 const app = $('app'), code7 = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 7);
 const invited = code7(new URLSearchParams(location.search).get('g'));
 const groups = () => store.get('weekly:groups', []), setGroups = g => store.set('weekly:groups', g);
@@ -37,8 +38,7 @@ function home(msg = '') {
     <div id="tables"></div>
     <section class="box"><label class="f" for="name" style="margin-top:0">השם שלך בטבלה</label><input class="inp" id="name" maxlength="16" autocomplete="nickname" value="${esc(myName().slice(0, 16))}"><p class="muted" style="margin:6px 0 0">כל מי שבקבוצה רואה את השם. לילדים מספיק שם פרטי.</p><p class="err" id="err" role="alert">${esc(msg)}</p></section>
     <div class="forms"><section class="box" id="jbox"><h2>הצטרפות לקבוצה</h2><p id="jname" class="muted">קיבלתם קוד מהמשפחה, מהכיתה או מהסניף?</p><label class="f" for="code">קוד הקבוצה</label><input class="inp" id="code" maxlength="7" autocomplete="off" dir="ltr" value="${esc(invited && !groups().some(g => g.code === invited) ? invited : '')}"><div class="row"><button class="btn primary" id="join">הצטרפות ←</button></div></section>
-    <section class="box"><h2>קבוצה חדשה</h2><p class="muted">טבלה משותפת לכל השבועות.</p><label class="f" for="gname">שם הקבוצה</label><input class="inp" id="gname" maxlength="30" placeholder="למשל: כיתה ו׳2" autocomplete="off"><div class="row"><button class="btn" id="make">פתיחת קבוצה ←</button></div></section></div>
-    <p class="muted" style="font-size:.9rem">התוכן עדיין ממתין לבדיקה של איש תוכן. אם מצאתם טעות, נשמח לשמוע.</p>`;
+    <section class="box"><h2>קבוצה חדשה</h2><p class="muted">טבלה משותפת לכל השבועות.</p><label class="f" for="gname">שם הקבוצה</label><input class="inp" id="gname" maxlength="30" placeholder="למשל: כיתה ו׳2" autocomplete="off"><div class="row"><button class="btn" id="make">פתיחת קבוצה ←</button></div></section></div>`;
   if (result) { $('sol').onclick = solution; $('shr').onclick = async () => { $('cp').textContent = await share(`📅 עניתי נכון על ${result.right} מתוך ${w.total} בחידון השבועי על פרשת ${w.parasha}!\n\n👈 אותן שאלות מחכות גם לך:\n${location.origin}/quizzes/weekly.html`); }; }
   else $('go').onclick = () => { const k = ans.findIndex(a => a == null); i = k < 0 ? w.total - 1 : k; play(); };
   const err = m => { $('err').textContent = m; };
@@ -99,7 +99,7 @@ function play() {
   const q = w.questions[i], last = i === w.total - 1;
   app.innerHTML = `<div class="hud"><span>📅 ${esc(w.parasha)}</span><span>שאלה ${i + 1} מתוך ${w.total}</span></div><div class="bar"><i style="width:${ans.filter(a => a != null).length / w.total * 100}%"></i></div>
     <section class="box">${card(q, i)}<div class="opts" role="group" aria-label="תשובות">${q.options.map((t, k) => `<button class="opt${ans[i] === k ? ' sel' : ''}" data-k="${k}" aria-pressed="${ans[i] === k}"><span class="n">${k + 1}</span><span>${esc(t)}</span></button>`).join('')}</div>
-    <div class="row">${i ? '<button class="btn" id="prev">→ הקודמת</button>' : ''}<button class="btn primary" id="next" ${ans[i] == null ? 'disabled' : ''}>${last ? 'הגשת החידון ←' : 'לשאלה הבאה ←'}</button></div><p class="err" id="err" role="alert"></p></section>
+    <div class="row">${i ? '<button class="btn" id="prev">→ הקודמת</button>' : ''}<button class="btn primary" id="next" ${ans[i] == null ? 'disabled' : ''}>${last ? 'הגשת החידון ←' : 'לשאלה הבאה ←'}</button></div><p class="err" id="err" role="alert"></p>${reportHtml(`החידון השבועי, ${w.parasha}`, q)}</section>
     <p><button class="btn" id="back">שמירה וחזרה</button></p>`;
   app.querySelectorAll('.opt').forEach(b => b.onclick = () => { ans[i] = +b.dataset.k; save(); app.querySelectorAll('.opt').forEach((x, k) => { x.classList.toggle('sel', k === ans[i]); x.setAttribute('aria-pressed', k === ans[i]); }); $('next').disabled = false; });
   if (i) $('prev').onclick = () => { i--; play(); };
@@ -112,7 +112,7 @@ function play() {
   };
 }
 function solution() {
-  app.innerHTML = `<h1>📖 התשובות וההסברים</h1><p><button class="btn" id="b1">↩ חזרה</button></p>${w.questions.map((q, k) => { const s = result.solution[k]; return `<section class="box">${card(q, k)}<div class="opts">${q.options.map((t, j) => `<div class="opt static${j === s.ok ? ' ok' : j === ans[k] ? ' bad' : ''}"><span class="n">${j + 1}</span><span>${esc(t)}${j === ans[k] ? ' <b>(התשובה שלך)</b>' : ''}</span></div>`).join('')}</div><div class="explain"><b>${ans[k] === s.ok ? '✓ נכון' : '✗ לא נכון'}</b>${esc(s.explain)}</div></section>`; }).join('')}<p><button class="btn" id="b2">↩ חזרה</button></p>`;
+  app.innerHTML = `<h1>📖 התשובות וההסברים</h1><p><button class="btn" id="b1">↩ חזרה</button></p>${w.questions.map((q, k) => { const s = result.solution[k]; return `<section class="box">${card(q, k)}<div class="opts">${q.options.map((t, j) => `<div class="opt static${j === s.ok ? ' ok' : j === ans[k] ? ' bad' : ''}"><span class="n">${j + 1}</span><span>${esc(t)}${j === ans[k] ? ' <b>(התשובה שלך)</b>' : ''}</span></div>`).join('')}</div><div class="explain"><b>${ans[k] === s.ok ? '✓ נכון' : '✗ לא נכון'}</b>${esc(s.explain)}</div>${reportHtml(`החידון השבועי, ${w.parasha}`, q)}</section>`; }).join('')}<p><button class="btn" id="b2">↩ חזרה</button></p>`;
   $('b1').onclick = $('b2').onclick = () => { home(); scrollTo(0, 0); }; scrollTo(0, 0);
 }
 boot();

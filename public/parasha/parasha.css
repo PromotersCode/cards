@@ -61,3 +61,5 @@ h1 { font-family:Fredoka,Rubik,sans-serif; font-size:clamp(1.5rem,5vw,2.1rem); m
 .chname { display:block; width:100%; max-width:280px; min-height:44px; margin-top:6px; padding:8px 12px; border-radius:12px; border:2px solid var(--line); background:#fff; color:var(--ink); font:inherit; }
 #chmsg { overflow-wrap:anywhere; white-space:pre-line; }
 .sumlist .them { display:block; color:var(--soft); font-size:.9rem; }
+.report { margin:14px 0 0; padding-top:6px; border-top:1px solid var(--line); font-size:.9rem; }
+.report a { display:inline-block; padding:10px 0; color:var(--soft); }
