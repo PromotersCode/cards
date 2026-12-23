@@ -9,6 +9,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>משחקי המעבדה | מנאטינג</title>
 <script src="/reactions.js"></script>
+<script src="/mani.js"></script>
 <script src="/member.js"></script>
 </head>
 <body>
@@ -17,7 +18,6 @@
 <script type="module">
 import { h, esc, syncClock, playerDot } from '/lab/common.js';
 const q = new URLSearchParams(location.search), gid = q.get('g') || '', app = document.getElementById('app');
-const nis = a => '₪' + (a / 100).toLocaleString('he-IL', { maximumFractionDigits: 2 });
 let code = (q.get('c') || '').toUpperCase(), meta = null, version = 0, mod = null, inst = null, lastStatus = null, busy = false;
 const credKey = c => 'lab:' + c;
 const creds = () => { try { return localStorage.getItem(credKey(code)) || ''; } catch { return ''; } };
@@ -42,7 +42,7 @@ function landing() {
   meta.options.forEach(o => (opts[o.id] = o.default));
   app.replaceChildren(h('div', { class: 'panel' },
     h('h1', {}, meta.name), h('p', { class: 'muted' }, meta.tagline),
-    h('p', {}, h('span', { class: 'tag' }, `${meta.min}–${meta.max} שחקנים`), ' ', meta.price ? h('span', { class: 'tag' }, `${nis(meta.price)} למשחק, משלם מי שפותח`) : h('span', { class: 'tag' }, 'חינם')),
+    h('p', {}, h('span', { class: 'tag' }, `${meta.min}–${meta.max} שחקנים`), ' ', meta.price ? h('span', { class: 'tag' }, `${mani(meta.price)} למשחק, משלם מי שפותח`) : h('span', { class: 'tag' }, 'חינם')),
     h('div', { class: 'row' }, h('label', {}, 'השם שלכם', name)),
     h('h2', {}, 'פותחים שולחן חדש'),
     h('div', { class: 'row' }, optEls, h('button', { onclick: async () => {

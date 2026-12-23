@@ -104,9 +104,9 @@
 
     <section class="plans-sec" id="plans">
       <h2>💳 המנויים</h2>
-      <p class="muted">רק מי שפותח את השולחן צריך מנוי. כל החברים שמצטרפים עם הקוד משחקים בחינם.</p>
+      <p class="muted">קונים מנוי ומקבלים <b>מנים</b>, המטבע של משחקי האונליין. כל משחק עולה כמה מנים. רק מי שפותח את השולחן צריך מנוי. כל החברים שמצטרפים עם הקוד משחקים בחינם.</p>
       <div class="on-plans" id="plans-list"><div class="spinner"></div></div>
-      <p class="plans-terms">היתרה נשמרת 12 חודשים מהשימוש האחרון בה (קנייה או משחק), ומתאפסת אם לא משתמשים בה 12 חודשים. אין החזרים על מנוי שנרכש.</p>
+      <p class="plans-terms">המנים נשמרים 12 חודשים מהשימוש האחרון בהם (קנייה או משחק), ומתאפסים אם לא משתמשים בהם 12 חודשים. אין החזרים על מנוי שנרכש.</p>
     </section>
 
     <div class="gift-sec" data-gift-promo hidden></div>
@@ -318,6 +318,7 @@
   </div>
 </footer>
 
+<script src="/mani.js"></script>
 <script src="/common.js"></script>
 <script src="/member.js"></script>
 <script src="/games/achshelo-art.js"></script>
@@ -336,7 +337,7 @@
     const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     document.getElementById('lab-list').innerHTML = (g.games || []).filter(x => x.family === 'lab').map(x => {
       const pr = price(x.key);
-      return `<a class="panel" href="/lab.html?g=${esc(x.id)}" style="display:block;text-decoration:none;color:inherit;padding:16px"><h3 style="margin:0 0 4px">${esc(x.name)}</h3><p class="muted" style="margin:0 0 10px">${esc(x.tagline || '')}</p><span class="chip">👥 ${x.min}–${x.max}</span> <b>${pr === 0 ? 'חינם' : pr ? '₪' + (pr / 100).toFixed(2).replace(/\.00$/, '') : ''}</b></a>`;
+      return `<a class="panel" href="/lab.html?g=${esc(x.id)}" style="display:block;text-decoration:none;color:inherit;padding:16px"><h3 style="margin:0 0 4px">${esc(x.name)}</h3><p class="muted" style="margin:0 0 10px">${esc(x.tagline || '')}</p><span class="chip">👥 ${x.min}–${x.max}</span> <b>${pr === 0 ? 'חינם' : pr ? mani(pr) + ' למשחק' : ''}</b></a>`;
     }).join('');
     if (!(g.games || []).some(x => x.family === 'lab')) document.getElementById('lab').style.display = 'none';
   } catch (e) {}
@@ -356,14 +357,14 @@ document.querySelector('[data-art=avarnu]').innerHTML = AchsheloArt.art('avarnu'
       ${p === best ? '<span class="ribbon">⭐ הכי משתלם</span>' : ''}
       <div class="pname">${esc(p.name)}</div>
       <div class="pprice">${money(p.price)}</div>
-      <div class="pval">מקבלים ${money(p.value)} למשחקים${p.value > p.price ? ` (🎁 ${money(p.value - p.price)} מתנה)` : ''}</div>
+      <div class="pval">מקבלים ${mani(p.value)}${p.value > p.price ? ` (🎁 ${mani(p.value - p.price)} מתנה)` : ''}</div>
       <ul>
         ${ach && ach === pam && ach === dla && ach === kb ? `<li>🎲 כ-${games(p.value, ach)} משחקים, בכל אחד מהמשחקים שבעמוד</li>` : `
         ${ach ? `<li>🃏 כ-${games(p.value, ach)} משחקי אוהב שבטו, עברנו, מלכי יהודה או מלחמות ישראל</li>` : ''}
         ${pam ? `<li>⚡ ${ach ? 'או ' : ''}כ-${games(p.value, pam)} משחקי פעם פעם ותרמיל ומקל</li>` : ''}
         ${dla && dla === kb ? `<li>🎭 או כ-${games(p.value, dla)} משחקי דְלֹאיָדַע או קלאסביט</li>` : `${dla ? `<li>🎭 או כ-${games(p.value, dla)} משחקי דְלֹאיָדַע</li>` : ''}${kb ? `<li>📚 או כ-${games(p.value, kb)} משחקי קלאסביט</li>` : ''}`}`}
         <li>👨‍👩‍👧‍👦 החברים שמצטרפים משחקים בחינם</li>
-        <li>📅 היתרה נשמרת 12 חודשים מהשימוש האחרון</li>
+        <li>📅 המנים נשמרים 12 חודשים מהשימוש האחרון</li>
       </ul>
       <button class="btn ${p === best ? '' : 'btn-blue'}" data-add="${esc(p.id)}">🛒 הוספה לעגלה</button>
     </div>`).join('') || '<p class="muted">אין כרגע מנויים למכירה.</p>';

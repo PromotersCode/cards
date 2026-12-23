@@ -290,7 +290,7 @@ app.post('/api/checkout', async (req, res) => {
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw userError('כתובת אימייל לא תקינה');
   const q = await quote(items, couponCode, delivery);
   if (q.delivery === 'ship' && !address) throw userError('יש למלא כתובת למשלוח');
-  if (q.hasSubs && !email) throw userError(q.lines.some(l => l.digital && !l.bonus) ? 'יש למלא אימייל: המנוי נטען לחשבון של המייל הזה' : 'יש למלא אימייל: יתרת המתנה למשחקי האונליין נטענת לחשבון של המייל הזה');
+  if (q.hasSubs && !email) throw userError(q.lines.some(l => l.digital && !l.bonus) ? 'יש למלא אימייל: המנוי נטען לחשבון של המייל הזה' : 'יש למלא אימייל: המנים שקיבלתם במתנה למשחקי האונליין נטענים לחשבון של המייל הזה');
   if (q.couponError) throw userError(q.couponError);
   if (q.total <= 0) throw userError('סכום ההזמנה לא תקין');
 

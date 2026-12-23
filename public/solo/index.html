@@ -20,6 +20,7 @@
   <div class="glist" id="list"></div>
   <p class="note">התוכן נשען על מקורות (פסוקים וממצאים), ומקור כל עובדה מופיע ליד הרמז ובמסך "הידעת?". התוכן עדיין ממתין לבדיקה של איש תוכן, ונשמח לשמוע על כל טעות.</p>
 </main>
+<script src="/mani.js"></script>
 <script type="module">
 import { GAMES } from '/solo/src/games.js';
 import { gameStats } from '/solo/src/core/storage.js';
@@ -42,7 +43,7 @@ fetch('/api/member/plans').then(r => r.json()).then(p => {
   if (!p.enabled) return;
   document.querySelectorAll('.gcard[data-g]').forEach(a => {
     const x = p.prices.find(g => g.key === 'solo-' + a.dataset.g);
-    if (x && x.price) a.querySelector('h2').insertAdjacentHTML('afterend', `<span class="price-tag">₪${(x.price / 100).toLocaleString('he-IL', { maximumFractionDigits: 2 })} לשלב</span>`);
+    if (x && x.price) a.querySelector('h2').insertAdjacentHTML('afterend', `<span class="price-tag">${mani(x.price)} לשלב</span>`);
   });
 }).catch(() => {});
 </script>

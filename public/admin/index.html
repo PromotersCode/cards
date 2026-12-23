@@ -244,27 +244,28 @@
     <section id="subs">
       <div class="card" style="max-width:860px;margin-bottom:16px">
         <h3>מנויים למשחקים אונליין</h3>
-        <p><label><input id="subOn" type="checkbox" style="width:auto"> <b>החיוב פעיל</b>: פתיחת שולחן דורשת כניסה לחשבון, והתחלת משחק מורידה מהיתרה של מי שפתח את השולחן</label></p>
+        <p><label><input id="subOn" type="checkbox" style="width:auto"> <b>החיוב פעיל</b>: פתיחת שולחן דורשת כניסה לחשבון, והתחלת משחק מורידה מנים מהחשבון של מי שפתח את השולחן</label></p>
         <p class="muted">כשהחיוב כבוי, כולם משחקים בחינם ובלי חשבון. לפני שמפעילים, ודאו שמיילים עם קוד הכניסה מגיעים לכל כתובת.</p>
         <h4>סוגי מנויים</h4>
-        <table><thead><tr><th>שם</th><th>מחיר (₪)</th><th>שווי ביתרה (₪)</th><th>בונוס</th><th>פעיל</th><th></th></tr></thead><tbody id="planRows"></tbody></table>
+        <p class="muted">"מני" הוא המטבע של משחקי האונליין: מנוי נקנה בשקלים ומזכה במנים, וכל משחק עולה מנים.</p>
+        <table><thead><tr><th>שם</th><th>מחיר (₪)</th><th>כמה מנים מקבלים</th><th>בונוס</th><th>פעיל</th><th></th></tr></thead><tbody id="planRows"></tbody></table>
         <p><button class="btn-sm" style="background:#888" onclick="addPlan()">+ סוג מנוי</button></p>
         <h4>מחיר לכל משחק</h4>
-        <table><thead><tr><th>משחק</th><th>מחיר למשחק (₪)</th><th>משחקים בכל מנוי</th></tr></thead><tbody id="gameRows"></tbody></table>
+        <table><thead><tr><th>משחק</th><th>מחיר למשחק (במנים)</th><th>משחקים בכל מנוי</th></tr></thead><tbody id="gameRows"></tbody></table>
         <h4>🎁 מתנה על קניית מוצרים</h4>
-        <p><label><input id="bonusOn" type="checkbox" style="width:auto"> <b>פעיל</b>: מי שקונה מוצר פיזי מקבל אחוז מהמחיר שלו כיתרה למשחקי האונליין</label></p>
+        <p><label><input id="bonusOn" type="checkbox" style="width:auto"> <b>פעיל</b>: מי שקונה מוצר פיזי מקבל אחוז מהמחיר שלו במנים למשחקי האונליין</label></p>
         <div class="row" style="max-width:520px;align-items:end">
           <div><label>אחוז מהמחיר של המוצרים (%)</label><input id="bonusPct" type="number" min="0" max="100" step="0.5" oninput="bonusExample()"></div>
           <div class="muted" id="bonusEx" style="padding-bottom:10px"></div>
         </div>
-        <p class="muted">האחוז מחושב ממה שמשלמים על המוצרים הפיזיים אחרי קופון, בלי משלוח ובלי מנויים. בסל מופיעה שורת מתנה, והיתרה נטענת לחשבון של המייל בהזמנה אחרי התשלום. אפשר להפעיל גם כשהחיוב על משחקים כבוי.</p>
+        <p class="muted">האחוז מחושב ממה שמשלמים על המוצרים הפיזיים אחרי קופון, בלי משלוח ובלי מנויים. בסל מופיעה שורת מתנה, והמנים נטענים לחשבון של המייל בהזמנה אחרי התשלום. אפשר להפעיל גם כשהחיוב על משחקים כבוי.</p>
         <p style="margin-top:16px"><button onclick="saveSubs()">שמירה</button></p>
         <p id="subMsg"></p>
       </div>
       <div class="card">
         <h3>מנויים רשומים</h3>
         <div class="row" style="margin-bottom:10px"><div style="max-width:280px"><input id="memQ" placeholder="חיפוש לפי מייל" oninput="renderMembers()"></div></div>
-        <table><thead><tr><th>מייל</th><th>יתרה</th><th>נשמרת עד</th><th>סה"כ שילם</th><th>פעילות אחרונה</th><th>נרשם</th><th></th></tr></thead><tbody id="memList"></tbody></table>
+        <table><thead><tr><th>מייל</th><th>מנים</th><th>נשמרים עד</th><th>סה"כ שילם</th><th>פעילות אחרונה</th><th>נרשם</th><th></th></tr></thead><tbody id="memList"></tbody></table>
         <div id="memLedger"></div>
       </div>
     </section>
@@ -274,6 +275,7 @@
     </section>
   </div>
 </main>
+<script src="/mani.js"></script>
 <script src="/common.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -312,7 +314,7 @@ let subs = null, mems = [];
 const nis2 = a => (a / 100).toString();
 const dt = s => s ? new Date(s).toLocaleDateString('he-IL') : '—';
 async function loadSubs() { subs = await api('/api/admin/subscriptions'); subOn.checked = subs.enabled; bonusOn.checked = subs.bonus.enabled; bonusPct.value = subs.bonus.percent || ''; bonusExample(); subMsg.textContent = ''; renderSubs(); }
-function bonusExample() { const p = +bonusPct.value; bonusEx.textContent = p > 0 ? `למשל: קנייה של ₪200 במוצרים = ₪${Math.floor(200 * p) / 100} יתרה` : ''; }
+function bonusExample() { const p = +bonusPct.value; bonusEx.textContent = p > 0 ? `למשל: קנייה של ₪200 במוצרים = ${mani(Math.floor(200 * p))}` : ''; }
 function readPlans() {
   return [...planRows.querySelectorAll('tr')].map(tr => ({ id: tr.dataset.id, name: tr.querySelector('[data-k=name]').value,
     price: tr.querySelector('[data-k=price]').value, value: tr.querySelector('[data-k=value]').value, active: tr.querySelector('[data-k=active]').checked }));
@@ -322,7 +324,7 @@ function renderSubs() {
     <td><input data-k="name" value="${esc(p.name)}" style="min-width:90px"></td>
     <td><input data-k="price" type="number" min="1" step="0.01" value="${nis2(p.price)}" oninput="bonusCalc(this)"></td>
     <td><input data-k="value" type="number" min="0" step="0.01" value="${nis2(p.value)}" oninput="bonusCalc(this)"></td>
-    <td data-k="bonus" style="white-space:nowrap">${p.value > p.price ? '+' + money(p.value - p.price) : '—'}</td>
+    <td data-k="bonus" style="white-space:nowrap">${p.value > p.price ? '+' + mani(p.value - p.price) : '—'}</td>
     <td><input data-k="active" type="checkbox" style="width:auto" ${p.active !== false ? 'checked' : ''}></td>
     <td><button class="btn-sm" style="background:#c0392b" onclick="removePlan(${i})">מחיקה</button></td></tr>`).join('');
   const vals = subs.plans.filter(p => p.active !== false);
@@ -332,14 +334,14 @@ function renderSubs() {
 }
 function bonusCalc(el) {
   const tr = el.closest('tr'), pr = +tr.querySelector('[data-k=price]').value, v = +tr.querySelector('[data-k=value]').value;
-  tr.querySelector('[data-k=bonus]').textContent = v > pr ? '+₪' + (Math.round((v - pr) * 100) / 100) : '—';
+  tr.querySelector('[data-k=bonus]').textContent = v > pr ? '+' + mani((v - pr) * 100) : '—';
 }
 function addPlan() { subs.plans = readPlans().map(p => ({ ...p, price: p.price * 100, value: p.value * 100 })); subs.plans.push({ name: '', price: 0, value: 0, active: true }); renderSubs(); }
 function removePlan(i) { subs.plans = readPlans().map(p => ({ ...p, price: p.price * 100, value: p.value * 100 })); subs.plans.splice(i, 1); renderSubs(); }
 async function saveSubs() {
   try {
     const games = {}; gameRows.querySelectorAll('[data-game]').forEach(i => games[i.dataset.game] = i.value === '' ? 0 : +i.value);
-    if (subOn.checked && !subs.enabled && !confirm('להפעיל את החיוב? מעכשיו כדי לפתוח שולחן צריך חשבון ויתרה.')) return;
+    if (subOn.checked && !subs.enabled && !confirm('להפעיל את החיוב? מעכשיו כדי לפתוח שולחן צריך חשבון ומנים.')) return;
     subs = await api('/api/admin/subscriptions', { method: 'PUT', body: { enabled: subOn.checked, plans: readPlans(), games, bonus: { enabled: bonusOn.checked, percent: bonusPct.value === '' ? 0 : +bonusPct.value } } });
     bonusOn.checked = subs.bonus.enabled; bonusPct.value = subs.bonus.percent || '';
     renderSubs(); subMsg.className = 'ok'; subMsg.textContent = '✓ נשמר. ייכנס לתוקף באתר תוך כחצי דקה.';
@@ -349,27 +351,27 @@ async function loadMembers() { mems = await api('/api/admin/members'); renderMem
 function renderMembers() {
   const q = memQ.value.trim().toLowerCase();
   const list = mems.filter(m => !q || m.email.includes(q));
-  memList.innerHTML = list.length ? list.map(m => `<tr><td>${esc(m.email)}</td><td><b>${money(m.balance)}</b></td>
+  memList.innerHTML = list.length ? list.map(m => `<tr><td>${esc(m.email)}</td><td><b>${mani(m.balance)}</b></td>
     <td>${m.balance > 0 ? dt(m.expires_at) : '—'}</td><td>${money(m.purchased)}</td><td>${dt(m.last_activity)}</td><td>${dt(m.created_at)}</td>
-    <td style="white-space:nowrap"><button class="btn-sm" onclick="editBalance('${m.id}')">עריכת יתרה</button>
+    <td style="white-space:nowrap"><button class="btn-sm" onclick="editBalance('${m.id}')">עריכת מנים</button>
       <button class="btn-sm" style="background:#888" onclick="showLedger('${m.id}')">תנועות</button></td></tr>`).join('')
     : `<tr><td colspan="7" class="muted">${mems.length ? 'אין תוצאות' : 'עדיין אין מנויים רשומים'}</td></tr>`;
 }
 async function editBalance(id) {
   const m = mems.find(x => x.id === id);
-  const v = prompt(`יתרה חדשה ל-${m.email} (בש"ח).\nכרגע: ${money(m.balance)}`, nis2(m.balance));
+  const v = prompt(`כמה מנים יהיו ל-${m.email}?\nכרגע: ${mani(m.balance)}`, nis2(m.balance));
   if (v == null) return;
   const note = prompt('סיבה (תופיע בתנועות של המנוי, לא חובה):', '') || '';
-  try { await api(`/api/admin/members/${id}/balance`, { method: 'PUT', body: { balance: +v, note } }); await loadMembers(); flashMsg('✓ היתרה עודכנה'); showLedger(id); }
+  try { await api(`/api/admin/members/${id}/balance`, { method: 'PUT', body: { balance: +v, note } }); await loadMembers(); flashMsg('✓ המנים עודכנו'); showLedger(id); }
   catch (e) { alert(e.message); }
 }
 async function showLedger(id) {
   const m = mems.find(x => x.id === id), l = await api(`/api/admin/members/${id}/ledger`);
   const kind = { purchase: 'קנייה', game: 'משחק', refund: 'החזר משחק', admin: 'עדכון ידני', expired: 'פקיעה', gift: 'מתנה על קנייה' };
   memLedger.innerHTML = `<h4 style="margin-top:20px">תנועות: ${esc(m.email)}</h4>
-    <table><thead><tr><th>תאריך</th><th>סוג</th><th>פירוט</th><th>סכום</th><th>יתרה אחרי</th></tr></thead><tbody>
+    <table><thead><tr><th>תאריך</th><th>סוג</th><th>פירוט</th><th>מנים</th><th>נשארו אחרי</th></tr></thead><tbody>
     ${l.map(e => `<tr><td>${new Date(e.at).toLocaleString('he-IL')}</td><td>${kind[e.type] || e.type}</td><td>${esc(e.note || '')}</td>
-      <td style="direction:ltr;text-align:right;color:${e.amount >= 0 ? '#1e8a4c' : '#c0392b'}">${e.amount >= 0 ? '+' : '-'}${money(Math.abs(e.amount))}</td><td>${money(e.balance_after)}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">אין תנועות</td></tr>'}</tbody></table>`;
+      <td style="color:${e.amount >= 0 ? '#1e8a4c' : '#c0392b'}">${maniSigned(e.amount)}</td><td>${mani(e.balance_after)}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">אין תנועות</td></tr>'}</tbody></table>`;
   memLedger.scrollIntoView({ behavior: 'smooth' });
 }
 function flashMsg(t) { flash.className = 'ok'; flash.textContent = t; setTimeout(() => flash.textContent = '', 3000); }

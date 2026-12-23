@@ -34,7 +34,7 @@
   .agree input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
   table.ledger, table.prices { width: 100%; border-collapse: collapse; font-size: .95rem; }
   table.ledger td, table.ledger th, table.prices td { padding: 7px 6px; border-bottom: 1px solid #eef2f5; text-align: right; }
-  table.ledger td.amt { direction: ltr; text-align: left; white-space: nowrap; font-weight: 600; }
+  table.ledger td.amt { text-align: left; white-space: nowrap; font-weight: 600; }
   .plus { color: #1e8a4c; } .minus { color: #c0392b; }
   .status-line { border-radius: 14px; padding: 10px 14px; font-weight: 700; margin: 0 0 14px; }
   .status-line.ok { background: #e3f8ea; color: #17663a; } .status-line.warn { background: #fff3c4; color: #6b4d00; }
@@ -69,6 +69,7 @@
   </div>
 </footer>
 
+<script src="/mani.js"></script>
 <script src="/common.js"></script>
 <script src="/member.js"></script>
 <script>
@@ -91,14 +92,15 @@ async function mapi(url, body) {
 }
 
 const TERMS = `<div class="terms"><b>📌 תנאי המנוי</b><ul>
-  <li>היתרה במנוי <b>נשמרת 12 חודשים</b> מהשימוש האחרון בה (קנייה או משחק). אם לא נעשה בה שימוש במשך 12 חודשים, <b>היתרה מתאפסת</b>.</li>
+  <li><b>מני</b> (וברבים <b>מנים</b>) הוא המטבע של משחקי האונליין. מנוי קונים בשקלים ומקבלים מנים, ועל כל משחק משלמים במנים.</li>
+  <li>המנים <b>נשמרים 12 חודשים</b> מהשימוש האחרון בהם (קנייה או משחק). אם לא נעשה בהם שימוש במשך 12 חודשים, <b>הם מתאפסים</b>.</li>
   <li><b>אין החזרים</b> על מנוי שנרכש, גם אם לא נעשה בו שימוש.</li>
   <li>רק מי שפותח את השולחן משלם. החברים שמצטרפים עם הקוד משחקים בחינם.</li>
-  <li>המחיר יורד מהיתרה ברגע שמתחילים משחק (גם "עוד סיבוב"). פתיחת שולחן והמתנה לשחקנים לא עולות כלום.</li>
+  <li>המנים יורדים מהחשבון ברגע שמתחילים משחק (גם "עוד סיבוב"). פתיחת שולחן והמתנה לשחקנים לא עולות כלום.</li>
 </ul></div>`;
 
 function pricesTable(prices) {
-  return `<table class="prices">${prices.map(g => `<tr><td>${esc(g.name)}</td><td><b>${g.price ? nis(g.price) + ' למשחק' : 'חינם'}</b></td></tr>`).join('')}</table>`;
+  return `<table class="prices">${prices.map(g => `<tr><td>${esc(g.name)}</td><td><b>${g.price ? mani(g.price) + ' למשחק' : 'חינם'}</b></td></tr>`).join('')}</table>`;
 }
 
 // ── כניסה עם קוד במייל ──
@@ -106,7 +108,7 @@ function loginView(msg) {
   const plansP = mapi('/api/member/plans').catch(() => null);
   app.innerHTML = `${msg || ''}
   <div class="panel"><h2>כניסה לאזור האישי</h2>
-    <p class="muted">באזור האישי רואים את מצב המנוי, כמה יתרה נשארה וכל התנועות בחשבון, וקונים מנוי חדש. כותבים מייל, מקבלים קוד של 6 ספרות ומקלידים אותו כאן. אין סיסמה לזכור.</p>
+    <p class="muted">באזור האישי רואים את מצב המנוי, כמה מנים נשארו וכל התנועות בחשבון, וקונים מנוי חדש. כותבים מייל, מקבלים קוד של 6 ספרות ומקלידים אותו כאן. אין סיסמה לזכור.</p>
     <form id="f1" class="row"><input type="email" id="email" required placeholder="המייל שלכם" autocomplete="email" value="${esc(Member.email())}">
       <button class="btn btn-blue" id="send">שליחת קוד</button></form>
     <form id="f2" class="row" hidden style="margin-top:14px"><input type="text" id="code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••">
@@ -141,7 +143,7 @@ function loginView(msg) {
     try {
       const r = await mapi('/api/member/verify', { email, code: document.getElementById('code').value.trim() });
       Member.save(r.token, r.email || email);
-      // לא קופצים ישר חזרה: קודם מראים את מצב המנוי והיתרה, ומשם כפתור "חזרה למשחק"
+      // לא קופצים ישר חזרה: קודם מראים את מצב המנוי והמנים, ומשם כפתור "חזרה למשחק"
       justIn = true;
       load();
     } catch (x) { err.textContent = x.message; b.disabled = false; }
@@ -149,24 +151,24 @@ function loginView(msg) {
 }
 
 let justIn = false;
-// מצב המנוי במילים: פעיל או לא, וכמה משחקים היתרה מספיקה
+// מצב המנוי במילים: פעיל או לא, ולכמה משחקים המנים מספיקים
 function statusLine(m) {
   const paid = (m.prices || []).map(g => g.price).filter(Boolean);
   const min = paid.length ? Math.min(...paid) : 0, max = paid.length ? Math.max(...paid) : 0;
   if (!paid.length) return '<div class="status-line ok">🎉 כרגע כל המשחקים בחינם</div>';
   if (m.balance >= min) {
     const lo = Math.floor(m.balance / max), hi = Math.floor(m.balance / min);
-    return `<div class="status-line ok">✅ המנוי פעיל · היתרה מספיקה ל${lo === hi ? `-${hi}` : `-${lo} עד ${hi}`} משחקים</div>`;
+    return `<div class="status-line ok">✅ המנוי פעיל · המנים מספיקים ל${lo === hi ? `-${hi}` : `-${lo} עד ${hi}`} משחקים</div>`;
   }
-  return `<div class="status-line warn">⚠️ ${m.balance > 0 ? 'היתרה לא מספיקה למשחק נוסף' : 'אין יתרה במנוי'}. כדי לפתוח שולחן צריך לקנות מנוי (החברים שמצטרפים משחקים בחינם)</div>`;
+  return `<div class="status-line warn">⚠️ ${m.balance > 0 ? 'המנים לא מספיקים למשחק נוסף' : 'אין מנים בחשבון'}. כדי לפתוח שולחן צריך לקנות מנוי (החברים שמצטרפים משחקים בחינם)</div>`;
 }
 
 function plansGrid(plans, canBuy) {
   const best = plans.reduce((a, p) => (p.value / p.price > (a ? a.value / a.price : 0) ? p : a), null);
   return `<div class="plans">${plans.map(p => `<div class="plan ${p === best && plans.length > 1 ? 'best' : ''}">
     <div class="pname">${esc(p.name)}</div><div class="pprice">${nis(p.price)}</div>
-    <div class="pval">שווי ${nis(p.value)} למשחקים</div>
-    ${p.value > p.price ? `<span class="bonus">🎁 בונוס ${nis(p.value - p.price)}</span>` : '<span class="muted" style="font-size:.85rem">&nbsp;</span>'}
+    <div class="pval">מקבלים ${mani(p.value)}</div>
+    ${p.value > p.price ? `<span class="bonus">🎁 בונוס ${mani(p.value - p.price)}</span>` : '<span class="muted" style="font-size:.85rem">&nbsp;</span>'}
     ${canBuy ? `<button class="btn btn-blue btn-sm" data-buy="${esc(p.id)}">לקנייה</button>` : ''}</div>`).join('')}</div>`;
 }
 
@@ -177,21 +179,21 @@ async function load() {
   catch (e) { if (e.need === 'login') { Member.clear(); return loginView(note()); } app.innerHTML = `<div class="panel"><p class="err">${esc(e.message)}</p></div>`; return; }
   const n = note(m) || (justIn ? `<div class="notice ok">👋 נכנסת בהצלחה בתור ${esc(m.email)}</div>` : '');
   app.innerHTML = `${n}
-  <div class="panel"><h2 style="margin-top:0">מצב המנוי שלי</h2>${statusLine(m)}<div class="bal"><div><div class="muted">היתרה שלי</div><div class="num">${nis(m.balance)}</div>
-      ${m.balance > 0 && m.expires_at ? `<div class="muted">נשמרת עד ${date(m.expires_at)}, ומתחדשת בכל משחק או קנייה</div>` : ''}</div>
+  <div class="panel"><h2 style="margin-top:0">מצב המנוי שלי</h2>${statusLine(m)}<div class="bal"><div><div class="muted">המנים שלי</div><div class="num">${mani(m.balance)}</div>
+      ${m.balance > 0 && m.expires_at ? `<div class="muted">נשמרים עד ${date(m.expires_at)}, ומתחדשים בכל משחק או קנייה</div>` : ''}</div>
     <div style="text-align:left"><div class="muted">${esc(m.email)}</div><button class="btn btn-ghost btn-sm" id="logout">יציאה</button></div></div>
     ${next ? `<p style="margin-top:14px"><a class="btn" href="${esc(next)}">⬅ חזרה למשחק</a></p>` : `<p style="margin-top:14px" class="row"><a class="btn btn-sm" href="/play.html">אוהב שבטו</a><a class="btn btn-sm" href="/avarnu.html">עברנו</a><a class="btn btn-sm" href="/kings.html">מלכי יהודה</a><a class="btn btn-sm" href="/wars.html">מלחמות ישראל</a><a class="btn btn-sm" href="/pampam.html">פעם פעם</a><a class="btn btn-sm" href="/tarmil.html">תרמיל ומקל</a><a class="btn btn-sm" href="/dla.html">דְלֹאיָדַע</a><a class="btn btn-sm" href="/klasbit.html">קלאסביט</a><a class="btn btn-sm" href="/solo/">🧩 משחקים ליחיד</a></p>`}
   </div>
   <div class="panel" id="buy"><h2>קניית מנוי</h2>
     ${m.plans.length ? plansGrid(m.plans, true) : '<p class="muted">אין כרגע מנויים למכירה.</p>'}
     <br>${TERMS}
-    <label class="agree"><input type="checkbox" id="agree"> קראתי ואני מסכים/ה לתנאי המנוי: היתרה מתאפסת אחרי 12 חודשים בלי שימוש, ואין החזרים.</label>
+    <label class="agree"><input type="checkbox" id="agree"> קראתי ואני מסכים/ה לתנאי המנוי: המנים מתאפסים אחרי 12 חודשים בלי שימוש, ואין החזרים.</label>
     <p class="err" id="buy-err"></p>
   </div>
-  <div class="panel"><h2>כמה עולה כל משחק</h2>${pricesTable(m.prices)}</div>
+  <div class="panel"><h2>כמה מנים עולה כל משחק</h2>${pricesTable(m.prices)}</div>
   <div class="panel"><h2>תנועות בחשבון</h2>${m.ledger.length ? `<table class="ledger">${m.ledger.map(l => `<tr>
       <td class="muted" style="white-space:nowrap">${new Date(l.at).toLocaleDateString('he-IL')}</td><td>${esc(l.note || '')}</td>
-      <td class="amt ${l.amount >= 0 ? 'plus' : 'minus'}">${l.amount >= 0 ? '+' : '−'}${nis(Math.abs(l.amount))}</td></tr>`).join('')}</table>` : '<p class="muted">עדיין אין תנועות.</p>'}</div>`;
+      <td class="amt ${l.amount >= 0 ? 'plus' : 'minus'}">${maniSigned(l.amount)}</td></tr>`).join('')}</table>` : '<p class="muted">עדיין אין תנועות.</p>'}</div>`;
   document.getElementById('logout').onclick = () => { Member.clear(); loginView(); };
   app.querySelectorAll('[data-buy]').forEach(b => b.onclick = async () => {
     const err = document.getElementById('buy-err'); err.textContent = '';
@@ -212,10 +214,10 @@ async function load() {
 function note(m) {
   if (qs.get('paid')) {
     let back = ''; try { back = sessionStorage.getItem('member:next') || ''; } catch {}
-    return `<div class="notice ok">🎉 המנוי נקנה והיתרה עודכנה. שיהיה משחק שמח!${back && /^\/[a-z0-9\/._-]*(\?[a-zA-Z0-9=&._-]*)?$/i.test(back) ? ` <a href="${esc(back)}">חזרה לשולחן</a>` : ''}</div>`;
+    return `<div class="notice ok">🎉 המנוי נקנה והמנים נכנסו לחשבון. שיהיה משחק שמח!${back && /^\/[a-z0-9\/._-]*(\?[a-zA-Z0-9=&._-]*)?$/i.test(back) ? ` <a href="${esc(back)}">חזרה לשולחן</a>` : ''}</div>`;
   }
   if (qs.get('cancelled')) return '<div class="notice bad">התשלום לא הושלם, ולא חויבתם. אפשר לנסות שוב.</div>';
-  if (qs.get('need') === 'balance') return `<div class="notice warn">💡 אין מספיק יתרה כדי להתחיל את המשחק. אפשר לקנות מנוי כאן, ואז לחזור לשולחן.</div>`;
+  if (qs.get('need') === 'balance') return `<div class="notice warn">💡 אין מספיק מנים כדי להתחיל את המשחק. אפשר לקנות מנוי כאן, ואז לחזור לשולחן.</div>`;
   if (next && !m) return '<div class="notice warn">כדי לפתוח שולחן במשחק אונליין, נכנסים קודם לאזור האישי.</div>';
   if (qs.get('buy') && !m) return '<div class="notice warn">👋 כדי לקנות מנוי, נכנסים קודם עם המייל. זה לוקח חצי דקה, ואז ממשיכים לקנייה.</div>';
   return '';

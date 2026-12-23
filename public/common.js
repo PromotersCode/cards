@@ -111,7 +111,7 @@ async function storeConfig() {
   return cfg;
 }
 
-// כפתור "האזור האישי" בכותרת של כל עמוד: "כניסה" למי שלא מחובר, והיתרה למי שמחובר
+// כפתור "האזור האישי" בכותרת של כל עמוד: "כניסה" למי שלא מחובר, והמנים למי שמחובר
 (() => {
   if (typeof document === 'undefined') return;
   const add = () => {
@@ -127,8 +127,8 @@ async function storeConfig() {
     if (!token) return;
     fetch('/api/member/me', { headers: { 'x-member': token } }).then(r => r.ok ? r.json() : null).then(m => {
       if (!m) return;
-      a.querySelector('.me-txt').textContent = '₪' + (m.balance / 100).toLocaleString('he-IL', { maximumFractionDigits: 2 });
-      a.title = `${m.email} · היתרה במנוי`;
+      a.querySelector('.me-txt').textContent = mani(m.balance);
+      a.title = `${m.email} · המנים בחשבון`;
     }).catch(() => {});
   };
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', add) : add();
@@ -164,7 +164,7 @@ const GIFT_SVG = () => `<svg viewBox="0 0 240 240" role="img" aria-label="מתנ
     const pct = Number(b?.percent) || 0;
     if (pct <= 0) return; // ההטבה כבויה בניהול: לא מציגים כלום
     const p = pct.toLocaleString('he-IL', { maximumFractionDigits: 1 });
-    const ex = n => '₪' + (Math.floor(n * pct) / 100).toLocaleString('he-IL', { maximumFractionDigits: 2 });
+    const ex = n => mani(Math.floor(n * pct));
     spots.forEach(el => {
       const cart = el.dataset.giftPromo === 'cart';
       const onOnline = location.pathname === '/online.html';
@@ -175,8 +175,8 @@ const GIFT_SVG = () => `<svg viewBox="0 0 240 240" role="img" aria-label="מתנ
           <span class="eyebrow">🎁 מתנה על כל קנייה</span>
           <h2>${cart ? `${p}% מהקנייה חוזרים אליכם למשחקי האונליין` : `קונים משחק לשולחן, מקבלים ${p}% ממנו למשחקים בטלפון`}</h2>
           ${cart
-            ? `<p>על כל משחק פיזי בסל נטענים לכם <b>${p}% מהמחיר</b> כיתרה לשחק אונליין. היתרה מחכה באזור האישי מיד אחרי התשלום.</p>`
-            : `<p>ערב המשחקים לא נגמר כשמקפלים את הקופסה. על כל משחק פיזי שאתם קונים, <b>${p}% מהמחיר חוזרים אליכם</b> כיתרה למשחקי האונליין: פותחים שולחן, שולחים קוד בוואטסאפ, וממשיכים לשחק עם הסבתא בחיפה, עם הנכדים בצבא ועם החברים מהעבודה.</p>
+            ? `<p>על כל משחק פיזי בסל נטענים לכם <b>${p}% מהמחיר</b> במנים, המטבע של משחקי האונליין. המנים מחכים באזור האישי מיד אחרי התשלום.</p>`
+            : `<p>ערב המשחקים לא נגמר כשמקפלים את הקופסה. על כל משחק פיזי שאתם קונים, <b>${p}% מהמחיר חוזרים אליכם</b> במנים, המטבע של משחקי האונליין: פותחים שולחן, שולחים קוד בוואטסאפ, וממשיכים לשחק עם הסבתא בחיפה, עם הנכדים בצבא ועם החברים מהעבודה.</p>
           <ul class="gp-points"><li>🃏 משחק ב-₪150 = <b>${ex(150)}</b> במתנה</li><li>⚡ נטען אוטומטית מיד אחרי הקנייה</li><li>👨‍👩‍👧‍👦 רק מי שפותח שולחן משלם, כל השאר משחקים חינם</li></ul>
           <div class="gp-btns">${cta}</div>`}
         </div></div></div>`;

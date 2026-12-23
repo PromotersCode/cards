@@ -16,7 +16,7 @@ const Member = {
   },
 };
 
-// קישור "החשבון שלי" בדפי המשחק מציג את היתרה כשמחוברים
+// קישור "החשבון שלי" בדפי המשחק מציג כמה מנים יש כשמחוברים
 (() => {
   if (typeof document === 'undefined' || !Member.token()) return;
   let me = null;
@@ -24,7 +24,7 @@ const Member = {
     const a = document.getElementById('acc-link');
     if (!a || !me || a.dataset.done) return;
     a.dataset.done = 1;
-    a.textContent = `👤 היתרה שלי: ₪${(me.balance / 100).toLocaleString('he-IL', { maximumFractionDigits: 2 })}`;
+    a.textContent = `👤 יש לי ${mani(me.balance)}`;
   };
   fetch('/api/member/me', { headers: Member.headers() }).then(r => r.ok ? r.json() : null).then(m => { me = m; paint(); }).catch(() => {});
   new MutationObserver(paint).observe(document.documentElement, { childList: true, subtree: true });
