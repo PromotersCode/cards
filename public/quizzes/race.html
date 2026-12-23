@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3b2c1c">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/parasha/parasha.css"><link rel="stylesheet" href="/quizzes/social.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>תחרות חידון: מי הכי מדויק ומהיר? | מנאטינג</title>
+<meta name="description" content="שולחים קישור לכמה אנשים, כולם עונים על אותן שאלות, ומקבלים ציון לפי התשובות הנכונות והמהירות. בחינם ובלי הרשמה.">
+</head>
+<body>
+<header class="top"><a href="/quizzes/">→ כל החידונים</a><a href="/">מנאטינג</a></header>
+<main class="wrap" id="app"></main>
+<script type="module">
+import { esc, $, api, store, myName, saveName, share, medal } from '/quizzes/social.js';
+import { reportHtml } from '/parasha/report.js';
+const app = $('app'), KEY = 'race:seats', params = new URLSearchParams(location.search);
+const code = (params.get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 7);
+const seats = () => store.get(KEY, {}), seat = () => seats()[code];
+const LV = { mix: 'רמה מעורבת', basic: 'רמה רגילה', hard: 'רמה מתקדמת' };
+const err = m => { const e = $('err'); if (e) e.textContent = m; };
+const num = x => String(Math.round(x * 10) / 10), secs = ms => (ms >= 60000 ? `${Math.floor(ms / 60000)}:${String(Math.floor(ms % 60000 / 1000)).padStart(2, '0')} דק׳` : `${num(ms / 1000)} שנ׳`);
+const RULES = 'הציון הוא עד 100: 80 על תשובות נכונות ו-20 על מהירות. רק תשובה נכונה מקבלת נקודות, אז לא כדאי לנחש. בשוויון קובע הזמן הכולל.';
+let v = null, busy = false, clock = null, screen = '';
+const call = (path = '', body) => api(`/api/race/${code}${path}`, { body, auth: seat() });
+const remember = (c, r, title) => { const all = seats(); delete all[c]; const list = [...Object.entries(all), [c, { pid: r.pid, secret: r.secret, title }]].slice(-20); store.set(KEY, Object.fromEntries(list)); };
+const nameBox = `<label class="f" for="name" style="margin-top:0">איך קוראים לך?</label><input class="inp" id="name" maxlength="16" autocomplete="nickname" value="${esc(myName().slice(0, 16))}">`;
+const getName = () => { const n = $('name').value.trim(); if (!n) { err('כתבו קודם את השם שלכם'); $('name').focus(); } else saveName(n); return n; };
+async function guard(fn) { if (busy) return; busy = true; err(''); try { await fn(); } catch (e) { err(e.message); } finally { busy = false; } }
+
+// ── פתיחת תחרות ──
+async function home() {
+  screen = 'home';
+  let cat;
+  try { cat = await api('/api/live/catalog'); } catch (e) { app.innerHTML = `<p class="err" role="alert">${esc(e.message)}</p>`; return; }
+  const o = { quiz: params.get('quiz'), topic: params.get('topic'), level: params.get('level') || 'mix' };
+  if (!cat.some(q => q.id === o.quiz)) o.quiz = cat[0].id;
+  const sel = (id, label, opts, cur) => `<label class="f" for="${id}">${label}</label><select class="inp" id="${id}">${opts.map(([k, t]) => `<option value="${k}"${String(k) === String(cur) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  const topics = q => [...(q === 'parasha' ? [['week', 'פרשת השבוע']] : []), ['all', q === 'parasha' ? 'כל הפרשות ביחד' : 'הכול ביחד'], ...cat.find(x => x.id === q).topics.map(t => [t.id, t.name])];
+  const old = Object.entries(seats()).reverse();
+  app.innerHTML = `<h1>🏁 תחרות חידון</h1><p class="muted">שולחים קישור לכמה אנשים. כולם עונים על אותן שאלות, כל אחד מתי שנוח לו, ורואים בטבלה מי מוביל. בחינם ובלי הרשמה.</p>
+    <section class="box">${nameBox}
+      ${sel('oquiz', 'חידון', cat.map(x => [x.id, x.name]), o.quiz)}<div id="tp">${sel('otopic', 'נושא', topics(o.quiz), o.topic || (o.quiz === 'parasha' ? 'week' : 'all'))}</div>
+      ${sel('olevel', 'רמה', [['mix', 'מעורב'], ['basic', 'רגיל'], ['hard', 'מתקדם']], o.level)}${sel('ocount', 'מספר שאלות', [5, 10, 15].map(n => [n, n]), 10)}${sel('osecs', 'זמן לשאלה', [20, 30, 45, 60].map(n => [n, `${n} שניות`]), 30)}
+      <p class="note">${RULES}</p><p class="err" id="err" role="alert"></p>
+      <div class="row"><button class="btn primary" id="make">פתיחת תחרות וקבלת קישור ←</button></div></section>
+    ${old.length ? `<section class="box"><h2>התחרויות שלי</h2><ul style="margin:0;padding-inline-start:20px">${old.map(([c, s]) => `<li><a href="?c=${esc(c)}" style="display:inline-block;padding:9px 0">${esc(s.title || c)}</a></li>`).join('')}</ul></section>` : ''}`;
+  $('oquiz').onchange = e => { const q = e.target.value; $('tp').innerHTML = sel('otopic', 'נושא', topics(q), q === 'parasha' ? 'week' : 'all'); };
+  $('make').onclick = () => guard(async () => {
+    const name = getName(); if (!name) return;
+    const g = id => $(id).value, t = [$('oquiz'), $('otopic')].map(s => s.selectedOptions[0].text).join(': ');
+    const r = await api('/api/race', { body: { name, opts: { quiz: g('oquiz'), topic: g('otopic'), level: g('olevel'), count: g('ocount'), secs: g('osecs') } } });
+    remember(r.code, r, t); location.href = `?c=${r.code}`;
+  });
+}
+// ── הצטרפות מקישור ──
+async function invite() {
+  screen = 'invite';
+  let a;
+  try { a = await api(`/api/race/${code}/about`); }
+  catch (e) { app.innerHTML = `<section class="box center"><p class="err" role="alert">${esc(e.message)}</p><a class="btn" href="race.html">לפתיחת תחרות חדשה</a></section>`; return; }
+  app.innerHTML = `<section class="box"><div class="center"><div class="em">🏁</div><h1>${a.by ? `${esc(a.by)} מזמין/ה אותך לתחרות!` : 'הוזמנת לתחרות!'}</h1>
+      <p><b>${esc(a.title)}</b><br>${a.n} שאלות · ${LV[a.level]} · ${a.secs} שניות לשאלה</p></div>
+      <p class="note">${RULES}</p>${nameBox}<p class="err" id="err" role="alert"></p>
+      <div class="row"><button class="btn primary" id="join">הצטרפות ←</button></div></section>`;
+  $('join').onclick = () => guard(async () => { const name = getName(); if (!name) return; remember(code, await api(`/api/race/${code}/join`, { body: { name } }), a.title); await board(); });
+  $('name').onkeydown = e => { if (e.key === 'Enter') $('join').click(); };
+}
+// ── טבלה ותוצאות ──
+async function board(quiet) {
+  try { v = await call(); }
+  catch (e) {
+    if (e.status === 403) { const all = seats(); delete all[code]; store.set(KEY, all); return invite(); }
+    if (quiet) return;
+    app.innerHTML = `<section class="box center"><p class="err" role="alert">${esc(e.message)}</p><button class="btn" onclick="location.reload()">לנסות שוב</button></section>`; return;
+  }
+  if (quiet && screen !== 'board') return;
+  if (quiet) { $('tbl').innerHTML = table(); wireRows(); return; }
+  screen = 'board';
+  const my = v.rows.find(r => r.pid === v.me), link = `${location.origin}/quizzes/race.html?c=${code}`;
+  const top = my.done ? `<section class="box center"><p class="muted" style="margin:0">הציון שלך</p><p class="big">${num(my.grade)}</p><p>${my.right} מתוך ${v.n} נכונות · ${secs(my.ms)} ${my.grade ? ` · מקום <b id="plc">${my.place}</b>` : ''}</p></section>`
+    : `<section class="box center"><h1>${esc(v.title)}</h1><p>${v.n} שאלות · ${LV[v.level]} · ${v.secs} שניות לשאלה</p><div class="row" style="justify-content:center"><button class="btn primary" id="play">${v.started ? '▶ ממשיכים' : '▶ התחלה'}</button></div><p class="muted">הזמן שלך נמדד מהרגע שלוחצים על הכפתור, ולא מהרגע שהקישור נשלח. כשקוראים את ההסבר אחרי כל שאלה השעון עוצר, ומתחיל שוב בשאלה הבאה.</p><p class="err" id="err" role="alert"></p></section>`;
+  app.innerHTML = `${top}
+    <section class="box"><h2>📤 שולחים לחברים</h2><p>כל מי שיקבל את הקישור יענה על אותן שאלות ויופיע בטבלה.</p><div class="row"><button class="btn${my.done || (v.owner && !v.started) ? ' primary' : ''}" id="inv">שליחת הקישור</button><button class="btn" id="copy">📋 העתקת הקישור</button></div><p class="muted" id="cp" role="status" style="overflow-wrap:anywhere;white-space:pre-line"></p></section>
+    <section class="box"><h2>🏆 הטבלה</h2><div id="tbl">${table()}</div><p class="muted">${RULES}</p></section>
+    ${my.done ? `<section class="box"><h2>התשובות שלי</h2><ol style="margin:0;padding-inline-start:22px">${v.answers.map(a => `<li style="margin-bottom:8px">${esc(a.q)}<span class="who">${a.right ? '✓ נכון' : '✗ התשובה הנכונה: ' + esc(a.answer)} · ${secs(a.ms)}</span></li>`).join('')}</ol></section>` : ''}
+    <p><a href="race.html">לפתיחת תחרות חדשה</a></p>`;
+  if ($('play')) $('play').onclick = () => guard(next);
+  $('inv').onclick = async () => { $('cp').textContent = await share(`🏁 ${my.done ? `קיבלתי ציון ${num(my.grade)} בתחרות חידון. מי עוקף אותי?` : 'בואו לתחרות חידון! מי הכי מדויק ומהיר?'}\n${v.title}, ${v.n} שאלות\n\nנכנסים, כותבים שם ועונים. בחינם ובלי הרשמה:\n${link}`); };
+  $('copy').onclick = async () => { try { await navigator.clipboard.writeText(link); $('cp').textContent = 'הקישור הועתק'; } catch { $('cp').textContent = link; } };
+  wireRows(); scrollTo(0, 0);
+}
+function table() {
+  const row = r => `<tr${r.pid === v.me ? ' class="me"' : ''}><td>${!r.done ? '…' : r.grade ? medal(r.place) : '–'}</td><td class="nm">${esc(r.name)}${v.owner && r.pid !== v.ownerPid ? `<button class="x" data-x="${r.pid}" aria-label="להוציא את ${esc(r.name)}">✕</button>` : ''}</td>${r.done ? `<td class="num">${r.right}/${v.n}</td><td class="num">${secs(r.ms)}</td><td class="num"><b>${num(r.grade)}</b></td>` : `<td class="num muted" colspan="3">${r.answered ? `באמצע, ${r.answered}/${v.n}` : 'עוד לא התחיל/ה'}</td>`}</tr>`;
+  return `<table class="board"><thead><tr><th></th><th>שם</th><th class="num">נכונות</th><th class="num">זמן</th><th class="num">ציון</th></tr></thead><tbody>${v.rows.map(row).join('')}</tbody></table>`;
+}
+function wireRows() {
+  const my = v.rows.find(r => r.pid === v.me); if ($('plc')) $('plc').textContent = my.place;
+  app.querySelectorAll('[data-x]').forEach(b => b.onclick = async () => {
+    if (!confirm('להוציא את המשתתף מהתחרות? גם התוצאה תימחק.')) return;
+    try { v = await call('/remove', { pid: b.dataset.x }); $('tbl').innerHTML = table(); wireRows(); } catch (e) { $('cp').textContent = e.message; }
+  });
+}
+// ── השאלות ──
+async function next() {
+  const r = await call('/ask', {});
+  if (r.done) return board();
+  question(r);
+}
+function question(r) {
+  const q = r.question; screen = 'q';
+  app.innerHTML = `<div class="hud"><span>שאלה ${q.i + 1} מתוך ${r.n}</span><span class="clock" id="clock" role="timer"></span></div><div class="bar"><i style="width:${q.i / r.n * 100}%"></i></div>
+    <section class="box"><div class="ref">${esc(q.ref)}</div>${q.verse ? `<div class="verse">${esc(q.verse)}</div>` : ''}<p class="q">${esc(q.q)}</p>
+      <div class="opts" role="group" aria-label="תשובות">${q.options.map((t, k) => `<button class="opt" data-k="${k}"><span class="n">${k + 1}</span><span>${esc(t)}</span></button>`).join('')}</div>
+      <div id="fb" role="status"></div><p class="err" id="err" role="alert"></p>${reportHtml(`תחרות חידון, ${v.title}`, q)}</section>`;
+  scrollTo(0, 0);
+  if (r.solved) return reveal(r.solved, r.n);
+  const end = performance.now() + r.left;
+  const send = k => guard(async () => { app.querySelectorAll('.opt').forEach((b, j) => b.classList.toggle('sel', j === k)); const s = await call('/answer', { i: q.i, k }); stop(); reveal(s, r.n); });
+  app.querySelectorAll('.opt').forEach(b => b.onclick = () => send(+b.dataset.k));
+  let tried = 0;
+  const tick = () => {
+    const left = end - performance.now(), s = Math.max(0, Math.ceil(left / 1000)), c = $('clock');
+    c.textContent = `⏱ ${s}`; c.classList.toggle('low', s <= 5);
+    if (left <= 0 && Date.now() - tried > 2000) { tried = Date.now(); send(null); } // נגמר הזמן, או שהרשת נפלה: מנסים שוב
+  };
+  stop(); clock = setInterval(tick, 200); tick();
+}
+const stop = () => { clearInterval(clock); clock = null; };
+function reveal(s, n) {
+  $('clock').textContent = '';
+  app.querySelectorAll('.opt').forEach((b, k) => { b.disabled = true; b.classList.remove('sel'); b.classList.toggle('ok', k === s.ok); b.classList.toggle('bad', k !== s.ok && k === s.k); });
+  $('fb').innerHTML = `<div class="explain"><b>${s.k === s.ok ? `✓ נכון, ב-${secs(s.ms)}! +${num(s.gain)} לציון` : s.k == null ? '⏰ נגמר הזמן' : '✗ לא נכון'}</b>${esc(s.explain)}</div><div class="row"><button class="btn primary" id="next">${s.i + 1 === n ? 'לתוצאות ←' : 'לשאלה הבאה ←'}</button></div>`;
+  $('next').onclick = () => guard(next); $('next').focus({ preventScroll: true });
+}
+document.addEventListener('keydown', e => { if (screen === 'q' && e.key >= '1' && e.key <= '4') app.querySelector(`.opt[data-k="${e.key - 1}"]:not(:disabled)`)?.click(); });
+setInterval(() => { if (screen === 'board' && !document.hidden) board(true); }, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && screen === 'board') board(true); });
+if (!code) home(); else if (seat()) board(); else invite();
+</script>
+</body>
+</html>

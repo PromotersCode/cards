@@ -23,6 +23,7 @@ const lab = require('./lib/lab/engine');
 const quizdata = require('./lib/quizdata');
 const quizlive = require('./lib/quizlive');
 const weekly = require('./lib/weekly');
+const quizrace = require('./lib/quizrace');
 
 const app = express();
 app.set('trust proxy', true); // Cloud Run יושב מאחורי פרוקסי של גוגל
@@ -166,7 +167,7 @@ app.post('/api/lab/:code/act', async (req, res) => {
   res.json(await lab.view(code, player(req)));
 });
 // ── חידונים חברתיים: חינם ובלי הרשמה, כמו שאר החידונים ──
-app.use(['/api/live', '/api/weekly'], (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
+app.use(['/api/live', '/api/weekly', '/api/race'], (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
 const quizHits = new Map();
 const quizLimit = req => {
   const t = Date.now(), hits = (quizHits.get(req.ip) || []).filter(x => t - x < 3600e3);
@@ -190,6 +191,13 @@ app.post('/api/weekly/groups/:code/join', async (req, res) => res.json(await wee
 app.get('/api/weekly/groups/:code', async (req, res) => res.json(await weekly.view(req.params.code, player(req))));
 app.post('/api/weekly/groups/:code/submit', async (req, res) => res.json(await weekly.submit(req.params.code, player(req), req.body)));
 app.post('/api/weekly/groups/:code/remove', async (req, res) => res.json(await weekly.remove(req.params.code, player(req), req.body.pid)));
+app.post('/api/race', async (req, res) => { quizLimit(req); res.json(await quizrace.create(req.body)); });
+app.get('/api/race/:code/about', async (req, res) => res.json(await quizrace.peek(req.params.code)));
+app.post('/api/race/:code/join', async (req, res) => res.json(await quizrace.join(req.params.code, req.body)));
+app.get('/api/race/:code', async (req, res) => res.json(await quizrace.view(req.params.code, player(req))));
+app.post('/api/race/:code/ask', async (req, res) => res.json(await quizrace.ask(req.params.code, player(req))));
+app.post('/api/race/:code/answer', async (req, res) => res.json(await quizrace.answer(req.params.code, player(req), req.body)));
+app.post('/api/race/:code/remove', async (req, res) => { await quizrace.remove(req.params.code, player(req), String(req.body.pid)); res.json(await quizrace.view(req.params.code, player(req))); });
 // פעם פעם
 app.use('/api/pam', (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
 app.post('/api/pam', async (req, res) => {

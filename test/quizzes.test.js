@@ -20,6 +20,6 @@ test('בכל חידון יש קישור לדיווח על טעות, עם נוס�
   assert.match(p.get('subject'), /חידון כימיה/);
   assert.ok(p.get('body').includes('שאלה: מה זה A & B?') && p.get('body').includes('נושא: סמלים') && !p.get('body').includes('קטע'));
   assert.ok(reportHtml('א', { q: '"><b>' }).includes(`href="${FALLBACK}"`) && !reportHtml('א', { q: '"><b>' }).includes('<b>'));
-  const pages = [...['parasha', 'tanach', 'aramit', 'zionut', 'gedolim', 'physics', 'chemistry'].flatMap(q => [`${q}/index.html`, `${q}/play.html`]), 'quizzes/live.html', 'quizzes/weekly.html'];
+  const pages = [...['parasha', 'tanach', 'aramit', 'zionut', 'gedolim', 'physics', 'chemistry'].flatMap(q => [`${q}/index.html`, `${q}/play.html`]), 'quizzes/live.html', 'quizzes/weekly.html', 'quizzes/race.html'];
   for (const f of pages) { const h = read(f); assert.ok(!h.includes('איש תוכן'), f); if (!f.endsWith('index.html')) assert.ok(h.includes('${reportHtml('), f); }
 });

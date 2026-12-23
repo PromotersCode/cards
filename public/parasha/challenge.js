@@ -45,7 +45,10 @@ export const sendHtml = ch => `<section class="box" id="chbox"><h2 style="margin
   <label for="chname">השם שלך (יופיע אצל מי שיקבל את הקישור)</label>
   <input id="chname" class="chname" maxlength="20" autocomplete="nickname" value="${esc(savedName())}">
   <div class="row"><button class="btn primary" id="chsend">📤 שליחת האתגר</button><button class="btn" id="chcopy">📋 העתקת הקישור</button></div>
-  <p id="chmsg" class="muted" role="status"></p></section>`;
+  <p id="chmsg" class="muted" role="status"></p>
+  <p>🏁 רוצים לשלוח לכמה אנשים? <a id="chrace" href="/quizzes/race.html">פותחים תחרות חידון</a> עם שאלות חדשות באותו נושא, ציון לפי דיוק ומהירות וטבלה משותפת.</p></section>`;
+// קישור לתחרות על אותו חידון, נושא ורמה. base הוא ״b=נושא״ או ״p=פרשה״
+export const raceUrl = (path, base, level) => `/quizzes/race.html?${new URLSearchParams({ quiz: path.split('/')[1], topic: [...new URLSearchParams(base).values()][0] || 'all', level })}`;
 
 export function message({ qs, name, ch, title, level, url }) {
   const n = qs.length, mine = qs.map(q => q.good), right = mine.filter(Boolean).length;
@@ -62,6 +65,7 @@ export function wireSend({ qs, ch, title, level, base }) {
     return { url, text: message({ qs, name, ch, title, level, url }) };
   };
   const copy = async (t, ok) => { try { await navigator.clipboard.writeText(t); msg(ok); } catch { msg(t); } };
+  $('chrace').href = raceUrl(location.pathname, base, level);
   $('chsend').onclick = async () => {
     const b = build(); if (!b) return;
     if (navigator.share) { try { await navigator.share({ text: b.text }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }

@@ -31,3 +31,8 @@ test('הכרעה באתגר: תשובות נכונות, ואז נקודות', as
   assert.equal(compare([true, false, true], [true, true, false], 10).win, -1); // שוויון בנכונות, רצף ארוך יותר לצד השני
   assert.equal(compare([true, false], [false, true], 10).win, 0);
 });
+test('הקישור מסוף חידון לתחרות פותח את אותו חידון, נושא ורמה', async () => {
+  const { raceUrl } = await load();
+  assert.equal(raceUrl('/physics/play.html', 'b=optics', 'hard'), '/quizzes/race.html?quiz=physics&topic=optics&level=hard');
+  assert.equal(raceUrl('/parasha/play.html', 'p=noach', 'basic'), '/quizzes/race.html?quiz=parasha&topic=noach&level=basic');
+});
