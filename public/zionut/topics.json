@@ -1,0 +1,46 @@
+{
+ "sections": [
+  {
+   "id": "general",
+   "name": "ציונות כללית",
+   "books": [
+    {
+     "id": "people",
+     "name": "אנשים בציונות",
+     "ready": true
+    },
+    {
+     "id": "events",
+     "name": "אירועים בציונות",
+     "ready": true
+    },
+    {
+     "id": "books",
+     "name": "ספרים ויצירות בציונות",
+     "ready": true
+    }
+   ]
+  },
+  {
+   "id": "dati",
+   "name": "ציונות דתית",
+   "books": [
+    {
+     "id": "datipeople",
+     "name": "אנשים בציונות הדתית",
+     "ready": true
+    },
+    {
+     "id": "datievents",
+     "name": "אירועים בציונות הדתית",
+     "ready": true
+    },
+    {
+     "id": "datibooks",
+     "name": "ספרים בציונות הדתית",
+     "ready": true
+    }
+   ]
+  }
+ ]
+}
