@@ -46,7 +46,7 @@ export const sendHtml = ch => `<section class="box" id="chbox"><h2 style="margin
   <input id="chname" class="chname" maxlength="20" autocomplete="nickname" value="${esc(savedName())}">
   <div class="row"><button class="btn primary" id="chsend">📤 שליחת האתגר</button><button class="btn" id="chcopy">📋 העתקת הקישור</button></div>
   <p id="chmsg" class="muted" role="status"></p>
-  <p>🏁 רוצים לשלוח לכמה אנשים? <a id="chrace" href="/quizzes/race.html">פותחים תחרות חידון</a> עם שאלות חדשות באותו נושא, ציון לפי דיוק ומהירות וטבלה משותפת.</p></section>`;
+  <p>🏁 רוצים לשלוח לכמה אנשים? <a id="chrace" href="/quizzes/race.html">פותחים תחרות חידון</a> עם שאלות חדשות באותו נושא, ציון, זמן וטבלה משותפת.</p></section>`;
 // קישור לתחרות על אותו חידון, נושא ורמה. base הוא ״b=נושא״ או ״p=פרשה״
 export const raceUrl = (path, base, level) => `/quizzes/race.html?${new URLSearchParams({ quiz: path.split('/')[1], topic: [...new URLSearchParams(base).values()][0] || 'all', level })}`;
 

@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="/parasha/parasha.css"><link rel="stylesheet" href="/quizzes/social.css">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>תחרות חידון: מי הכי מדויק ומהיר? | מנאטינג</title>
-<meta name="description" content="שולחים קישור לכמה אנשים, כולם עונים על אותן שאלות, ומקבלים ציון לפי התשובות הנכונות והמהירות. בחינם ובלי הרשמה.">
+<meta name="description" content="שולחים קישור לכמה אנשים, כולם עונים על אותן שאלות, ומי שענה נכון על הכי הרבה מנצח. בשוויון קובע הזמן. בחינם ובלי הרשמה.">
 </head>
 <body>
 <header class="top"><a href="/quizzes/">→ כל החידונים</a><a href="/">מנאטינג</a></header>
@@ -21,7 +21,7 @@ const seats = () => store.get(KEY, {}), seat = () => seats()[code];
 const LV = { mix: 'רמה מעורבת', basic: 'רמה רגילה', hard: 'רמה מתקדמת' };
 const err = m => { const e = $('err'); if (e) e.textContent = m; };
 const num = x => String(Math.round(x * 10) / 10), secs = ms => (ms >= 60000 ? `${Math.floor(ms / 60000)}:${String(Math.floor(ms % 60000 / 1000)).padStart(2, '0')} דק׳` : `${num(ms / 1000)} שנ׳`);
-const RULES = 'הציון הוא עד 100: 80 על תשובות נכונות ו-20 על מהירות. רק תשובה נכונה מקבלת נקודות, אז לא כדאי לנחש. בשוויון קובע הזמן הכולל.';
+const RULES = 'מי שענה נכון על יותר שאלות מוביל. אם יש שוויון, המהיר יותר מנצח. הציון הוא אחוז התשובות הנכונות.';
 let v = null, busy = false, clock = null, screen = '';
 const call = (path = '', body) => api(`/api/race/${code}${path}`, { body, auth: seat() });
 const remember = (c, r, title) => { const all = seats(); delete all[c]; const list = [...Object.entries(all), [c, { pid: r.pid, secret: r.secret, title }]].slice(-20); store.set(KEY, Object.fromEntries(list)); };
@@ -131,7 +131,7 @@ const stop = () => { clearInterval(clock); clock = null; };
 function reveal(s, n) {
   $('clock').textContent = '';
   app.querySelectorAll('.opt').forEach((b, k) => { b.disabled = true; b.classList.remove('sel'); b.classList.toggle('ok', k === s.ok); b.classList.toggle('bad', k !== s.ok && k === s.k); });
-  $('fb').innerHTML = `<div class="explain"><b>${s.k === s.ok ? `✓ נכון, ב-${secs(s.ms)}! +${num(s.gain)} לציון` : s.k == null ? '⏰ נגמר הזמן' : '✗ לא נכון'}</b>${esc(s.explain)}</div><div class="row"><button class="btn primary" id="next">${s.i + 1 === n ? 'לתוצאות ←' : 'לשאלה הבאה ←'}</button></div>`;
+  $('fb').innerHTML = `<div class="explain"><b>${s.k === s.ok ? `✓ נכון, ב-${secs(s.ms)}!` : s.k == null ? '⏰ נגמר הזמן' : '✗ לא נכון'}</b>${esc(s.explain)}</div><div class="row"><button class="btn primary" id="next">${s.i + 1 === n ? 'לתוצאות ←' : 'לשאלה הבאה ←'}</button></div>`;
   $('next').onclick = () => guard(next); $('next').focus({ preventScroll: true });
 }
 document.addEventListener('keydown', e => { if (screen === 'q' && e.key >= '1' && e.key <= '4') app.querySelector(`.opt[data-k="${e.key - 1}"]:not(:disabled)`)?.click(); });
