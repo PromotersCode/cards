@@ -85,7 +85,7 @@ table{width:100%;border-collapse:collapse;margin:1mm 0}td{border-top:.25mm solid
 ${example([7, 5, 2, 4], 12, 'הכבד ירד, הקל הרוויח', 'הגולם ירד ונשארו 11, אז נוסעים. תיק הרופא של סבא היה הקל ביותר, ולכן סבא לקח את הגולם.', r => r.taker === 2 && r.out.length === 1 && r.gain[2] === 9)}
 ${example([6, 6, 1, 1], 10, 'שווים למעלה, שווים למטה', 'שני עצי החרוב ירדו יחד. שני הקולמוסים שווים, ולכן אף אחד לא לקח אותם.', r => r.taker === null && r.out.length === 2)}</div>
 <h2>שני שחקנים</h2><p>מוסיפים שחקן שלישי, ״האורח״: מערבבים את 7 הקלפים של צבע נוסף, ובכל סיבוב חושפים אחד מהם. האורח נוסע, יורד, לוקח וצובר כמו כולם. אם הוא ניצח, שניכם הפסדתם.</p>
-<p style="margin-top:3mm;font-size:9pt">הדמויות מצוירות מהדמיון, ולא לפי דיוקן. הגולם מפראג הוא אגדה, שנכתבה מאות שנים אחרי המהר״ל.</p></body></html>`;
+<p style="margin-top:3mm;font-size:9pt">הדמויות מצוירות מהדמיון, ולא לפי דיוקן.</p></body></html>`;
 
 const html = (style, body) => `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>עלה לעגלה: חפיסה להדפסה</title><style>${css}${style}</style></head><body>${body}</body></html>`;
 const marks = [0, 1, 2, 3].flatMap(i => [`left:${10.5 + i * 63}mm;top:8mm;width:0;height:7mm`, `left:${10.5 + i * 63}mm;bottom:8mm;width:0;height:7mm`, `top:${16.5 + i * 88}mm;left:3mm;width:6mm;height:0`, `top:${16.5 + i * 88}mm;right:3mm;width:6mm;height:0`]).map(s => `<i class="m" style="${s}"></i>`).join('');
@@ -107,7 +107,7 @@ const half = `<article><header>${WHEEL('#e9c46a')}<h1>עלה לעגלה</h1><div
 ${example([7, 5, 2, 4], 12, 'דוגמה לארבעה שחקנים', 'הגולם ירד ונשארו 11, אז נוסעים. סבא היה הקל ביותר, ולכן לקח את הגולם.', r => r.taker === 2 && r.out.length === 1 && r.gain[2] === 9)}
 <h2>סוף המשחק</h2><p>אחרי 7 תחנות מחברים את המספרים בערימת הניקוד, והסכום הגבוה מנצח. בתיקו מנצח מי שיש לו יותר קלפים בערימה. גם זה שווה? חולקים בניצחון.</p>
 <h2>שני שחקנים</h2><p>מוסיפים את ״האורח״: מערבבים 7 קלפים של צבע נוסף, ובכל סיבוב חושפים אחד מהם. הוא נוסע, יורד, לוקח וצובר כמו כולם. אם הוא ניצח, שניכם הפסדתם.</p>
-<p class="fine">המספר הוא משקל המשא בלבד, ולא דירוג של גדולי ישראל. הדמויות מצוירות מהדמיון. הגולם מפראג הוא אגדה, שנכתבה מאות שנים אחרי המהר״ל.</p></article>`;
+<p class="fine">המספר הוא משקל המשא בלבד, ולא דירוג של גדולי ישראל. הדמויות מצוירות מהדמיון.</p></article>`;
 const rulesHalf = html(`@page{size:297mm 210mm;margin:0}section{position:relative;width:297mm;height:209.5mm;display:flex;overflow:hidden}
 article{width:148.5mm;height:209.5mm;padding:9mm 10mm;font-size:9.2pt;line-height:1.32;overflow:hidden}section::after{content:'';position:absolute;left:148.5mm;top:0;height:100%;border-left:.2mm dashed #999}
 header{background:#3a2a1c;color:#f7ecd2;border-radius:3mm;padding:2.5mm 5mm;display:flex;gap:4mm;align-items:center}header svg{width:13mm;height:13mm}header h1{font-size:25pt;line-height:1;color:#e9c46a;flex:1}header div{font-size:9pt;text-align:left}
