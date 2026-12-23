@@ -1,0 +1,46 @@
+{
+ "sections": [
+  {
+   "id": "basics",
+   "name": "יסודות הכימיה",
+   "books": [
+    {
+     "id": "elements",
+     "name": "יסודות והטבלה המחזורית",
+     "ready": true
+    },
+    {
+     "id": "bonds",
+     "name": "קשרים ומולקולות",
+     "ready": true
+    },
+    {
+     "id": "reactions",
+     "name": "תגובות וחישובים",
+     "ready": true
+    },
+    {
+     "id": "acids",
+     "name": "חומצות, בסיסים ותמיסות",
+     "ready": true
+    }
+   ]
+  },
+  {
+   "id": "life",
+   "name": "כימיה בחיים",
+   "books": [
+    {
+     "id": "organic",
+     "name": "כימיה אורגנית וחומרי החיים",
+     "ready": true
+    },
+    {
+     "id": "daily",
+     "name": "כימיה סביבנו",
+     "ready": true
+    }
+   ]
+  }
+ ]
+}
