@@ -1,0 +1,36 @@
+{
+ "sections": [
+  {
+   "id": "early",
+   "name": "חז״ל וראשונים",
+   "books": [
+    {
+     "id": "chazal",
+     "name": "חז״ל: תנאים ואמוראים",
+     "ready": true
+    },
+    {
+     "id": "rishonim",
+     "name": "גאונים וראשונים",
+     "ready": true
+    }
+   ]
+  },
+  {
+   "id": "late",
+   "name": "אחרונים",
+   "books": [
+    {
+     "id": "acharonim",
+     "name": "מהשולחן ערוך עד הגר״א",
+     "ready": true
+    },
+    {
+     "id": "dorot",
+     "name": "הדורות האחרונים",
+     "ready": true
+    }
+   ]
+  }
+ ]
+}

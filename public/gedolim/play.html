@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3b2c1c">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/parasha/parasha.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<title>חידון גדולי ישראל | מנאטינג</title>
+<style>.srcs{margin-top:12px;font-size:.92rem}.srcs ul{margin:4px 0 0;padding-inline-start:20px}.srcs a{display:inline-block;padding:5px 0}</style>
+</head>
+<body>
+<header class="top"><a href="/gedolim/">→ חידון גדולי ישראל</a><a href="/">מנאטינג</a></header>
+<main class="wrap" id="app" aria-live="polite"></main>
+<script type="module">
+import { shuffle, pick, byLevel, ROUND, LEVELS, grade, streakBonus } from '/parasha/quiz.js';
+import { decode, introHtml, versusHtml, sendHtml, wireSend } from '/parasha/challenge.js';
+const id = (new URLSearchParams(location.search).get('b') || 'all').replace(/[^a-z]/g, '');
+const app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let data;
+try {
+  const reg = await (await fetch('/gedolim/topics.json')).json();
+  const sec = reg.sections.find(s => s.id === id);
+  if (sec || id === 'all') { // כל המאגר, או כל הנושאים של חלק אחד: מערבבים שאלות
+    const ready = (sec ? [sec] : reg.sections).flatMap(s => s.books).filter(b => b.ready);
+    const ds = await Promise.all(ready.map(async b => (await fetch(`/gedolim/data/${b.id}.json`)).json()));
+    data = { name: sec ? sec.name : 'כל השאלות', section: sec?.id, intro: 'שאלות מעורבות על חיים, ספרים, אירועים וסיפורים.', questions: ds.flatMap(d => d.questions.map(q => ({ ...q, section: d.section }))) };
+  } else data = await (await fetch(`/gedolim/data/${id}.json`)).json();
+} catch { app.innerHTML = '<p>התקופה לא נמצאה. <a href="/gedolim/">חזרה לרשימה</a></p>'; throw 0; }
+document.title = `חידון גדולי ישראל: ${data.name} | מנאטינג`;
+let level = new URLSearchParams(location.search).get('l');
+const title = document.title.split(' | ')[0];
+let ch = LEVELS[level] ? decode(new URLSearchParams(location.search), data.questions) : null; // אתגר מחבר, אם הגיעו מקישור כזה
+let bestKey, qs, i, score, streak, right, answered, hintUsed, finalDone, wasBest;
+const best = l => Number(localStorage.getItem(`gedolim:${id}:${l}${sfx()}:best`) || 0);
+const L = () => LEVELS[level];
+// אורך המבחן: 10 או 20 שאלות. בכל פעם נבחר סט אקראי אחר מתוך מאגר השאלות.
+let len = Number(new URLSearchParams(location.search).get('n') || localStorage.getItem('quiz:len')) === 20 ? 20 : ROUND;
+const sfx = () => len === 20 ? ':20' : '';
+const pool = () => Math.max(...Object.keys(LEVELS).map(k => byLevel(data.questions, k).length));
+const qp = () => len === 20 ? '&n=20' : '';
+// מתי רואים אם צדקתם: אחרי כל שאלה, או רק בסיכום שבסוף. הבחירה נשמרת לכל החידונים.
+let atEnd = localStorage.getItem('quiz:feedback') === 'end';
+// בנק נקודות מצטבר בין כל המשחקים. רמזים נקנים ממנו.
+const bank = () => Number(localStorage.getItem('parasha:bank') || 0);
+const setBank = n => localStorage.setItem('parasha:bank', Math.max(0, n));
+
+const fbRow = () => `<div class="row" style="justify-content:center;margin:10px 0" role="group" aria-label="מתי לראות אם צדקתי"><span class="muted" style="flex:1 1 100%;text-align:center">מתי לראות אם צדקתי?</span>${[[false, 'אחרי כל שאלה'], [true, 'סיכום בסוף']].map(([v, t]) => `<button class="btn fbm${v === atEnd ? ' primary' : ''}" data-v="${v ? 'end' : 'now'}" aria-pressed="${v === atEnd}">${t}</button>`).join('')}</div>`;
+const wireFb = redraw => app.querySelectorAll('.fbm').forEach(b => b.onclick = () => { atEnd = b.dataset.v === 'end'; localStorage.setItem('quiz:feedback', b.dataset.v); redraw(); });
+function challengeIntro() {
+  app.innerHTML = `${introHtml(ch, title, level)}${fbRow()}<div class="row" style="justify-content:center"><button class="btn primary" id="chgo">קדימה, מתחילים ←</button><button class="btn" id="chno">לחידון רגיל</button></div></section>`;
+  wireFb(challengeIntro);
+  document.getElementById('chgo').onclick = start;
+  document.getElementById('chno').onclick = menu;
+}
+function menu() {
+  ch = null; level = null; history.replaceState(null, '', `?b=${id}`);
+  app.innerHTML = `<h1>${esc(data.name)}</h1><p class="muted">${esc(data.intro)}</p>
+    ${pool() > ROUND ? `<div class="row" style="justify-content:center;margin:10px 0" role="group" aria-label="אורך המבחן"><span class="muted">אורך המבחן:</span>${[ROUND, 20].map(n => `<button class="btn lenb${n === len ? ' primary' : ''}" data-n="${n}" aria-pressed="${n === len}">${n} שאלות</button>`).join('')}</div>${len === 20 ? '<p class="muted" style="text-align:center">כל מבחן הוא סט אקראי אחר מתוך כל השאלות. אם ברמה יש פחות מ-20 שאלות, יוצגו כולן.</p>' : ''}` : ''}
+    ${fbRow()}
+    <div class="glist">${Object.entries(LEVELS).map(([k, v]) => { const n = byLevel(data.questions, k).length;
+      return n ? `<button class="box lvl" data-l="${k}"><span class="em">${v.emoji}</span><b>${v.label}</b><span class="muted">${n} שאלות · ${v.points} נקודות לשאלה</span><span class="muted">שיא: ${best(k)}</span></button>` : ''; }).join('')}</div>
+    <p><a href="/gedolim/#${esc(data.section || 'early')}">→ לכל התקופות</a></p>`;
+  app.querySelectorAll('.lenb').forEach(b => b.onclick = () => { len = Number(b.dataset.n); localStorage.setItem('quiz:len', len); menu(); });
+  wireFb(menu);
+  app.querySelectorAll('.lvl').forEach(b => b.onclick = () => { level = b.dataset.l; history.replaceState(null, '', `?b=${id}&l=${level}${qp()}`); start(); });
+}
+function start() {
+  bestKey = `gedolim:${id}:${level}${sfx()}:best`;
+  qs = (ch ? ch.qs : pick(byLevel(data.questions, level), len)).map(q => {
+    const opts = shuffle(q.options.map((t, k) => ({ t, ok: k === 0 })));
+    return { ...q, opts, chosen: null, good: false, gain: 0, gone: [] };
+  });
+  i = 0; score = 0; streak = 0; right = 0; finalDone = false; wasBest = false; show();
+}
+const answeredCount = () => qs.filter(x => x.chosen != null).length;
+// מקורות להרחבה: קישורי חיפוש שקופצים לערך אם יש ערך בשם הזה, ואחרת מציגים תוצאות. כך אין קישורים שבורים.
+const link = (url, text) => `<li><a href="${esc(url)}" target="_blank" rel="noopener">${esc(text)}</a></li>`;
+const sourcesBox = q => {
+  const e = encodeURIComponent, [main] = q.sources;
+  const links = q.sources.map(t => link(`https://he.wikipedia.org/w/index.php?search=${e(t)}&go=Go`, `${t} (ויקיפדיה)`));
+  links.push(link(`https://www.yeshiva.org.il/wiki/index.php?search=${e(main)}&go=Go`, `${main} (ויקישיבה)`));
+  links.push(link(`https://www.google.com/search?q=${e(q.sources.slice(0, 2).join(' '))}`, 'עוד בנושא בגוגל'));
+  return `<div class="srcs"><b>📚 מקורות להרחבה</b><ul>${links.join('')}</ul></div>`;
+};
+const rashiBox = (q, head) => `<div class="explain"><b>${head}</b>${esc(q.explain)}${sourcesBox(q)}</div>`;
+const head = (txt, extra = '') => `<div class="hud"><span>${txt}</span>${extra}</div>`;
+const scoreText = () => atEnd ? `📝 הציון בסוף · 🏦 ${bank()}` : `⭐ ${score} · 🏦 ${bank()}`;
+function show() {
+  const q = qs[i];
+  answered = !atEnd && q.chosen != null; hintUsed = q.gone.length > 0;
+  app.innerHTML = `
+    <div class="hud"><span>${L().emoji} ${L().label} · שאלה ${i + 1} מתוך ${qs.length}</span>${atEnd ? '' : `<span>🔥 ${streak}</span>`}<span id="sc">${scoreText()}</span></div>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="${qs.length}" aria-valuenow="${i}"><i style="width:${i / qs.length * 100}%"></i></div>
+    ${!atEnd && answeredCount() ? '<div class="row" style="margin:6px 0"><button class="btn" id="rev">📖 מה עניתי עד עכשיו</button></div>' : ''}
+    <section class="box">
+      <div class="ref">${esc(q.ref)}</div>
+      <p class="q">${esc(q.q)}</p>
+      <div class="opts" role="group" aria-label="תשובות">${q.opts.map((o, k) => `<button class="opt${q.gone.includes(k) ? ' gone' : ''}" data-k="${k}" ${q.gone.includes(k) ? 'disabled' : ''}><span class="n">${k + 1}</span><span>${esc(o.t)}</span></button>`).join('')}</div>
+      <div class="row"><button class="btn" id="hint" ${answered || hintUsed || bank() < L().hint ? 'disabled' : ''}>💡 רמז (50:50) · −${L().hint} מהבנק</button><span class="muted" id="hintnote">${!answered && !hintUsed && bank() < L().hint ? 'אין מספיק נקודות בבנק לרמז' : ''}</span></div>
+      <div id="fb"></div>
+    </section>`;
+  app.querySelectorAll('.opt').forEach(b => b.onclick = () => answer(+b.dataset.k));
+  document.getElementById('hint').onclick = hint;
+  const r = document.getElementById('rev'); if (r) r.onclick = () => review(answeredCount() - 1);
+  if (answered) paintAnswer(false); else if (atEnd) paintChoice();
+}
+function hint() {
+  const q = qs[i];
+  if (answered || hintUsed || bank() < L().hint) return;
+  hintUsed = true; setBank(bank() - L().hint);
+  document.getElementById('sc').textContent = scoreText();
+  q.gone = shuffle(q.opts.map((o, k) => k).filter(k => !q.opts[k].ok)).slice(0, 2);
+  q.gone.forEach(k => { const b = app.querySelector(`.opt[data-k="${k}"]`); b.disabled = true; b.classList.add('gone'); });
+  document.getElementById('hint').disabled = true;
+  if (atEnd) { if (q.gone.includes(q.chosen)) q.chosen = null; paintChoice(); }
+}
+// מצב ״סיכום בסוף״: מסמנים את הבחירה בלי לגלות אם היא נכונה, ואפשר לשנות אותה עד הסיום
+function paintChoice() {
+  const q = qs[i], last = i === qs.length - 1;
+  app.querySelectorAll('.opt').forEach((b, j) => { b.classList.toggle('sel', j === q.chosen); b.setAttribute('aria-pressed', j === q.chosen); });
+  document.getElementById('fb').innerHTML = `<div class="row">${i ? '<button class="btn" id="prev">→ הקודמת</button>' : ''}${q.chosen != null ? `<button class="btn primary" id="next">${last ? 'סיום וסיכום ←' : 'לשאלה הבאה ←'}</button>` : ''}</div>`;
+  const p = document.getElementById('prev'), n = document.getElementById('next');
+  if (p) p.onclick = () => { i--; show(); };
+  if (n) n.onclick = () => { if (last) finish(); else { i++; show(); } };
+}
+function answer(k) {
+  const q = qs[i];
+  if (atEnd) { q.chosen = k; q.good = q.opts[k].ok; paintChoice(); return; }
+  if (answered) return; answered = true;
+  q.chosen = k; q.good = q.opts[k].ok;
+  if (q.good) { q.gain = L().points + streakBonus(streak); streak++; right++; score += q.gain; setBank(bank() + q.gain); }
+  else streak = 0;
+  paintAnswer(true);
+}
+function paintAnswer(fresh) {
+  const q = qs[i], last = i === qs.length - 1;
+  app.querySelectorAll('.opt').forEach((b, j) => { b.disabled = true; if (q.opts[j].ok) b.classList.add('ok'); else if (j === q.chosen) b.classList.add('bad'); });
+  document.getElementById('fb').innerHTML = rashiBox(q, q.good ? '✓ נכון! +' + q.gain + ' נקודות' : '✗ לא נכון').replace('class="explain"', `class="explain${fresh ? ' pop' : ''}"`) +
+    `<div class="row"><button class="btn primary" id="next">${last ? 'לתוצאה ←' : 'לשאלה הבאה ←'}</button></div>`;
+  document.getElementById('sc').textContent = scoreText();
+  document.getElementById('hint').disabled = true;
+  const n = document.getElementById('next'); if (fresh) n.focus(); n.onclick = () => { i++; last ? finish() : show(); };
+}
+// סקירה של שאלות שכבר נענו, לקריאה בלבד
+function review(idx) {
+  const q = qs[idx], count = answeredCount();
+  app.innerHTML = `${head(`📖 סקירה · שאלה ${idx + 1} מתוך ${qs.length}`, `<span>${q.good ? '✓ ענית נכון' : '✗ ענית לא נכון'}</span>`)}
+    <section class="box">
+      <div class="ref">${esc(q.ref)}</div><p class="q">${esc(q.q)}</p>
+      <div class="opts">${q.opts.map((o, j) => `<div class="opt static${o.ok ? ' ok' : j === q.chosen ? ' bad' : ''}"><span class="n">${j + 1}</span><span>${esc(o.t)}${j === q.chosen ? ' <b>(התשובה שלך)</b>' : ''}${o.ok ? ' <b>(התשובה הנכונה)</b>' : ''}</span></div>`).join('')}</div>
+      ${rashiBox(q, q.good ? `+${q.gain} נקודות` : 'ההסבר')}
+      <div class="row"><button class="btn" id="rprev" ${idx === 0 ? 'disabled' : ''}>→ הקודמת</button><button class="btn" id="rnext" ${idx >= count - 1 ? 'disabled' : ''}>הבאה ←</button><button class="btn primary" id="rback">${finalDone ? '↩ חזרה לתוצאה' : '↩ חזרה למשחק'}</button></div>
+    </section>`;
+  document.getElementById('rprev').onclick = () => review(idx - 1);
+  document.getElementById('rnext').onclick = () => review(idx + 1);
+  document.getElementById('rback').onclick = () => (finalDone ? finish() : show());
+}
+function finish() {
+  if (!finalDone && atEnd) {
+    const g = grade(qs.map(q => q.good), L().points);
+    qs.forEach((q, k) => { q.gain = g.gains[k]; }); score = g.score; right = g.right; setBank(bank() + score);
+  }
+  if (!finalDone) { finalDone = true; const prev = Number(localStorage.getItem(bestKey) || 0); wasBest = !ch && score > prev; if (wasBest) localStorage.setItem(bestKey, score); }
+  const prev = Number(localStorage.getItem(bestKey) || 0), isBest = wasBest;
+  const p0 = right / qs.length;
+  const r = p0 === 1 ? { emoji: '🏆', title: 'בקיאים בגדולי ישראל!' } : p0 >= .7 ? { emoji: '📚', title: 'כל הכבוד, אתם מכירים את גדולי ישראל' } : p0 >= .4 ? { emoji: '📖', title: 'התחלה טובה, כדאי לקרוא את ההסברים' } : { emoji: '🌱', title: 'אפשר לקרוא ולנסות שוב' };
+  const pct = right / qs.length;
+  const open = pct >= 0.9 ? '🎉 יש!!! כמעט הכול נכון' : pct >= 0.7 ? '💪 איזה כיף, עברתי' : pct >= 0.5 ? '✨ עשיתי את זה! עברתי' : '😅 היה מאתגר, אבל סיימתי';
+  const share = `${open} בחידון גדולי ישראל: ${data.name}!\n${r.emoji} ${right} מתוך ${qs.length} נכונות · ${score} נקודות (${L().label})\n\n👈 כמה אתם יודעים על גדולי ישראל? כנסו ושחקו בחינם:\n${location.origin}/gedolim/\n\n🃏 עוד משחקים, קלפים ומתנות באתר מנאטינג:\n${location.origin}/`;
+  app.innerHTML = `${ch ? versusHtml(ch, qs.map(q => q.good), L().points) : ''}<section class="box center"><div class="em">${r.emoji}</div><h1>${r.title}</h1>
+    <p class="big">${score}</p><p class="muted">נקודות · ${right} מתוך ${qs.length} נכונות · 🏦 בבנק: ${bank()}</p>
+    ${ch ? '' : `<p>${isBest ? '🏆 שיא חדש!' : 'השיא שלך: ' + prev + ' נקודות'}</p>`}
+    <div class="row" style="justify-content:center"><button class="btn primary" id="again">🔁 ${ch ? 'חידון חדש' : 'שוב'}</button><button class="btn" id="revall">📖 סקירת התשובות</button><button class="btn primary" id="nshare">📤 שיתוף התוצאה</button><button class="btn" id="share">📋 העתקת תוצאה</button><button class="btn" id="menu">שינוי רמה</button><a class="btn" href="/gedolim/#${esc(data.section || 'early')}">לכל התקופות</a></div><p id="cp" class="muted"></p></section>
+    ${sendHtml(ch)}
+    ${atEnd || ch ? `<section class="box"><h2 style="margin-top:0">סיכום התשובות</h2><p class="muted">לחיצה על שאלה מציגה את התשובה הנכונה וההסבר.</p><ol class="sumlist">${qs.map((q, k) => `<li><button data-i="${k}"><span class="${q.good ? 'good' : 'wrong'}">${q.good ? '✓ נכון' : '✗ טעות'}</span><span>${k + 1}. ${esc(q.q)}${ch ? `<small class="them">${esc(ch.name)}: ${ch.goods[k] ? '✓ נכון' : '✗ טעות'}</small>` : ''}</span></button></li>`).join('')}</ol></section>` : ''}`;
+  app.querySelectorAll('.sumlist button').forEach(b => b.onclick = () => review(+b.dataset.i));
+  document.getElementById('again').onclick = () => { if (ch) { ch = null; history.replaceState(null, '', `?b=${id}&l=${level}${qp()}`); } start(); };
+  wireSend({ qs, ch, title, level, base: `b=${id}` });
+  document.getElementById('menu').onclick = menu;
+  document.getElementById('revall').onclick = () => review(0);
+  // שיתוף: במובייל נפתח חלון השיתוף של המכשיר (וואטסאפ, הודעות ועוד). בדפדפן בלי תמיכה מעתיקים ללוח.
+  document.getElementById('nshare').onclick = async () => {
+    const cp = document.getElementById('cp');
+    if (navigator.share) {
+      try { await navigator.share({ title: document.title, text: share }); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(share); cp.textContent = 'השיתוף אינו נתמך בדפדפן הזה, אז הטקסט הועתק. אפשר להדביק אותו בכל מקום.'; }
+    catch { cp.textContent = share; }
+  };
+  document.getElementById('share').onclick = async () => {
+    try { await navigator.clipboard.writeText(share); document.getElementById('cp').textContent = 'התוצאה הועתקה'; }
+    catch { document.getElementById('cp').textContent = share; }
+  };
+}
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input')) return;
+  if (e.key >= '1' && e.key <= '4') app.querySelector(`.opt[data-k="${+e.key - 1}"]`)?.click();
+  else if (e.key === 'Enter' && !e.target.closest('a, #prev, .opt:not(.sel), .sumlist')) document.getElementById('next')?.click();
+  else if (e.key === 'ArrowRight') document.getElementById('rprev')?.click();
+  else if (e.key === 'ArrowLeft') document.getElementById('rnext')?.click();
+});
+if (ch) challengeIntro();
+else LEVELS[level] && byLevel(data.questions, level).length ? start() : menu();
+</script>
+</body>
+</html>

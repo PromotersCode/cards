@@ -10,7 +10,7 @@ const files = d => fs.readdirSync(path.join(pub, d, 'data')).map(f => JSON.parse
 test('לכל שאלה מזהה ייחודי בתוך החידון שלה', async () => {
   const { qid } = await load();
   for (const qs of files('parasha')) assert.equal(new Set(qs.map(qid)).size, qs.length); // כל פרשה היא חידון נפרד
-  for (const d of ['tanach', 'aramit', 'zionut']) { const all = files(d).flat(); assert.equal(new Set(all.map(qid)).size, all.length, d); }
+  for (const d of ['tanach', 'aramit', 'zionut', 'gedolim']) { const all = files(d).flat(); assert.equal(new Set(all.map(qid)).size, all.length, d); }
 });
 test('קישור אתגר: הלוך וחזור, שינוי במאגר, וקישור פגום', async () => {
   const { encode, decode, qid } = await load();

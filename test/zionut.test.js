@@ -1,10 +1,11 @@
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), path = require('path');
-const root = path.join(__dirname, '..', 'public', 'zionut');
-test('מאגר שאלות הציונות תקין', async () => {
+// מבנה זהה לשני המאגרים
+for (const [dir, sections] of [['zionut', ['general', 'dati']], ['gedolim', ['early', 'late']]]) test('מאגר השאלות תקין: ' + dir, async () => {
+  const root = path.join(__dirname, '..', 'public', dir);
   const { ROUND, LEVELS, byLevel } = await import('../public/parasha/quiz.js');
   const reg = JSON.parse(fs.readFileSync(path.join(root, 'topics.json'), 'utf8'));
-  assert.deepEqual(reg.sections.map(s => s.id), ['general', 'dati']);
+  assert.deepEqual(reg.sections.map(s => s.id), sections);
   const ready = reg.sections.flatMap(s => s.books.map(b => ({ ...b, section: s.id }))).filter(b => b.ready);
   const files = fs.readdirSync(path.join(root, 'data')).map(f => f.replace(/\.json$/, '')).sort();
   assert.deepEqual(files, ready.map(b => b.id).sort(), 'כל נושא מוכן צריך קובץ וההפך');
