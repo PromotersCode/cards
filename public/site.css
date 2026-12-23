@@ -422,7 +422,7 @@ body.pm-lock { overflow: hidden; }
 .sec-switch a { text-decoration: none; color: var(--ink); font-weight: 600; font-size: .9rem; padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
 .sec-switch a[aria-current] { background: #fff; box-shadow: 0 2px 6px rgba(30,42,58,.15); }
 @media (max-width: 820px) { .sec-switch { margin-inline-start: auto; } .sec-switch + .cart-btn { margin-inline-start: 0; } }
-@media (max-width: 480px) { .sec-switch a { padding: 6px 10px; } }
+@media (max-width: 480px) { .topbar .sec-switch a { padding: 6px 4px; font-size: .84rem; } }
 
 /* הצצה לאפוקסי בעמוד הבית */
 .epoxy-teaser { background: linear-gradient(135deg, #0b3d4a, #12677a 55%, #1aa39a); color: #fff; padding: 70px 0; overflow: hidden; }
@@ -571,7 +571,9 @@ body.pm-lock { overflow: hidden; }
 /* עם כפתור האזור האישי הכותרת צפופה: תפריט קומפקטי, ובמסכים בינוניים התפריט נעלם כמו בטלפון */
 .topbar .wrap { gap: 12px; }
 .nav { gap: 0; } .nav a { padding: 8px 9px; font-size: .95rem; }
-@media (max-width: 1100px) { .nav { display: none; } .sec-switch { margin-inline-start: auto; } .sec-switch + .me-btn { margin-inline-start: 0; } }
+/* ארבע מחלקות בשורה אחת עם התפריט */
+@media (min-width: 1201px) { .topbar .wrap { gap: 8px; } .nav a { padding: 8px 6px; font-size: .92rem; } .topbar .sec-switch { gap: 0; } .topbar .sec-switch a { padding: 6px 8px; } .topbar .me-btn { padding: 8px 10px; } .topbar .cart-btn { padding: 10px 14px; } }
+@media (max-width: 1200px) { .nav { display: none; } .sec-switch { margin-inline-start: auto; } .sec-switch + .me-btn { margin-inline-start: 0; } }
 @media (max-width: 480px) {
   .topbar .wrap { gap: 8px; }
   .me-btn { padding: 6px 9px; font-size: .85rem; }

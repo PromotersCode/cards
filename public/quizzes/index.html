@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>חידונים: רש״י, תנ״ך, ארמית וציונות | מנאטינג</title>
+<meta name="description" content="אלפי שאלות אמריקאיות בחינם: פרשת שבוע עם רש״י, פשט בתנ״ך, ארמית מהתלמוד וציונות. הסבר אחרי כל תשובה, נקודות ושתי רמות.">
+<meta name="theme-color" content="#5b3a9e">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<style>
+  .qz-hero { background: #5b3a9e; color: #fff; padding: 48px 0; }
+  .qz-hero h1 { font-family: Fredoka, Rubik, sans-serif; font-size: clamp(2rem, 5vw, 3.2rem); margin: 0 0 12px; line-height: 1.15; }
+  .qz-hero p { font-size: 1.15rem; max-width: 640px; margin: 0; }
+  .qz-hero .bank { display: inline-block; margin-top: 18px; padding: 8px 16px; border-radius: 14px; background: rgba(255,255,255,.16); font-size: 1rem; }
+  .qz-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; margin: 74px 0 34px; }
+  .qz { background: #fff; border-radius: 26px; padding: 24px; box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: flex-start; }
+  .qz-ico { width: 72px; height: 72px; border-radius: 20px; display: grid; place-items: center; font-size: 2.2rem; background: var(--soft); }
+  .qz h2 { font-family: Fredoka, Rubik, sans-serif; font-size: 1.5rem; margin: 14px 0 4px; }
+  .qz p { margin: 0 0 8px; }
+  .qz .qz-n { color: var(--ink-soft); }
+  .qz-go { margin-top: auto; padding-top: 10px; display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+  .qz-go .btn { background: var(--c); box-shadow: 0 4px 0 color-mix(in srgb, var(--c), #000 25%); }
+  .qz-all { color: var(--ink); font-weight: 600; padding: 10px 0; }
+  @media (max-width: 720px) { .qz-hero { padding: 32px 0; } .qz-list { grid-template-columns: 1fr; gap: 16px; } }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <a href="/" class="logo" aria-label="מנאטינג, לעמוד הבית"><span class="logo-mark"></span><span class="logo-text"><b data-store-name>מנאטינג</b><small data-tagline>חנות קלפים</small></span></a>
+    <nav class="nav" aria-label="ניווט ראשי">
+      <a href="#quizzes">החידונים</a>
+      <a href="/account.html">האזור האישי</a>
+      <a href="/#contact">צור קשר</a>
+    </nav>
+    <nav class="sec-switch" aria-label="מחלקות"><a href="/">🃏 קלפים</a><a href="/online.html">🎮 אונליין</a><a href="/quizzes/" aria-current="page">🧠 חידונים</a><a href="/mezuzot.html">✨ מזוזות</a></nav>
+    <a href="/cart.html" class="btn cart-btn" aria-label="סל הקניות">🛒 <span class="cart-count" id="cart-count">0</span></a>
+  </div>
+</header>
+
+<section class="qz-hero">
+  <div class="wrap">
+    <h1>חידונים</h1>
+    <p>יותר מ-6,600 שאלות אמריקאיות על רש״י, תנ״ך, ארמית וציונות. אחרי כל תשובה מקבלים הסבר וצוברים נקודות. בחינם ובלי הרשמה.</p>
+    <span class="bank" id="bank" hidden></span>
+  </div>
+</section>
+
+<main class="page-body" style="padding-top:0">
+  <div class="wrap">
+    <div class="qz-list" id="quizzes">
+      <article class="qz" id="parasha" style="--c:#8a5a2b;--soft:#f6ead8">
+        <div class="qz-ico" aria-hidden="true">📖</div>
+        <h2>פרשת שבוע עם רש״י</h2>
+        <p>מה רש״י מפרש, ומה קשה לו בפסוק? חידון לכל אחת מ-54 הפרשות, עם ההסבר מרש״י אחרי כל תשובה.</p>
+        <p class="qz-n">יותר מ-<b data-min="parasha">2,500</b> שאלות</p>
+        <div class="qz-go"><a href="/parasha/" class="btn">לבחירת פרשה ←</a></div>
+      </article>
+      <article class="qz" id="tanach" style="--c:#2f80ed;--soft:#e4f6fd">
+        <div class="qz-ico" aria-hidden="true">📜</div>
+        <h2>פשט בתנ״ך</h2>
+        <p>מי עשה מה, ומי אמר למי? שאלות על מה שכתוב בפסוקים, בכל ספרי התנ״ך.</p>
+        <p class="qz-n">יותר מ-<b data-min="tanach">1,600</b> שאלות</p>
+        <div class="qz-go"><a href="/tanach/" class="btn">לבחירת ספר ←</a><a href="/tanach/play.html?b=all" class="qz-all">כל התנ״ך ביחד</a></div>
+      </article>
+      <article class="qz" id="aramit" style="--c:#9b5de5;--soft:#f1e8fc">
+        <div class="qz-ico" aria-hidden="true">🗣️</div>
+        <h2>ארמית מהתלמוד</h2>
+        <p>משפט בארמית מהגמרא, וארבעה תרגומים לעברית. רק אחד נכון. מכל 37 המסכתות של התלמוד הבבלי.</p>
+        <p class="qz-n">יותר מ-<b data-min="aramit">2,200</b> שאלות</p>
+        <div class="qz-go"><a href="/aramit/" class="btn">לבחירת מסכת ←</a><a href="/aramit/play.html?b=all" class="qz-all">כל המסכתות ביחד</a></div>
+      </article>
+      <article class="qz" id="zionut" style="--c:#1d8f58;--soft:#e3f7ec">
+        <div class="qz-ico" aria-hidden="true">🇮🇱</div>
+        <h2>ציונות וציונות דתית</h2>
+        <p>אנשים, אירועים וספרים, מחובבי ציון ועד ימינו, עם קישורים למקורות אחרי כל תשובה.</p>
+        <p class="qz-n">יותר מ-<b data-min="zionut">250</b> שאלות</p>
+        <div class="qz-go"><a href="/zionut/" class="btn">לבחירת נושא ←</a><a href="/zionut/play.html?b=all" class="qz-all">כל הנושאים ביחד</a></div>
+      </article>
+    </div>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <a href="/" class="logo" aria-label="מנאטינג, לעמוד הבית"><span class="logo-mark"></span><span class="logo-text"><b data-store-name>מנאטינג</b><small data-tagline>חנות קלפים</small></span></a>
+    <div><a href="/play.html">אוהב שבטו</a><a href="/avarnu.html">עברנו</a><a href="/kings.html">מלכי יהודה</a><a href="/wars.html">מלחמות ישראל</a><a href="/pampam.html">פעם פעם</a><a href="/tarmil.html">תרמיל ומקל</a><a href="/dla.html">דְלֹאיָדַע</a><a href="/klasbit.html">קלאסביט</a><a href="/sheker/">מותר לשקר פעם אחת</a><a href="/solo/">משחקים ליחיד</a><a href="/quizzes/">חידונים</a><a href="/#contact">צור קשר</a></div>
+    <div class="copy">© <span data-year></span> <span data-store-name>מנאטינג</span> · menating.store</div>
+  </div>
+</footer>
+
+<script src="/common.js"></script>
+<script src="/member.js"></script>
+<script>
+  const pts = Number(localStorage.getItem('parasha:bank') || 0), bank = document.getElementById('bank');
+  if (pts > 0) { bank.textContent = `🏦 ${pts.toLocaleString('he-IL')} נקודות בבנק שלך, לקניית רמזים בכל החידונים`; bank.hidden = false; }
+</script>
+</body>
+</html>
