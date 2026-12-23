@@ -21,3 +21,12 @@ test('כל קובצי הפרשות תקינים', async () => {
   assert.equal(rank(10, 10).emoji, '🏆');
   assert.equal(streakBonus(9), 10);
 });
+test('ניקוד בסוף זהה לניקוד אחרי כל שאלה', async () => {
+  const { grade, streakBonus } = await import('../public/parasha/quiz.js');
+  assert.deepEqual(grade([true, true, false, true], 10), { gains: [10, 12, 0, 10], score: 32, right: 3 });
+  assert.deepEqual(grade([], 10), { gains: [], score: 0, right: 0 });
+  const goods = Array.from({ length: 20 }, (_, k) => k % 8 !== 3);
+  let streak = 0, score = 0;
+  for (const ok of goods) if (ok) { score += 20 + streakBonus(streak); streak++; } else streak = 0;
+  assert.equal(grade(goods, 20).score, score);
+});

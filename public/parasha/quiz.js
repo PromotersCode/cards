@@ -7,6 +7,12 @@ export const LEVELS = {
 export const levelOf = q => (q.level in LEVELS ? q.level : 'basic');
 export const byLevel = (questions, level) => questions.filter(q => levelOf(q) === level);
 export const streakBonus = streak => Math.min(streak, 5) * 2;
+// ניקוד של חידון שלם בבת אחת (מצב ״סיכום בסוף״), לפי אותם כללים של ניקוד אחרי כל שאלה
+export function grade(goods, points) {
+  let streak = 0;
+  const gains = goods.map(ok => { if (!ok) { streak = 0; return 0; } return points + streakBonus(streak++); });
+  return { gains, score: gains.reduce((a, b) => a + b, 0), right: goods.filter(Boolean).length };
+}
 export function shuffle(a, rnd = Math.random) {
   const r = [...a];
   for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; }
