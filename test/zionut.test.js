@@ -1,7 +1,7 @@
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), path = require('path');
-// מבנה זהה לשני המאגרים
-for (const [dir, sections] of [['zionut', ['general', 'dati']], ['gedolim', ['early', 'late']]]) test('מאגר השאלות תקין: ' + dir, async () => {
+// מבנה זהה לכל המאגרים
+for (const [dir, sections] of [['zionut', ['general', 'dati']], ['gedolim', ['early', 'late']], ['physics', ['classic', 'modern']]]) test('מאגר השאלות תקין: ' + dir, async () => {
   const root = path.join(__dirname, '..', 'public', dir);
   const { ROUND, LEVELS, byLevel } = await import('../public/parasha/quiz.js');
   const reg = JSON.parse(fs.readFileSync(path.join(root, 'topics.json'), 'utf8'));

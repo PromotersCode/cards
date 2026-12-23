@@ -4,7 +4,7 @@ const pub = path.join(__dirname, '..', 'public');
 const read = f => fs.readFileSync(path.join(pub, f), 'utf8');
 test('אזור החידונים מקשר לכל החידונים, והמספרים שבו נכונים', () => {
   const html = read('quizzes/index.html');
-  for (const q of ['parasha', 'tanach', 'aramit', 'zionut', 'gedolim']) {
+  for (const q of ['parasha', 'tanach', 'aramit', 'zionut', 'gedolim', 'physics']) {
     assert.ok(html.includes(`href="/${q}/"`), q);
     assert.ok(read(`${q}/index.html`).includes('href="/quizzes/"'), 'חזרה מ-' + q);
     const min = Number(html.match(new RegExp(`data-min="${q}">([\\d,]+)<`))[1].replace(',', ''));

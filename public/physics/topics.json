@@ -1,0 +1,46 @@
+{
+ "sections": [
+  {
+   "id": "classic",
+   "name": "פיזיקה קלאסית",
+   "books": [
+    {
+     "id": "mechanics",
+     "name": "תנועה וכוחות",
+     "ready": true
+    },
+    {
+     "id": "heat",
+     "name": "חומר, חום ולחץ",
+     "ready": true
+    },
+    {
+     "id": "waves",
+     "name": "גלים, קול ואור",
+     "ready": true
+    },
+    {
+     "id": "electric",
+     "name": "חשמל ומגנטיות",
+     "ready": true
+    }
+   ]
+  },
+  {
+   "id": "modern",
+   "name": "פיזיקה מודרנית וחלל",
+   "books": [
+    {
+     "id": "atoms",
+     "name": "אטומים וקוונטים",
+     "ready": true
+    },
+    {
+     "id": "space",
+     "name": "חלל ויחסות",
+     "ready": true
+    }
+   ]
+  }
+ ]
+}
