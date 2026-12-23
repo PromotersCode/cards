@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="/parasha/parasha.css">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>חידון ציונות | מנאטינג</title>
+<style>.srcs{margin-top:12px;font-size:.92rem}.srcs ul{margin:4px 0 0;padding-inline-start:20px}.srcs a{display:inline-block;padding:5px 0}</style>
 </head>
 <body>
 <header class="top"><a href="/zionut/">→ חידון ציונות</a><a href="/">מנאטינג</a></header>
@@ -23,7 +24,7 @@ try {
   if (sec || id === 'all') { // כל המאגר, או כל הנושאים של חלק אחד: מערבבים שאלות
     const ready = (sec ? [sec] : reg.sections).flatMap(s => s.books).filter(b => b.ready);
     const ds = await Promise.all(ready.map(async b => (await fetch(`/zionut/data/${b.id}.json`)).json()));
-    data = { name: sec ? sec.name : 'כל השאלות', section: sec?.id, intro: 'שאלות מעורבות על אנשים, אירועים וספרים.', questions: ds.flatMap(d => d.questions) };
+    data = { name: sec ? sec.name : 'כל השאלות', section: sec?.id, intro: 'שאלות מעורבות על אנשים, אירועים וספרים.', questions: ds.flatMap(d => d.questions.map(q => ({ ...q, section: d.section }))) };
   } else data = await (await fetch(`/zionut/data/${id}.json`)).json();
 } catch { app.innerHTML = '<p>הנושא לא נמצא. <a href="/zionut/">חזרה לרשימה</a></p>'; throw 0; }
 document.title = `חידון ציונות: ${data.name} | מנאטינג`;
@@ -59,7 +60,16 @@ function start() {
   i = 0; score = 0; streak = 0; right = 0; finalDone = false; wasBest = false; show();
 }
 const answeredCount = () => qs.filter(x => x.chosen != null).length;
-const rashiBox = (q, head) => `<div class="explain"><b>${head}</b>${esc(q.explain)}</div>`;
+// מקורות להרחבה: קישורי חיפוש שקופצים לערך אם יש ערך בשם הזה, ואחרת מציגים תוצאות. כך אין קישורים שבורים.
+const link = (url, text) => `<li><a href="${esc(url)}" target="_blank" rel="noopener">${esc(text)}</a></li>`;
+const sourcesBox = q => {
+  const e = encodeURIComponent, [main] = q.sources;
+  const links = q.sources.map(t => link(`https://he.wikipedia.org/w/index.php?search=${e(t)}&go=Go`, `${t} (ויקיפדיה)`));
+  if ((q.section || data.section) === 'dati') links.push(link(`https://www.yeshiva.org.il/wiki/index.php?search=${e(main)}&go=Go`, `${main} (ויקישיבה)`));
+  links.push(link(`https://www.google.com/search?q=${e(q.sources.slice(0, 2).join(' '))}`, 'עוד בנושא בגוגל'));
+  return `<div class="srcs"><b>📚 מקורות להרחבה</b><ul>${links.join('')}</ul></div>`;
+};
+const rashiBox = (q, head) => `<div class="explain"><b>${head}</b>${esc(q.explain)}${sourcesBox(q)}</div>`;
 const head = (txt, extra = '') => `<div class="hud"><span>${txt}</span>${extra}</div>`;
 function show() {
   const q = qs[i];
@@ -152,7 +162,7 @@ function finish() {
 }
 document.addEventListener('keydown', e => {
   if (e.key >= '1' && e.key <= '4') app.querySelector(`.opt[data-k="${+e.key - 1}"]`)?.click();
-  else if (e.key === 'Enter') document.getElementById('next')?.click();
+  else if (e.key === 'Enter' && !e.target.closest('a')) document.getElementById('next')?.click();
   else if (e.key === 'ArrowRight') document.getElementById('rprev')?.click();
   else if (e.key === 'ArrowLeft') document.getElementById('rnext')?.click();
 });

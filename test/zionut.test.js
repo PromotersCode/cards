@@ -16,6 +16,7 @@ test('מאגר שאלות הציונות תקין', async () => {
     for (const l of Object.keys(LEVELS)) assert.ok(byLevel(d.questions, l).length >= ROUND, b.id + ' ' + l);
     for (const q of d.questions) {
       assert.ok(q.ref && q.q && q.explain && q.level in LEVELS, q.q);
+      assert.ok(Array.isArray(q.sources) && q.sources.length >= 1 && q.sources.every(t => t.trim()), 'חסרים מקורות: ' + q.q);
       assert.equal(q.options.length, 4, q.q);
       assert.ok(q.options.every(o => o.trim()), q.q);
       assert.equal(new Set(q.options).size, 4, q.q);
