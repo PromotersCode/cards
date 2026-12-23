@@ -1,4 +1,4 @@
-// מפנים מקום: צד הלקוח. חושפים את כל הקלפים, ואז מורידים מהעגלה שלב אחר שלב.
+// עלה לעגלה: צד הלקוח. חושפים את כל הקלפים, ואז מורידים מהעגלה שלב אחר שלב.
 import { h, secondsLeft } from './common.js';
 import * as gdolim from './mefanim-art.js';
 import * as time from './mefanim-time.js';
@@ -105,7 +105,7 @@ export default function mount(root, ctx) {
 
   function shareBox() {
     const box = h('div', { style: 'margin-top:10px', html: window.ShareResult.buttons() });
-    window.ShareResult.wire(box, window.ShareResult.text({ game: 'מפנים מקום', icon: T().icon, players: d.names.map((name, i) => ({ name, score: d.score[i], me: i === me() })), url: `${location.origin}/lab.html?g=mefanim` }));
+    window.ShareResult.wire(box, window.ShareResult.text({ game: 'עלה לעגלה', icon: T().icon, players: d.names.map((name, i) => ({ name, score: d.score[i], me: i === me() })), url: `${location.origin}/lab.html?g=mefanim` }));
     return box;
   }
 

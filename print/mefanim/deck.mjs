@@ -1,4 +1,4 @@
-// החפיסה של "מפנים מקום". החוקים והעומסים זהים ל"עומס יתר" (print/omes/logic.mjs), ושם גם סימולציית האיזון.
+// החפיסה של "עלה לעגלה". החוקים והעומסים זהים ל"עומס יתר" (print/omes/logic.mjs), ושם גם סימולציית האיזון.
 import { COLORS, LIFTS } from '../omes/logic.mjs';
 export { COLORS };
 export { GREATS } from '../../public/lab/mefanim-art.js'; // הדמויות והאיורים משותפים עם המשחק אונליין
