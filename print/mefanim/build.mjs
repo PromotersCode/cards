@@ -98,23 +98,25 @@ const sheets = [0, 1, 2, 3, 4].map(i => all.slice(i * 12, i * 12 + 12)).map(shee
 const A4 = `@page{size:A4;margin:0}section{position:relative;width:210mm;height:297mm;break-after:page;overflow:hidden}section:last-child{break-after:auto}
   .g{position:absolute;left:${LEFT}mm;top:${TOP}mm;display:grid;grid-template-columns:repeat(3,65mm)}.clip{width:65mm;height:65mm}.m{position:absolute;border-left:.2mm solid #000;border-top:.2mm solid #000}`;
 const a4 = html(A4, sheets.map(f => f + backSheet).join('')), cards = html(A4, sheets.join('')), backs = html(A4, backSheet);
-// הוראות על חצי A4: שני עותקים זהים על דף לרוחב, חותכים באמצע
-const half = `<article><header>${WHEEL('#e9c46a')}<h1>בעגלה</h1><div>2 עד 6 שחקנים<br>מגיל 7, כ-10 דקות</div></header>
+// הוראות: שני עותקים זהים בעמוד A4. חותכים לרוחב, ומקפלים כל אחד (A5) באמצע לחצי A5. כל חצי עומד בפני עצמו, בלי טקסט על הקיפול
+const half = `<article><div class="pn"><header>${WHEEL('#e9c46a')}<h1>בעגלה</h1><div>2 עד 6 שחקנים<br>מגיל 7, כ-10 דקות</div></header>
 <p class="lead">העגלה עמוסה מדי? בעל המשא הכבד מפנה מקום, ובעל המשא הקל לוקח את המשא שלו.</p>
 <h2>הכנה</h2><p>כל שחקן מקבל את 7 הקלפים בצבע שלו, 1 עד 7. מערבבים את 12 התחנות ושמים 7 מהן בערימה סגורה. השאר חוזרות לקופסה בלי להסתכל.</p>
 <h2>סיבוב</h2><ol><li>הופכים תחנה. המספר ליד כמות השחקנים שלכם הוא המשקל שהעגלה נושאת.</li><li>כל אחד בוחר קלף ומניח אותו הפוך. חושפים ביחד.</li><li>מחברים את המספרים. עד המשקל המותר, כולל, כולם נוסעים.</li></ol>
-<div class="key"><h2>יותר מדי? קוראים ״תקענו!״</h2><p><b>המשא הכבד ביותר יורד.</b> שווים בראש יורדים כולם. עדיין כבד? שוב הכבד ביותר יורד, עד שהעגלה זזה.</p><p><b>בעל המשא הקל ביותר שנשאר לוקח את כל הקלפים שירדו.</b> אם יש שווים בתחתית, אף אחד לא לוקח, והקלפים שירדו חוזרים לקופסה.</p></div>
+<div class="key"><h2>יותר מדי? קוראים ״תקענו!״</h2><p><b>המשא הכבד ביותר יורד.</b> שווים בראש יורדים כולם. עדיין כבד? שוב הכבד ביותר יורד, עד שהעגלה זזה.</p><p><b>בעל המשא הקל ביותר שנשאר לוקח את כל הקלפים שירדו.</b> אם יש שווים בתחתית, אף אחד לא לוקח, והקלפים שירדו חוזרים לקופסה.</p></div></div><div class="pn">
 <p>מי שנסע שם את הקלף שלו בערימת הניקוד שלו, יחד עם מה שלקח. קלף ששוחק לא חוזר ליד.</p>
 ${example([7, 5, 2, 4], 12, 'דוגמה לארבעה שחקנים', 'הגולם ירד ונשארו 11, אז נוסעים. סבא היה הקל ביותר, ולכן לקח את הגולם.', r => r.taker === 2 && r.out.length === 1 && r.gain[2] === 9)}
 <h2>סוף המשחק</h2><p>אחרי 7 תחנות מחברים את המספרים בערימת הניקוד, והסכום הגבוה מנצח. בתיקו מנצח מי שיש לו יותר קלפים בערימה. גם זה שווה? חולקים בניצחון.</p>
 <h2>שני שחקנים</h2><p>מוסיפים את ״האורח״: מערבבים 7 קלפים של צבע נוסף, ובכל סיבוב חושפים אחד מהם. הוא נוסע, יורד, לוקח וצובר כמו כולם. אם הוא ניצח, שניכם הפסדתם.</p>
-<p class="fine">המספר הוא משקל המשא בלבד, ולא דירוג של גדולי ישראל. הדמויות מצוירות מהדמיון.</p></article>`;
-const rulesHalf = html(`@page{size:297mm 210mm;margin:0}section{position:relative;width:297mm;height:209.5mm;display:flex;overflow:hidden}
-article{width:148.5mm;height:209.5mm;padding:9mm 10mm;font-size:9.2pt;line-height:1.32;overflow:hidden}section::after{content:'';position:absolute;left:148.5mm;top:0;height:100%;border-left:.2mm dashed #999}
+<p class="fine">המספר הוא משקל המשא בלבד, ולא דירוג של גדולי ישראל. הדמויות מצוירות מהדמיון.</p></div></article>`;
+const rulesHalf = html(`@page{size:A4;margin:0}section{position:relative;width:210mm;height:296.8mm;overflow:hidden}
+article{position:relative;width:210mm;height:148.4mm;display:flex;font-size:10.3pt;line-height:1.36;overflow:hidden}.pn{width:105mm;padding:9mm 8mm 0}.pn>:first-child{margin-top:0}
+section::after{content:'';position:absolute;top:148.4mm;left:0;width:100%;border-top:.2mm dashed #999}
+article::before,article::after{content:'';position:absolute;left:105mm;height:4mm;border-left:.2mm dotted #777}article::before{top:2mm}article::after{bottom:2mm}
 header{background:#3a2a1c;color:#f7ecd2;border-radius:3mm;padding:2.5mm 5mm;display:flex;gap:4mm;align-items:center}header svg{width:13mm;height:13mm}header h1{font-size:25pt;line-height:1;color:#e9c46a;flex:1}header div{font-size:9pt;text-align:left}
-h2{font-size:12pt;line-height:1.2;margin:2mm 0 .3mm;color:#7a2f2a}h3{font-size:10.5pt}ol{padding-right:5mm}.lead{font-size:11pt;font-weight:700;margin-top:2.5mm}
+h2{font-size:13.5pt;line-height:1.2;margin:2mm 0 .3mm;color:#7a2f2a}h3{font-size:11.5pt}ol{padding-right:5mm}.lead{font-size:11.5pt;font-weight:700;margin-top:2.5mm}
 .key{background:#f3dfae;border-radius:2.5mm;padding:2mm 4mm;margin:2mm 0;display:grid;gap:.6mm}.key h2{margin:0}.ex{border:.4mm solid #cdb88a;border-radius:2.5mm;padding:2mm 3mm;margin-top:2mm}
-table{width:100%;border-collapse:collapse;margin:.6mm 0}td{border-top:.25mm solid #e4d5b2;padding:.3mm 0}.o td{color:#a03325}.fine{font-size:7.6pt;margin-top:2mm}`, `<section>${half}${half}</section>`);
+table{width:100%;border-collapse:collapse;margin:.6mm 0}td{border-top:.25mm solid #e4d5b2;padding:.3mm 0}.o td{color:#a03325}.fine{font-size:8.5pt;margin-top:2mm}`, `<section>${half}${half}</section>`);
 const shop = html('@page{size:72mm 72mm;margin:0}section{position:relative;width:72mm;height:72mm;padding:3.5mm;break-after:page;overflow:hidden}section:last-child{break-after:auto}',
   [...people, ...lifts, back].map(c => `<section>${c}</section>`).join(''));
 
@@ -125,7 +127,7 @@ for (const [name, doc] of [['mefanim-a4', a4], ['mefanim-print-shop', shop], ['m
   const over = await page.evaluate(() => [...document.querySelectorAll('.in,.name,.load,.src,.plate,.l h2,body')].filter(e => (e !== document.body || !document.querySelector('section')) && (e.scrollHeight > e.clientHeight + 2 || e.scrollWidth > e.clientWidth + 1)).map(e => e.innerText.slice(0, 30)));
   // בדף ההוראות משאירים לפחות 10 מ"מ שוליים למטה, אחרת מדפסת ביתית חותכת
   if (name === 'mefanim-rules' && await page.evaluate(() => document.body.lastElementChild.getBoundingClientRect().bottom) > 287 * 96 / 25.4) over.push('תחתית דף ההוראות');
-  if (await page.evaluate(() => [...document.querySelectorAll('article')].some(a => a.lastElementChild.getBoundingClientRect().bottom > 202 * 96 / 25.4))) over.push('תחתית ההוראות על חצי דף');
+  if (await page.evaluate(() => [...document.querySelectorAll('.pn')].some(p => p.lastElementChild.getBoundingClientRect().bottom > p.closest('article').getBoundingClientRect().bottom - 8 * 96 / 25.4))) over.push('תחתית דף ההוראות המתקפל');
   if (over.length) throw new Error('תוכן גולש: ' + over.join(' | '));
   await page.pdf({ path: path.join(dir, `${name}.pdf`), preferCSSPageSize: true, printBackground: true });
 }
