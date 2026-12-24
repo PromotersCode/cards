@@ -10,7 +10,8 @@ test('אזור החידונים מקשר לכל החידונים, והמספרי
     const min = Number(html.match(new RegExp(`data-min="${q}">([\\d,]+)<`))[1].replace(',', ''));
     const dir = path.join(pub, q, 'data');
     const n = fs.readdirSync(dir).reduce((t, f) => t + JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')).questions.length, 0);
-    assert.ok(n > min, `${q}: ${n} שאלות, בעמוד כתוב יותר מ-${min}`);
+    const more = html.includes(`יותר מ-<b data-min="${q}"`); // בלי "יותר מ-" המספר בעמוד צריך להיות מדויק
+    assert.ok(more ? n > min : n === min, `${q}: ${n} שאלות, בעמוד כתוב ${more ? 'יותר מ-' : ''}${min}`);
   }
   for (const f of ['index.html', 'online.html', 'mezuzot.html', 'organizations.html']) assert.ok(read(f).includes('<a href="/quizzes/">🧠 חידונים</a>'), f);
 });
