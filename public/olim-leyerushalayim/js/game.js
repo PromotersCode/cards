@@ -233,6 +233,21 @@ function placePawn(p, animateTo) {
   });
 }
 
+// סימון ברור של מיקום השחקן: טבעת זהב פועמת, חץ קופץ ושלט "אתה כאן"
+var playerMarker = new THREE.Group();
+var markerRing = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.5, 32),
+  new THREE.MeshBasicMaterial({ color: 0xffb300, side: THREE.DoubleSide, transparent: true, opacity: 0.95 }));
+markerRing.rotation.x = -Math.PI / 2; markerRing.position.y = 0.17;
+playerMarker.add(markerRing);
+var markerArrow = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.42, 4), mat(0xffb300));
+markerArrow.rotation.x = Math.PI; markerArrow.castShadow = true;
+playerMarker.add(markerArrow);
+var markerLabel = makeLabel("אתה כאן", false);
+markerLabel.position.y = 1.85;
+playerMarker.add(markerLabel);
+playerMarker.visible = false;
+scene.add(playerMarker);
+
 // ---------- מצלמה: סיבוב וזום בגרירה ----------
 var camAz = 0, camDist = 19, camHeight = 15;
 function updateCamera() {
@@ -321,7 +336,7 @@ function updateHud() {
       '<span class="dot" style="background:#' + COLORS[i].toString(16).padStart(6, "0") + '"></span>' +
       p.name + " · " + nodeById[p.node].name + " (" + distToGoal[p.node] + ")</span>";
   }).join("");
-  if (players.length) el("distance").textContent = "נשארו לך " + distToGoal[players[0].node] + " צמתים לירושלים";
+  if (players.length) el("distance").textContent = "📍 אתה בצומת " + nodeById[players[0].node].name + " · נשארו " + distToGoal[players[0].node] + " צמתים לירושלים";
 }
 function shuffle(arr) {
   for (var i = arr.length - 1; i > 0; i--) {
@@ -334,7 +349,7 @@ function showStartChoices() {
   phase = "start"; busy = false;
   el("turn-label").textContent = "בחרו נקודת מוצא";
   el("message").textContent = "מאיפה יוצאים לדרך? במפה " + NODES.length + " צמתים ו-" + window.QUESTIONS.length +
-    " שאלות. כל מעבר לצומת הבא דורש תשובה נכונה. דרכים אדומות הן קיצורי דרך עם שאלה קשה. הראשון שמגיע לירושלים מנצח — דנה ויואב כבר מחממים מנועים.";
+    " שאלות. כל מעבר לצומת הבא דורש תשובה נכונה. דרכים אדומות הן קיצורי דרך עם שאלה קשה. ואם נוחתים בצומת ששחקן אחר כבר עומד בו — אין מעבר חופשי: יש מפגש, שאלת דו־קרב, והמפסיד נדחק צומת אחד אחורה. הראשון שמגיע לירושלים מנצח — דנה ויואב כבר מחממים מנועים.";
   el("answers").classList.add("hidden"); el("hint").classList.add("hidden");
   var box = el("choices"); box.classList.remove("hidden"); box.innerHTML = "";
   var labels = { dan: "מהצפון הרחוק", akko: "מהחוף", beersheva: "מהנגב", ramot: "מעבר הירדן" };
@@ -376,9 +391,11 @@ function showChoices() {
   options.forEach(function (edge) {
     var b = document.createElement("button");
     b.className = "choice-btn" + (edge.shortcut ? " shortcut" : "");
+    var occupant = players.slice(1).filter(function (q) { return q.node === edge.to; })[0];
     b.innerHTML = (edge.to === GOAL ? "🏆 " : "") + nodeById[edge.to].name +
       "<small>" + (edge.shortcut ? "קיצור דרך · שאלה קשה · ‎+20⭐" : "דרך רגילה") +
-      " · משם " + distToGoal[edge.to] + " צמתים לירושלים</small>";
+      " · משם " + distToGoal[edge.to] + " צמתים לירושלים" +
+      (occupant ? "<br>⚔️ " + occupant.name + " כבר שם — נחיתה שם פירושה מפגש!" : "") + "</small>";
     b.onclick = function () { chooseMove(edge); };
     box.appendChild(b);
   });
@@ -438,11 +455,14 @@ function answer(btn, text) {
     score += gained;
     el("message").textContent = "נכון! +" + gained + "⭐" + (streak > 1 ? " (רצף של " + streak + "! 🔥)" : "") + " מתקדמים ל" + nodeById[pendingMove.to].name + ".";
     beep(784, 0.15); beep(1047, 0.25, 0.12);
+    var prevNode = players[0].node;
     players[0].node = pendingMove.to;
     updateHud();
     placePawn(players[0], true).then(function () {
       players.forEach(function (p) { placePawn(p, false); });
       if (players[0].node === GOAL) return endGame(0);
+      var occupant = occupantAt(players[0].node, players[0]);
+      if (occupant) return startDuel(players[0], occupant, prevNode, function () { setTimeout(aiTurns, 500); });
       setTimeout(aiTurns, 700);
     });
   } else {
@@ -453,6 +473,80 @@ function answer(btn, text) {
     updateHud();
     setTimeout(aiTurns, 1600);
   }
+}
+
+// ---------- מפגש בצומת: אין מעבר חופשי ----------
+function occupantAt(nodeId, except) {
+  return players.filter(function (q) { return q !== except && q.node === nodeId; })[0] || null;
+}
+function retreatNode(player) {
+  var options = adj[player.node].map(function (e) { return e.to; })
+    .filter(function (id) { return id !== GOAL; })
+    .sort(function (a, b) { return distToGoal[b] - distToGoal[a]; });
+  var free = options.filter(function (id) { return !occupantAt(id, player); });
+  return (free.length ? free : options)[0];
+}
+function startDuel(attacker, defender, attackerReturnNode, onDone) {
+  phase = "duel"; busy = false;
+  highlight([]);
+  banner("⚔️ מפגש בצומת " + nodeById[defender.node].name + "!", 1800);
+  beep(392, 0.18); beep(392, 0.18, 0.22);
+  var playerIsAttacker = attacker === players[0];
+  currentQuestion = pickQuestion(distToGoal[defender.node] <= 2 ? 3 : 2);
+  el("turn-label").textContent = "⚔️ מפגש ב" + nodeById[defender.node].name + ": אתה מול " + (playerIsAttacker ? defender.name : attacker.name);
+  el("message").innerHTML = (playerIsAttacker
+      ? defender.name + " כבר עומדת בצומת הזה ולא נותנת לעבור. ענה נכון והיא תידחק אחורה; טעה, ואתה חוזר לצומת שממנו באת.<br>"
+      : attacker.name + " נחתה על הצומת שלך ומנסה לדחוק אותך. ענה נכון והיא תידחק אחורה; טעה, ואתה נדחק צומת אחד אחורה.<br>") +
+    '<span class="cat">' + currentQuestion[1] + "</span>" + currentQuestion[2];
+  el("choices").classList.add("hidden");
+  var box = el("answers"); box.classList.remove("hidden"); box.innerHTML = "";
+  shuffle([currentQuestion[3], currentQuestion[4], currentQuestion[5], currentQuestion[6]]).forEach(function (text) {
+    var b = document.createElement("button");
+    b.className = "answer-btn"; b.textContent = text;
+    b.onclick = function () { duelAnswer(b, text, attacker, defender, attackerReturnNode, onDone); };
+    box.appendChild(b);
+  });
+  var hintBtn = el("hint");
+  hintBtn.classList.remove("hidden"); hintBtn.disabled = score < 5;
+  hintBtn.onclick = function () {
+    if (score < 5) return;
+    score -= 5; hintBtn.disabled = true; updateHud();
+    var wrong = Array.prototype.filter.call(box.children, function (b) { return b.textContent !== currentQuestion[3] && !b.disabled; });
+    shuffle(wrong).slice(0, 2).forEach(function (b) { b.disabled = true; b.style.visibility = "hidden"; });
+  };
+}
+function duelAnswer(btn, text, attacker, defender, attackerReturnNode, onDone) {
+  if (busy) return;
+  busy = true;
+  var correct = text === currentQuestion[3];
+  Array.prototype.forEach.call(el("answers").children, function (b) {
+    b.disabled = true;
+    if (b.textContent === currentQuestion[3]) b.classList.add("correct");
+  });
+  el("hint").classList.add("hidden");
+  var loser, loserTarget;
+  if (correct) {
+    score += 15;
+    loser = attacker === players[0] ? defender : attacker;
+    loserTarget = retreatNode(loser);
+    el("message").textContent = "ניצחת במפגש! +15⭐ " + loser.name + " נדחקת אחורה ל" + nodeById[loserTarget].name + ", והצומת נשאר שלך.";
+    beep(880, 0.18); beep(1175, 0.3, 0.14);
+  } else {
+    btn.classList.add("wrong"); streak = 0;
+    loser = players[0];
+    loserTarget = attacker === players[0] ? attackerReturnNode : retreatNode(players[0]);
+    el("message").textContent = "הפסדת במפגש. התשובה הנכונה: " + currentQuestion[3] + ". אתה נדחק אחורה ל" + nodeById[loserTarget].name + ".";
+    beep(196, 0.35);
+  }
+  loser.node = loserTarget;
+  updateHud();
+  setTimeout(function () {
+    placePawn(loser, true).then(function () {
+      players.forEach(function (q) { placePawn(q, false); });
+      updateHud();
+      setTimeout(onDone, 500);
+    });
+  }, 900);
 }
 
 function aiTurns() {
@@ -475,6 +569,7 @@ function aiMove(p) {
   var edge = (shortcut && Math.random() < 0.35) ? shortcut : best;
   var success = Math.random() < (edge.shortcut ? 0.35 : 0.55);
   el("message").textContent = p.name + " מנסה להגיע ל" + nodeById[edge.to].name + "…";
+  var prevNode = p.node;
   return new Promise(function (resolve) {
     setTimeout(function () {
       if (success) {
@@ -483,6 +578,22 @@ function aiMove(p) {
         updateHud();
         placePawn(p, true).then(function () {
           players.forEach(function (q) { placePawn(q, false); });
+          if (p.node === GOAL) return setTimeout(resolve, 350);
+          var occupant = occupantAt(p.node, p);
+          if (occupant === players[0]) {
+            return startDuel(p, players[0], prevNode, function () { setTimeout(resolve, 300); });
+          }
+          if (occupant) {
+            var loser = Math.random() < 0.5 ? p : occupant;
+            var target = retreatNode(loser);
+            el("message").textContent = "⚔️ מפגש ב" + nodeById[p.node].name + "! " + loser.name + " הפסידה בדו־קרב ונדחקה ל" + nodeById[target].name + ".";
+            banner("⚔️ מפגש ב" + nodeById[p.node].name + "!", 1500);
+            loser.node = target; updateHud();
+            return placePawn(loser, true).then(function () {
+              players.forEach(function (q) { placePawn(q, false); });
+              setTimeout(resolve, 450);
+            });
+          }
           setTimeout(resolve, 350);
         });
       } else {
@@ -518,6 +629,15 @@ function endGame(winnerIdx) {
   beep(523, 0.2); beep(659, 0.2, 0.15); beep(784, 0.2, 0.3); beep(1047, 0.45, 0.45);
 }
 function reset() {
+  if (players.length) {
+    playerMarker.visible = true;
+    playerMarker.position.set(players[0].mesh.position.x, 0, players[0].mesh.position.z);
+    var pulse = 1 + Math.sin(t * 4) * 0.18;
+    markerRing.scale.set(pulse, pulse, 1);
+    markerArrow.position.y = 1.45 + Math.abs(Math.sin(t * 3.2)) * 0.22;
+  } else {
+    playerMarker.visible = false;
+  }
   confetti.forEach(function (m) { scene.remove(m); }); confetti = [];
   el("win").classList.add("hidden");
   players.forEach(function (p) { scene.remove(p.mesh); }); players = [];
