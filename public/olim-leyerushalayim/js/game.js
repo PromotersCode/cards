@@ -629,15 +629,7 @@ function endGame(winnerIdx) {
   beep(523, 0.2); beep(659, 0.2, 0.15); beep(784, 0.2, 0.3); beep(1047, 0.45, 0.45);
 }
 function reset() {
-  if (players.length) {
-    playerMarker.visible = true;
-    playerMarker.position.set(players[0].mesh.position.x, 0, players[0].mesh.position.z);
-    var pulse = 1 + Math.sin(t * 4) * 0.18;
-    markerRing.scale.set(pulse, pulse, 1);
-    markerArrow.position.y = 1.45 + Math.abs(Math.sin(t * 3.2)) * 0.22;
-  } else {
-    playerMarker.visible = false;
-  }
+  playerMarker.visible = false;
   confetti.forEach(function (m) { scene.remove(m); }); confetti = [];
   el("win").classList.add("hidden");
   players.forEach(function (p) { scene.remove(p.mesh); }); players = [];
@@ -655,6 +647,15 @@ function animate() {
     var s = 1 + Math.sin(t * 5) * 0.22;
     nodeMeshes[id].scale.set(s, 1, s);
   });
+  if (players.length) {
+    playerMarker.visible = true;
+    playerMarker.position.set(players[0].mesh.position.x, 0, players[0].mesh.position.z);
+    var pulse = 1 + Math.sin(t * 4) * 0.18;
+    markerRing.scale.set(pulse, pulse, 1);
+    markerArrow.position.y = 1.45 + Math.abs(Math.sin(t * 3.2)) * 0.22;
+  } else {
+    playerMarker.visible = false;
+  }
   confetti.forEach(function (m) {
     m.position.y -= m.userData.v;
     m.rotation.x += 0.05; m.rotation.y += 0.07;
