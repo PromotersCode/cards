@@ -8,7 +8,5 @@ const CITIES = [['יבנה', 'coast'], ['ציפורי', 'hills'], ['טבריה',
 const NS = [3, 4, 5, 6], byPlayers = per => Object.fromEntries(NS.map(n => [n, Math.round(per * n)]));
 // העומס הממוצע לשחקן: 12 כמו ב-LIFTS, ו-6 התחנות הנוספות בערכי ביניים
 const PER = [2, 2.3, 2.6, 3, 3.3, 3.6, 4, 4.3, 4.6, 5, 5.5, 6, 2.5, 2.8, 3.2, 3.8, 4.8, 5.8];
-// הרמה האתגרית: הקלפים מהמספר הזה ומעלה שוקלים כפול בחישוב העומס. הנקודות לא משתנות
-const HEAVY = [{ from: 7, text: '7 שוקל כפול' }, { from: 6, text: '6 ו-7 שוקלים כפול' }, { from: 5, text: '5, 6 ו-7 שוקלים כפול' }];
-export const weigher = from => c => (c >= from ? 2 * c : c);
-export const STATIONS = CITIES.map(([name, land], i) => ({ ...(LIFTS[i] || byPlayers(PER[i])), name, land, hard: { ...byPlayers(PER[i] * 1.2), ...HEAVY[i % 3] } }));
+// הרמה האתגרית: אותם חוקים, והעגלה נושאת 20% פחות
+export const STATIONS = CITIES.map(([name, land], i) => ({ ...(LIFTS[i] || byPlayers(PER[i])), name, land, hard: byPlayers(PER[i] * 0.8) }));

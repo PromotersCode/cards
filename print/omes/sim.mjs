@@ -12,7 +12,7 @@ const softmax = t => { const m = Math.max(...t); return t.map(x => Math.exp(x - 
 export function play(bots, lim, st) {
   const n = bots.length, hands = bots.map(() => [...VALUES]), score = Array(n).fill(0), log = bots.map(() => []);
   for (const l of shuffle([...Array(lim.length).keys()]).slice(0, K)) {
-    const cards = bots.map((b, i) => b(l, hands[i])), r = lim[l].weigh ? resolve(cards, lim[l].limit, lim[l].weigh) : resolve(cards, lim[l]);
+    const cards = bots.map((b, i) => b(l, hands[i])), r = resolve(cards, lim[l]);
     cards.forEach((c, i) => { log[i].push([l, c, [...hands[i]]]); hands[i].splice(hands[i].indexOf(c), 1); score[i] += r.gain[i]; });
     if (st) { st.rounds++; st.beep += r.out.length > 0; st.out += r.out.length; st.take += r.taker != null; st.perLift[l] += r.out.length > 0;
       cards.forEach((c, i) => { st.used[c - 1]++; st.gain[c - 1] += r.gain[i]; st.ride[c - 1] += r.inside.includes(i); }); }

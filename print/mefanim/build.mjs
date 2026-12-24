@@ -5,7 +5,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { resolve } from '../omes/logic.mjs';
-import { GREATS, STATIONS, COLORS, weigher } from './deck.mjs';
+import { GREATS, STATIONS, COLORS } from './deck.mjs';
 import { scene, city } from '../../public/lab/mefanim-art.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
@@ -31,21 +31,21 @@ h1,h2,.f{font-family:Fredoka,FredokaL,sans-serif;font-weight:600}
 .p .name{font-size:14pt;line-height:1.1}.p .load{font-size:9pt;font-weight:700;color:var(--c);line-height:1.3}.p .src{font-size:7.6pt;line-height:1.2;text-wrap:balance}
 /* תחנה */
 .l .bg{background:#6d4324}.l .in{background:#f7ecd2;border-radius:2.5mm;overflow:hidden}
-.l svg{display:block;width:100%;height:17.5mm;flex:none}.l h2{font-size:17pt;line-height:1.1;margin:.8mm 0 .6mm}
+.l svg{display:block;width:100%;height:21mm;flex:none}.l h2{font-size:17pt;line-height:1.1;margin:.8mm 0 .6mm}
 /* טבלת העומסים: עמודה לכל מספר שחקנים, שורה לכל רמה */
-.l .t{flex:1;width:100%;padding:0 1.6mm 1.6mm;display:grid;grid-template-rows:4.2mm 1fr 1.45fr;gap:.8mm}
+.l .t{flex:1;width:100%;padding:0 1.6mm 1.6mm;display:grid;grid-template-rows:4.2mm 1fr 1fr;gap:.8mm}
 .l .r{display:grid;grid-template-columns:13.5mm repeat(4,1fr);align-items:center;text-align:center;border-radius:1.5mm}
 .l .r span{font-size:9pt;font-weight:700}.l .r b{font-size:18pt;line-height:1}
 .l .h{font-size:9pt;line-height:1;align-items:baseline}.l .h span{font-size:8pt;font-weight:400}
 .l .e{background:#ead7ad}.l .e b{color:#2b2118}
-.l .x{background:#8f2d27;color:#fff;align-content:center;row-gap:.5mm}.l .x em{grid-column:1/-1;font:700 9pt/1.1 Rubik,RubikL,sans-serif;color:#ffd98a}
+.l .x{background:#8f2d27;color:#fff}
 .bk .bg{background:var(--c)}.bk .in{inset:3mm}.bk svg{display:block;width:59mm;height:59mm}.bk text{font-family:Fredoka,FredokaL,sans-serif;font-weight:600}
 `;
 const card = (cls, html, style = '') => `<div class="card ${cls}"${style && ` style="${style}"`}><div class="bg"></div><div class="in">${html}</div></div>`;
 const num = (cls, v, m) => `<div class="n ${cls}"><b class="f">${v}</b><i>${m}</i></div>`;
 const people = COLORS.flatMap(c => GREATS.map(p => card('p', `<div class="win">${scene(p.v)}</div>${num('a', p.v, c.mark)}${num('z', p.v, c.mark)}<div class="plate"><div class="name f">${p.name}</div><div class="load">${p.load}</div><div class="src">${p.src}</div></div>`, `--c:${c.hex}`)));
-const row = (cls, label, of, tail = '') => `<div class="r ${cls}"><span>${label}</span>${NS.map(n => `<b class="f">${of[n]}</b>`).join('')}${tail}</div>`;
-const lifts = STATIONS.map(l => card('l', `${city(l.land)}<h2>${l.name}</h2><div class="t"><div class="r h"><span>שחקנים</span>${NS.map(n => `<div>${n === 3 ? '2-3' : n}</div>`).join('')}</div>${row('e', 'רגיל', l)}${row('x', 'אתגרי', l.hard, `<em>${l.hard.text}</em>`)}</div>`));
+const row = (cls, label, of) => `<div class="r ${cls}"><span>${label}</span>${NS.map(n => `<b class="f">${of[n]}</b>`).join('')}</div>`;
+const lifts = STATIONS.map(l => card('l', `${city(l.land)}<h2>${l.name}</h2><div class="t"><div class="r h"><span>שחקנים</span>${NS.map(n => `<div>${n === 3 ? '2-3' : n}</div>`).join('')}</div>${row('e', 'רגיל', l)}${row('x', 'אתגרי', l.hard)}</div>`));
 // גב שמח: קרני שמש, שם המשחק פעם אחת וגלגל עגלה צבעוני. זהה לכל הקלפים.
 // המסגרת בצבע אחד, ולכן סטייה קטנה בהדפסה או בחיתוך לא בולטת
 const JOY = ['#ff5d5d', '#ff9f1c', '#ffd23f', '#5ac85a', '#17b5c4', '#3d7bea', '#9b5de5', '#ff6fb1'];
@@ -76,7 +76,6 @@ const a4 = html(A4, sheets.map(f => f + backSheet).join('')), cards = html(A4, s
 // דף ההוראות: A5 שמתקפל לחצי A5 (כל חצי עומד בפני עצמו, בלי טקסט על הקיפול). הדוגמאות מחושבות מהקוד, כדי שלא תהיה בהן טעות
 const EX = [7, 5, 2, 4], exLimit = 12, exR = resolve(EX, exLimit), who = ['דנה', 'יוסי', 'סבא', 'נועה'], sumOf = a => a.reduce((x, y) => x + y);
 if (exR.out.join() !== '0' || exR.taker !== 2 || exR.gain.join() !== '0,5,9,4') throw new Error('הדוגמה לא תואמת לחוקים');
-const exHard = EX.map(weigher(6));
 const mini = (v, i, cls = '') => `<div class="mini ${cls}" style="--c:${COLORS[i].hex}"><b class="f">${v}</b>${scene(v)}</div>`;
 const step = (n, color, text) => `<div class="st"><i class="f" style="background:${color}">${n}</i><p>${text}</p></div>`;
 const wheelJoy = `<svg class="wh" viewBox="10 17 39 40">${`<circle cx="29.5" cy="37" r="19" fill="#fff"/>${SPOKES.map((c, i) => wedge(17.2, i * 30, i * 30 + 30, c)).join('')}${SPOKES.map((_, i) => `<path d="M29.5 37L${at(17.2, i * 30)}" stroke="#fff" stroke-width="1.6"/>`).join('')}<circle cx="29.5" cy="37" r="6" fill="#fff"/><circle cx="29.5" cy="37" r="4.4" fill="#d6336c"/><circle cx="29.5" cy="37" r="1.7" fill="#ffd23f"/>`}</svg>`;
@@ -98,8 +97,7 @@ ${step(3, '#9b5de5', '<b>מחברים את המספרים.</b> עד המשקל �
 <p>נשארו ${sumOf(exR.inside.map(i => EX[i]))}, והעגלה זזה. ${who[exR.taker]} הכי קל, ומקבל ${EX[exR.taker]} + 7 = <b>${exR.gain[exR.taker]} נקודות</b>.</p></div>
 <p class="sc"><b>הניקוד:</b> מי שנסע שם את הקלף שלו בערימת הניקוד שלו, יחד עם מה שלקח. קלף ששוחק לא חוזר ליד.</p>
 <h2 class="ct">בוחרים רמה לפני שמתחילים</h2>
-<div class="lv"><div class="e"><h3 class="f">רגיל</h3><p>קוראים את השורה הבהירה בקלף התחנה.</p></div><div class="x"><h3 class="f">אתגרי</h3><p>קוראים את השורה האדומה. הקלפים שכתובים בה <b>שוקלים כפול</b>, אבל שווים אותן נקודות.</p></div></div>
-<p class="hx">כש-6 ו-7 כפולים, 7, 5, 2 ו-4 שוקלים ${exHard.join(' + ')} = <b>${sumOf(exHard)}</b></p>
+<div class="lv"><div class="e"><h3 class="f">רגיל</h3><p>קוראים את השורה הבהירה בקלף התחנה.</p></div><div class="x"><h3 class="f">אתגרי</h3><p>קוראים את השורה האדומה. אותם חוקים, אבל <b>העגלה נושאת פחות</b>, וקשה יותר להעביר משא כבד!</p></div></div>
 <div class="two"><div class="box end"><h2>מי מנצח?</h2><p>אחרי 7 תחנות מחברים את המספרים בערימת הניקוד. הסכום הגבוה מנצח! בתיקו מנצח מי שיש לו יותר קלפים בערימה. גם זה שווה? חולקים בניצחון.</p></div>
 <div class="box duo"><h2>רק שניים?</h2><p>מוסיפים את ״האורח״: מערבבים 7 קלפים של צבע נוסף, ובכל תחנה חושפים אחד. הוא משחק כמו כולם. אם הוא ניצח, שניכם הפסדתם.</p></div></div>
 <p class="fine">המספר הוא משקל המשא בלבד, ולא דירוג של גדולי ישראל. הדמויות מצוירות מהדמיון.</p></div></article>`;
@@ -115,7 +113,7 @@ const leafCss = `article{position:relative;width:210mm;height:148.4mm;display:fl
 .exm{background:#fff0bd}.exm h2{color:#c25a00}.mrow{display:grid;grid-template-columns:repeat(4,1fr);gap:1.5mm;margin:1.5mm 0}.mc{text-align:center;line-height:1.15}.mc b,.mc span{display:block}.mc span{font-size:8pt}.mc .r{color:#c8372d;font-weight:700}.mc .g{color:#1f7a3f;font-weight:700}.mc em{display:inline-block;font-style:normal;font-size:12pt;line-height:6mm;min-width:6mm;height:6mm;border-radius:3mm;background:#fff}
 .mini{position:relative;width:18mm;height:18mm;margin:0 auto 2mm;border-radius:2mm;background:var(--c);padding:1.2mm 1.2mm 1.2mm 5.4mm;overflow:hidden}.mini b{position:absolute;left:.4mm;top:.8mm;width:5mm;text-align:center;color:#fff;font-size:15pt;line-height:1}.mini svg{display:block;width:100%;height:100%;border-radius:1.2mm}
 .mini.off{transform:rotate(-5deg);outline:.8mm solid #c8372d}.mini.win{outline:.8mm solid #2c8a4b}
-.sc{margin-top:1.8mm}.lv{display:grid;grid-template-columns:1fr 1.25fr;gap:2mm}.lv div{border-radius:3mm;padding:1.4mm 2.6mm}.lv h3{font-size:12pt;line-height:1.1}.lv .e{background:#ead7ad}.lv .x{background:#8f2d27;color:#fff}.lv .x h3{color:#ffd98a}.hx{text-align:center;font-size:8.6pt;margin:1mm 0 1.6mm}
+.sc{margin-top:1.8mm}.lv{display:grid;grid-template-columns:1fr 1.25fr;gap:2mm}.lv div{border-radius:3mm;padding:1.4mm 2.6mm}.lv h3{font-size:12pt;line-height:1.1}.lv .e{background:#ead7ad}.lv .x{background:#8f2d27;color:#fff}.lv .x h3{color:#ffd98a}.two{margin-top:2mm}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:2mm;font-size:8.7pt}.end{background:#dff5dc}.end h2{color:#25803a}.duo{background:#ece0fb}.duo h2{color:#7a3fd0}.fine{font-size:7.4pt;margin-top:1.2mm;text-align:center}`;
 const rules = html(`@page{size:297mm 210mm;margin:0}body{width:297mm;height:209.8mm;overflow:hidden;background:#fffaf0}${leafCss}article{zoom:1.4142}`, leaflet); // אותו דף, מוגדל ל-A4
 const rulesHalf = html(`@page{size:A4;margin:0}section{position:relative;width:210mm;height:296.8mm;overflow:hidden}${leafCss}

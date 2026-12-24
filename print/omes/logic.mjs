@@ -1,11 +1,10 @@
 // חוקי "עומס יתר". משמש את הסימולציה, את הבדיקות ואת בניית הקלפים.
 export const VALUES = [1, 2, 3, 4, 5, 6, 7];
 
-// מקבל את הקלף של כל שחקן ואת עומס המעלית, ומחזיר מי יצא, מי נסע ומי לקח.
-// weigh: כמה הקלף שוקל בחישוב העומס (לרמה האתגרית של "בעגלה"). הנקודות הן תמיד המספר שעל הקלף
-export function resolve(cards, limit, weigh = c => c) {
+// מקבל את הקלף של כל שחקן ואת עומס המעלית, ומחזיר מי יצא, מי נסע ומי לקח
+export function resolve(cards, limit) {
   let inside = cards.map((_, i) => i);
-  const out = [], sum = () => inside.reduce((s, i) => s + weigh(cards[i]), 0);
+  const out = [], sum = () => inside.reduce((s, i) => s + cards[i], 0);
   while (sum() > limit) {
     const top = Math.max(...inside.map(i => cards[i]));
     out.push(...inside.filter(i => cards[i] === top));
