@@ -24,3 +24,15 @@ test('רשימת המסכתות וקובצי הנתונים של חידון הא
     }
   }
 });
+test('כל משפט בחידון הארמית הוא באמת בארמית', () => {
+  const { makeCheck, ok, words } = require('../lib/aramaic');
+  const dir = path.join(root, 'data');
+  const all = fs.readdirSync(dir).flatMap(f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')).questions);
+  const check = makeCheck(all);
+  const bad = all.filter(q => !ok(check(q))).map(q => `${q.ref}: ${words(q.verse).join(' ')}`);
+  assert.deepEqual(bad, [], 'נדרשות לפחות 3 מילים ארמיות שונות, ולפחות חצי מהמשפט');
+  // הכלל דוחה עברית ונוסחאות, ומקבל ארמית
+  const q = verse => ok(check({ verse, options: [''] }));
+  assert.ok(!q('נטמא ביום מביא, בלילה אין מביא') && !q('אמר ליה רב הונא בריה דרב יהושע לרבא') && !q('כי אתא רב דימי אמר רבי יוחנן'));
+  assert.ok(q('פוק חזי מאי עמא דבר') && q('אמרי אינשי בתר עניא אזלא עניותא'));
+});
