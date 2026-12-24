@@ -1,14 +1,16 @@
-// עולים לירושלים: צד הלקוח. מפה תלת־ממדית (Three.js מ-CDN, נטען דינמית),
-// חיילים בצבעי השחקנים, סימון "אתה כאן" על החייל של הצופה, וכפתורי צומת/תשובה/דו־קרב.
+// עולים לירושלים: צד הלקוח. תצוגת כביש בגוף ראשון (Three.js מ-CDN, נטען דינמית):
+// כביש שמתקרב לצומת עם שלטי פנייה שמאלה/ישר/ימינה בלי יעד, וירושלים באופק באמצע.
+// הזרימה: קודם עונים נכון, ורק אז בוחרים פנייה — ורק אחרי הבחירה מתגלה אם התקרבנו.
 // השרת קובע הכול: כאן רק מציגים את ה-view ושולחים פעולות.
 import { h, secondsLeft, scoreboard } from './common.js';
 
-// [מזהה, שם, x, z, סוג] ודרכים — אותה מפה כמו בשרת, בלי בנק השאלות
-const NODES = [["dan", "דן", 3.2, -6.8, "start"], ["hazor", "חצור", 2.2, -6.2, ""], ["kedesh", "קדש", 1.2, -6.6, ""], ["safed", "צפת", 1.6, -5.4, ""], ["tiberias", "טבריה", 2.8, -4.8, ""], ["katzrin", "קצרין", 4.2, -5.6, ""], ["akko", "עכו", -3.8, -5.2, "start"], ["haifa", "חיפה", -4.0, -3.9, ""], ["yodfat", "יודפת", -1.4, -5.0, ""], ["zippori", "ציפורי", -0.6, -4.5, ""], ["nazareth", "נצרת", 0.2, -4.2, ""], ["eindor", "עין דור", 1.6, -3.9, ""], ["beitshan", "בית שאן", 3.4, -3.4, ""], ["megiddo", "מגידו", -1.6, -3.5, ""], ["yizrael", "יזרעאל", -0.2, -3.3, ""], ["dor", "דור", -3.9, -2.7, ""], ["caesarea", "קיסריה", -4.1, -1.9, ""], ["samaria", "שומרון", 0.6, -2.3, ""], ["shechem", "שכם", 1.2, -1.9, ""], ["shiloh", "שילה", 2.0, -1.4, ""], ["ramot", "רמות גלעד", 5.8, -3.4, "start"], ["pnuel", "פנואל", 5.4, -2.9, ""], ["mahanayim", "מחנים", 5.0, -2.4, ""], ["sukkot", "סוכות", 4.2, -2.0, ""], ["gilgal", "גלגל", 4.0, -1.1, ""], ["jericho", "יריחו", 4.4, -0.2, ""], ["beit_arava", "בית הערבה", 3.7, 0.3, ""], ["anatot", "ענתות", 3.2, -0.3, ""], ["aphek", "אפק", -2.9, -1.2, ""], ["jaffa", "יפו", -4.3, -0.1, ""], ["lod", "לוד", -2.4, 0.3, ""], ["modiin", "מודיעין", -1.3, -0.2, ""], ["beit_horon", "בית חורון", -0.3, -0.7, ""], ["gibeon", "גבעון", 0.7, -0.4, ""], ["bethel", "בית אל", 1.7, -0.8, ""], ["jerusalem", "ירושלים", 2.2, 0.7, "goal"], ["gezer", "גזר", -2.6, 1.0, ""], ["ekron", "עקרון", -3.2, 0.5, ""], ["yavne", "יבנה", -3.7, 1.2, ""], ["ashdod", "אשדוד", -4.3, 1.6, ""], ["beit_shemesh", "בית שמש", -1.5, 1.1, ""], ["azekah", "עזקה", -2.1, 1.9, ""], ["gat", "גת", -3.4, 2.2, ""], ["ashkelon", "אשקלון", -4.4, 2.8, ""], ["lachish", "לכיש", -2.7, 2.8, ""], ["beit_guvrin", "בית גוברין", -1.9, 2.7, ""], ["bethlehem", "בית לחם", 2.0, 1.7, ""], ["tekoa", "תקוע", 2.9, 2.1, ""], ["ein_gedi", "עין גדי", 4.3, 2.0, ""], ["qumran", "קומראן", 3.9, 1.2, ""], ["hebron", "חברון", 1.3, 3.1, ""], ["beit_tzur", "בית צור", 1.7, 2.4, ""], ["zif", "זיף", 2.0, 4.0, ""], ["masada", "מצדה", 3.9, 3.4, ""], ["arad", "ערד", 2.6, 4.6, ""], ["beersheva", "באר שבע", -0.7, 4.9, "start"], ["gerar", "גרר", -2.4, 3.9, ""], ["tziklag", "צקלג", -3.0, 3.4, ""], ["gaza", "עזה", -4.6, 3.8, ""], ["dimona", "דימונה", 0.9, 5.4, ""], ["kadesh_barnea", "קדש ברנע", -1.9, 6.4, ""], ["maon", "מעון", 1.2, 4.3, ""], ["eshtemoa", "אשתמוע", 0.5, 3.9, ""]];
-const EDGES = [["dan", "hazor"], ["dan", "katzrin"], ["hazor", "kedesh"], ["hazor", "safed"], ["kedesh", "safed"], ["safed", "tiberias"], ["safed", "zippori"], ["tiberias", "katzrin"], ["tiberias", "eindor"], ["akko", "haifa"], ["akko", "yodfat"], ["haifa", "dor"], ["yodfat", "zippori"], ["zippori", "nazareth"], ["nazareth", "eindor"], ["nazareth", "yizrael"], ["eindor", "beitshan"], ["megiddo", "yizrael"], ["megiddo", "dor"], ["yizrael", "samaria"], ["dor", "caesarea"], ["caesarea", "aphek"], ["samaria", "shechem"], ["shechem", "shiloh"], ["shiloh", "bethel"], ["beitshan", "sukkot"], ["ramot", "pnuel"], ["pnuel", "mahanayim"], ["mahanayim", "sukkot"], ["sukkot", "gilgal"], ["gilgal", "jericho"], ["jericho", "beit_arava"], ["beit_arava", "anatot"], ["anatot", "jerusalem"], ["aphek", "jaffa"], ["aphek", "lod"], ["jaffa", "lod"], ["lod", "modiin"], ["modiin", "beit_horon"], ["beit_horon", "gibeon"], ["gibeon", "bethel"], ["gibeon", "jerusalem"], ["bethel", "jerusalem"], ["lod", "gezer"], ["gezer", "ekron"], ["ekron", "yavne"], ["yavne", "ashdod"], ["ashdod", "gat"], ["gezer", "beit_shemesh"], ["beit_shemesh", "azekah"], ["azekah", "gat"], ["gat", "ashkelon"], ["azekah", "lachish"], ["lachish", "beit_guvrin"], ["beit_guvrin", "eshtemoa"], ["ashkelon", "gaza"], ["gaza", "tziklag"], ["tziklag", "gerar"], ["gerar", "beersheva"], ["beersheva", "kadesh_barnea"], ["beersheva", "dimona"], ["dimona", "arad"], ["arad", "maon"], ["maon", "zif"], ["maon", "eshtemoa"], ["zif", "hebron"], ["hebron", "beit_tzur"], ["beit_tzur", "bethlehem"], ["bethlehem", "jerusalem"], ["bethlehem", "tekoa"], ["tekoa", "ein_gedi"], ["ein_gedi", "qumran"], ["qumran", "beit_arava"], ["ein_gedi", "masada"], ["masada", "arad"], ["jericho", "qumran"], ["shiloh", "gilgal"], ["beitshan", "gilgal"], ["haifa", "megiddo"], ["yodfat", "megiddo"], ["caesarea", "megiddo"], ["modiin", "gezer"], ["safed", "nazareth", "s"], ["tiberias", "beitshan", "s"], ["shechem", "bethel", "s"], ["modiin", "gibeon", "s"], ["lachish", "beit_shemesh", "s"], ["caesarea", "lod", "s"], ["akko", "zippori", "s"], ["beersheva", "eshtemoa", "s"], ["ashkelon", "lachish", "s"]];
-const GOAL = 'jerusalem';
-const nodeById = {};
-for (const [id, name, x, z, type] of NODES) nodeById[id] = { id, name, x, z, type };
+// כיווני פנייה: שמאלה = שמאלה פיזית על המסך, גם בממשק RTL
+const DIRS = {
+  left: { arrow: '⬅️', sign: '←', label: 'שמאלה', side: -1 },
+  straight: { arrow: '⬆️', sign: '↑', label: 'ישר', side: 0 },
+  right: { arrow: '➡️', sign: '→', label: 'ימינה', side: 1 },
+};
+const DIR_ORDER = ['left', 'straight', 'right'];
 
 function loadThree() {
   if (window.THREE) return Promise.resolve(window.THREE);
@@ -26,308 +28,320 @@ export default function mount(root, ctx) {
   const info = h('div', { class: 'row', style: 'margin:8px 0;flex-wrap:wrap;gap:6px' });
   const sceneBox = h('div', {
     style: 'position:relative;height:52vh;min-height:320px;border-radius:14px;overflow:hidden;background:#9fd0ee;touch-action:none',
-  }, h('div', { class: 'muted', style: 'position:absolute;inset:0;display:grid;place-items:center' }, 'טוענים את המפה…'));
-  const myLine = h('div', { style: 'margin:8px 0;font-weight:700' });
-  const status = h('div', { class: 'muted', style: 'min-height:1.4em;margin:4px 0' });
+  }, h('div', { class: 'muted', style: 'position:absolute;inset:0;display:grid;place-items:center' }, 'טוענים את הכביש…'));
+  const myLine = h('div', { style: 'margin:8px 0 2px;font-weight:700;font-size:1.05rem' });
+  const progress = h('div', { class: 'row', style: 'margin:4px 0;flex-wrap:wrap;gap:6px;align-items:center' });
+  const status = h('div', { style: 'min-height:1.4em;margin:6px 0;padding:8px 12px;border-radius:12px;font-weight:700;display:none' });
   const ctl = h('div', { style: 'margin-top:8px' });
   const side = h('div');
   const logBox = h('div', { class: 'log' });
   root.replaceChildren(h('div', { class: 'grid2' },
-    h('div', {}, info, sceneBox, myLine, status, h('div', { class: 'panel', style: 'margin-top:8px' }, ctl)),
+    h('div', {}, info, sceneBox, myLine, progress, status, h('div', { class: 'panel', style: 'margin-top:8px' }, ctl)),
     h('div', {}, h('div', { class: 'panel' }, side),
       h('div', { class: 'panel', style: 'margin-top:10px' }, h('h2', {}, 'יומן הדרך'), logBox)),
   ));
 
-  const me = () => v.me.idx;
-  const nameOf = i => v.players[i].name;
-  let braveMode = false; // מתג "מעז" לבחירת המהלך הבא
+  const me = () => (v && v.me ? v.me.idx : 0);
+  const nameOf = i => (v.players[i] ? v.players[i].name : '?');
+  const colorOf = i => (v.players[i] ? v.players[i].color : '#888');
   let busy = false;
   async function go(action) {
     if (busy) return;
     busy = true;
     try { await ctx.act(action); } catch (e) { ctx.flash(e.message); }
     busy = false;
+    if (data) paint(); // לשחרר כפתורים גם אם הפעולה נכשלה ולא הגיע view חדש
   }
 
-  // ---------- סצנת תלת־ממד ----------
+  // ---------- סצנת כביש ----------
   let THREE = null, scene = null, camera = null, renderer = null;
-  let pawns = [], pawnTargets = [], marker = null, markerRing = null, markerArrow = null;
-  let blockMeshes = {}; // nodeId -> קבוצת מחסום
-  let nodeMeshes = {}, highlighted = [];
-  let camAz = 0, camDist = 19, camHeight = 15;
+  let dashes = [], trees = [], clouds = [];
+  let myPawn = null, myPawnColor = null, marker = null, markerRing = null, markerArrow = null;
+  let nearPawns = {}; // idx -> קבוצת חייל בצד הכביש
+  let signGroup = null, signKey = '';
+  let driveStart = 0, driveSide = 0; // אנימציית נסיעה אחרי בחירת פנייה
+  let prevTurnKey = '';
 
   function mat(color) { return new THREE.MeshLambertMaterial({ color }); }
   function makeLabel(text, big) {
-    const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+    const c = document.createElement('canvas'); c.width = 384; c.height = 96;
     const g = c.getContext('2d');
-    g.font = 'bold 34px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.lineWidth = 7; g.strokeStyle = 'rgba(255,252,240,0.92)';
-    g.strokeText(text, 128, 34); g.fillStyle = '#173a5e'; g.fillText(text, 128, 34);
+    g.font = 'bold 46px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 9; g.strokeStyle = 'rgba(255,252,240,0.92)';
+    g.strokeText(text, 192, 50); g.fillStyle = '#173a5e'; g.fillText(text, 192, 50);
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false }));
-    sp.scale.set(big ? 2.2 : 1.45, big ? 0.55 : 0.36, 1);
+    sp.scale.set(big ? 3.2 : 2.1, big ? 0.8 : 0.53, 1);
     return sp;
   }
-  function updateCamera() {
-    if (!camera) return;
-    camera.position.set(Math.sin(camAz) * camDist, camHeight, Math.cos(camAz) * camDist);
-    camera.lookAt(0.2, 0, -0.3);
+  function makePawn(colorCss, label) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.ConeGeometry(0.38, 1.05, 12), mat(new THREE.Color(colorCss).getHex()));
+    body.position.y = 0.55; body.castShadow = true; g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 12), mat(0xf2c99a));
+    head.position.y = 1.32; head.castShadow = true; g.add(head);
+    const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.5, 6), mat(0x7a5230));
+    staff.position.set(0.46, 0.75, 0); staff.rotation.z = 0.16; g.add(staff);
+    if (label) {
+      const sp = makeLabel(label, false);
+      sp.position.y = 2.05; g.add(sp);
+    }
+    return g;
+  }
+  // שלט פנייה: לוח עם חץ וכיתוב, בלי יעד (אלא אם כבר ביקרנו שם)
+  function makeSignBoard(t) {
+    const d = DIRS[t.dir];
+    const c = document.createElement('canvas'); c.width = 512; c.height = 288;
+    const g = c.getContext('2d');
+    g.fillStyle = t.shortcut ? '#b03a2e' : '#1e7a46';
+    const rr = (x, y, w, hh, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, hh, r); else g.rect(x, y, w, hh); };
+    rr(6, 6, 500, 276, 28); g.fill();
+    g.lineWidth = 10; g.strokeStyle = '#ffffff';
+    rr(14, 14, 484, 260, 22); g.stroke();
+    g.fillStyle = '#ffffff'; g.textAlign = 'center';
+    g.font = 'bold 118px Arial';
+    g.fillText(d.sign, 256, 138);
+    g.font = 'bold 58px Arial';
+    g.fillText(t.shortcut ? 'דרך קיצור' : d.label, 256, 222);
+    const sub = t.blockOwner != null ? '🧱 חסום!' : t.visitedName ? `ביקרת ב${t.visitedName}` : '';
+    if (sub) { g.font = 'bold 40px Arial'; g.fillStyle = '#ffe082'; g.fillText(sub, 256, 268); }
+    const tex = new THREE.CanvasTexture(c);
+    const board = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.4, 0.09),
+      [mat(0x555f66), mat(0x555f66), mat(0x555f66), mat(0x555f66),
+       new THREE.MeshBasicMaterial({ map: tex }), mat(0x555f66)]);
+    board.castShadow = true;
+    return board;
+  }
+  function makeBarrier(ownerIdx) {
+    const g = new THREE.Group();
+    const color = new THREE.Color(colorOf(ownerIdx)).getHex();
+    [-1.5, 1.5].forEach(off => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.05, 0.16), mat(0x7a5230));
+      post.position.set(off, 0.52, 0); post.castShadow = true; g.add(post);
+    });
+    for (let i = 0; i < 5; i++) {
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.34, 0.12), mat(i % 2 ? 0xffffff : color));
+      seg.position.set(-1.44 + i * 0.72, 0.88, 0); seg.castShadow = true; g.add(seg);
+    }
+    const label = makeLabel('🧱 חסום', false);
+    label.position.y = 1.75; g.add(label);
+    return g;
+  }
+  function buildSigns() {
+    if (!scene) return;
+    const turns = (data && ['start', 'question', 'turn'].includes(data.phase) && data.turns) || [];
+    const key = JSON.stringify(turns.map(t => [t.dir, t.shortcut, t.visitedName, t.blockOwner,
+      t.blockOwner != null ? colorOf(t.blockOwner) : '']));
+    if (key === signKey) return;
+    signKey = key;
+    if (signGroup) scene.remove(signGroup);
+    signGroup = new THREE.Group();
+    for (const t of turns) {
+      if (!DIRS[t.dir]) continue;
+      const board = makeSignBoard(t);
+      if (t.dir === 'straight') {
+        // שלט עילי מעל הכביש, כדי לא לחסום את הדרך לירושלים
+        board.position.set(0, 4.35, -12.5);
+        [-2.95, 2.95].forEach(x => {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 4.35, 8), mat(0x6b7a86));
+          post.position.set(x, 2.17, -12.5); signGroup.add(post);
+        });
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(6.1, 0.14, 0.14), mat(0x6b7a86));
+        beam.position.set(0, 5.12, -12.5); signGroup.add(beam);
+      } else {
+        const x = DIRS[t.dir].side * 4.1;
+        board.position.set(x, 2.35, -12.2);
+        board.rotation.y = -DIRS[t.dir].side * 0.22;
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.35, 8), mat(0x6b7a86));
+        post.position.set(x, 1.17, -12.2); signGroup.add(post);
+      }
+      signGroup.add(board);
+      if (t.blockOwner != null) {
+        const bar = makeBarrier(t.blockOwner);
+        if (t.dir === 'left') { bar.position.set(-5.6, 0, -15); bar.rotation.y = Math.PI / 2; }
+        else if (t.dir === 'right') { bar.position.set(5.6, 0, -15); bar.rotation.y = Math.PI / 2; }
+        else bar.position.set(0, 0, -17.5);
+        signGroup.add(bar);
+      }
+    }
+    scene.add(signGroup);
+  }
+  function syncScene() {
+    if (!scene || !data) return;
+    if (!myPawn || myPawnColor !== colorOf(me())) {
+      if (myPawn) scene.remove(myPawn);
+      myPawn = makePawn(colorOf(me()), null);
+      myPawn.position.set(0, 0, -3.2);
+      myPawnColor = colorOf(me());
+      scene.add(myPawn);
+    }
+    const wanted = (data.nearMe || []).filter(i => i !== me());
+    for (const idx of Object.keys(nearPawns)) {
+      if (!wanted.includes(Number(idx))) { scene.remove(nearPawns[idx]); delete nearPawns[idx]; }
+    }
+    wanted.forEach((idx, k) => {
+      if (!nearPawns[idx]) {
+        nearPawns[idx] = makePawn(colorOf(idx), nameOf(idx));
+        scene.add(nearPawns[idx]);
+      }
+      nearPawns[idx].position.set(k % 2 ? 3.6 : -3.6, 0, -5.2 - Math.floor(k / 2) * 2.2);
+    });
+    buildSigns();
   }
   function buildScene() {
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x9fd0ee);
-    scene.fog = new THREE.Fog(0x9fd0ee, 26, 46);
-    camera = new THREE.PerspectiveCamera(50, sceneBox.clientWidth / sceneBox.clientHeight, 0.1, 100);
+    scene.fog = new THREE.Fog(0x9fd0ee, 30, 72);
+    camera = new THREE.PerspectiveCamera(55, sceneBox.clientWidth / sceneBox.clientHeight, 0.1, 160);
     renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(sceneBox.clientWidth, sceneBox.clientHeight);
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     sceneBox.replaceChildren(renderer.domElement);
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x8a9a5b, 0.85));
-    const sun = new THREE.DirectionalLight(0xfff2cc, 0.9);
-    sun.position.set(8, 16, 6); sun.castShadow = true;
-    sun.shadow.camera.left = -12; sun.shadow.camera.right = 12;
-    sun.shadow.camera.top = 12; sun.shadow.camera.bottom = -12;
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x8a9a5b, 0.9));
+    const sun = new THREE.DirectionalLight(0xfff2cc, 0.95);
+    sun.position.set(10, 18, 4); sun.castShadow = true;
+    sun.shadow.camera.left = -14; sun.shadow.camera.right = 14;
+    sun.shadow.camera.top = 14; sun.shadow.camera.bottom = -20;
     scene.add(sun);
-    const cone = (r, hh, color, x, y, z) => {
-      const m = new THREE.Mesh(new THREE.ConeGeometry(r, hh, 7), mat(color));
-      m.position.set(x, y, z); m.castShadow = true; scene.add(m); return m;
+    const flat = (w, d, color, x, y, z) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat(color));
+      m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; scene.add(m); return m;
     };
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(19, 17), mat(0xdcc98f));
-    ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
-    const sea = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 17), mat(0x3d8fc4));
-    sea.rotation.x = -Math.PI / 2; sea.position.set(-7.2, 0.02, 0); scene.add(sea);
-    [[-1, -4.5, 4.6, 0x9fbf6a], [1.5, -2, 4, 0xa9c474], [-2.5, 0.5, 3.6, 0xb5c67e], [0.5, 3.5, 4.4, 0xe3cf9a], [4.5, 1, 3, 0xe8d5a3]].forEach(p => {
-      const c = new THREE.Mesh(new THREE.CircleGeometry(p[2], 24), mat(p[3]));
-      c.rotation.x = -Math.PI / 2; c.position.set(p[0], 0.015, p[1]); c.receiveShadow = true; scene.add(c);
-    });
-    let seed = 7;
+    flat(90, 90, 0xa9c474, 0, -0.02, -22);              // שדות
+    flat(5.6, 76, 0x3a3f44, 0, 0, -20);                 // אספלט ראשי
+    flat(46, 5.6, 0x3a3f44, 0, 0.005, -15);             // כביש חוצה בצומת
+    [-3.25, 3.25].forEach(x => flat(0.9, 76, 0xcbb27f, x, 0.01, -20)); // שוליים
+    [-2.62, 2.62].forEach(x => flat(0.14, 76, 0xffffff, x, 0.02, -20)); // קווי שוליים
+    // קו מקווקו באמצע — זז אלינו ויוצר תחושת נסיעה
+    for (let i = 0; i < 15; i++) {
+      const dash = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.03, 1.15), mat(0xffd34d));
+      dash.position.set(0, 0.03, 6 - i * 1.7);
+      scene.add(dash); dashes.push(dash);
+    }
+    // גבעות ועצים בצדדים
+    let seed = 11;
     const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-    for (let i = 0; i < 26; i++) {
-      const hx = -4 + rnd() * 10, hz = -7 + rnd() * 14;
-      if (Math.hypot(hx - 2.2, hz - 0.7) < 1.6) continue;
-      cone(0.5 + rnd() * 0.7, 0.5 + rnd() * 0.8, 0xbfae7d, hx, 0.3, hz);
-    }
-    for (let j = 0; j < 90; j++) {
-      const tx = -4.6 + rnd() * 10.5, tz = -7 + rnd() * 12;
-      cone(0.14, 0.42, 0x4e7d3a, tx, 0.28, tz);
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.18, 5), mat(0x7a5230));
-      trunk.position.set(tx, 0.09, tz); scene.add(trunk);
-    }
-    const riverPts = [[3.4, -6.6], [3.1, -5], [3.6, -3.6], [4.2, -2], [4.5, -0.4], [4.1, 1.2], [4.4, 2.6]];
-    for (let r = 0; r < riverPts.length - 1; r++) {
-      const a = riverPts[r], b = riverPts[r + 1];
-      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      const seg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.03, len), mat(0x4aa3d8));
-      seg.position.set((a[0] + b[0]) / 2, 0.03, (a[1] + b[1]) / 2);
-      seg.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]); scene.add(seg);
-    }
-    for (const e of EDGES) {
-      const A = nodeById[e[0]], B = nodeById[e[1]];
-      const len = Math.hypot(B.x - A.x, B.z - A.z);
-      const road = new THREE.Mesh(
-        new THREE.BoxGeometry(e[2] === 's' ? 0.07 : 0.11, 0.025, len),
-        mat(e[2] === 's' ? 0xc0392b : 0xfff6dd));
-      road.position.set((A.x + B.x) / 2, 0.04, (A.z + B.z) / 2);
-      road.rotation.y = Math.atan2(B.x - A.x, B.z - A.z);
-      road.receiveShadow = true; scene.add(road);
-    }
-    for (const n of NODES) {
-      const node = nodeById[n[0]];
-      const isGoal = n[4] === 'goal', isStart = n[4] === 'start';
-      const disc = new THREE.Mesh(
-        new THREE.CylinderGeometry(isGoal ? 0.42 : 0.23, isGoal ? 0.48 : 0.27, 0.12, 18),
-        mat(isGoal ? 0xf2c230 : isStart ? 0x7fb069 : 0xffffff));
-      disc.position.set(node.x, 0.08, node.z);
-      disc.castShadow = true; disc.receiveShadow = true;
-      disc.userData.nodeId = n[0];
-      scene.add(disc); nodeMeshes[n[0]] = disc;
-      const label = makeLabel(node.name, isGoal);
-      label.position.set(node.x, isGoal ? 1.75 : 0.48, node.z);
-      scene.add(label);
-    }
-    // ירושלים: חומה, מגדלים וכיפה מזהב
-    const j = nodeById[GOAL], g = new THREE.Group();
-    const gb = (w, hh, d, color, x, y, z) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), mat(color));
-      m.position.set(x, y, z); m.castShadow = true; g.add(m);
-    };
-    gb(1.5, 0.22, 1.5, 0xd8c49a, 0, 0.11, 0);
-    gb(1.5, 0.5, 0.14, 0xcbb27f, 0, 0.45, -0.68); gb(1.5, 0.5, 0.14, 0xcbb27f, 0, 0.45, 0.68);
-    gb(0.14, 0.5, 1.5, 0xcbb27f, -0.68, 0.45, 0); gb(0.14, 0.5, 1.5, 0xcbb27f, 0.68, 0.45, 0);
-    [[-0.68, -0.68], [0.68, -0.68], [-0.68, 0.68], [0.68, 0.68]].forEach(p => {
-      const t = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.2, 0.85, 8), mat(0xbfa26e));
-      t.position.set(p[0], 0.62, p[1]); t.castShadow = true; g.add(t);
+    [[-17, -34, 9, 4.5], [18, -38, 11, 5.5], [-24, -20, 8, 3.6], [25, -18, 8, 3.8], [0, -52, 20, 6]].forEach(p => {
+      const hill = new THREE.Mesh(new THREE.ConeGeometry(p[2], p[3], 9), mat(0x8fae62));
+      hill.position.set(p[0], p[3] / 2 - 0.2, p[1]); scene.add(hill);
     });
-    gb(0.62, 0.42, 0.62, 0xe8dcc0, 0, 0.43, 0);
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(0xf2c230));
-    dome.position.set(0, 0.64, 0); dome.castShadow = true; g.add(dome);
-    g.position.set(j.x, 0, j.z); scene.add(g);
+    for (let i = 0; i < 34; i++) {
+      const sideSign = i % 2 ? 1 : -1;
+      const tree = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.7, 6), mat(0x7a5230));
+      trunk.position.y = 0.35; tree.add(trunk);
+      const top = new THREE.Mesh(new THREE.ConeGeometry(0.62 + rnd() * 0.35, 1.7 + rnd() * 0.8, 8), mat(0x4e7d3a));
+      top.position.y = 1.45; top.castShadow = true; tree.add(top);
+      tree.position.set(sideSign * (4.6 + rnd() * 3.4), 0, 6 - rnd() * 42);
+      scene.add(tree); trees.push(tree);
+    }
+    for (let i = 0; i < 6; i++) {
+      const cloud = new THREE.Mesh(new THREE.SphereGeometry(1.6 + rnd() * 1.4, 10, 8),
+        new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 }));
+      cloud.scale.y = 0.42;
+      cloud.position.set(-22 + rnd() * 44, 11 + rnd() * 5, -38 - rnd() * 18);
+      scene.add(cloud); clouds.push(cloud);
+    }
+    // ירושלים כצללית באופק באמצע: חומה, מגדלים וכיפה זוהרת — בלי לרמוז איזו פנייה מקרבת
+    const jg = new THREE.Group();
+    const jb = (w, hh, d, color, x, y, z) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), mat(color));
+      m.position.set(x, y, z); jg.add(m);
+    };
+    jb(17, 3.1, 1.6, 0x8d99b8, 0, 1.55, 0);
+    for (let i = 0; i < 9; i++) jb(0.9, 0.8, 1.7, 0x7e8cae, -7.6 + i * 1.9, 3.45, 0);
+    [-8.2, 8.2].forEach(x => {
+      const t = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.45, 5.6, 10), mat(0x7e8cae));
+      t.position.set(x, 2.8, 0); jg.add(t);
+    });
+    jb(5.2, 2.6, 3.4, 0x9aa7c4, 0, 3.6, -1.6);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(2.15, 18, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: 0xffc928, fog: false }));
+    dome.position.set(0, 4.9, -1.6); jg.add(dome);
+    const glowC = document.createElement('canvas'); glowC.width = glowC.height = 128;
+    const gg = glowC.getContext('2d');
+    const grad = gg.createRadialGradient(64, 64, 4, 64, 64, 64);
+    grad.addColorStop(0, 'rgba(255,205,60,0.85)'); grad.addColorStop(1, 'rgba(255,205,60,0)');
+    gg.fillStyle = grad; gg.fillRect(0, 0, 128, 128);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(glowC), transparent: true, depthTest: false }));
+    glow.scale.set(11, 11, 1); glow.position.set(0, 5.6, -2.4); jg.add(glow);
+    const jl = makeLabel('ירושלים', true);
+    jl.position.set(0, 8.6, 0); jg.add(jl);
+    jg.position.set(0, 0, -37);
+    scene.add(jg);
     // סימון "אתה כאן": טבעת זהב פועמת, חץ קופץ ושלט
     marker = new THREE.Group();
-    markerRing = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.5, 32),
+    markerRing = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.85, 36),
       new THREE.MeshBasicMaterial({ color: 0xffb300, side: THREE.DoubleSide, transparent: true, opacity: 0.95 }));
-    markerRing.rotation.x = -Math.PI / 2; markerRing.position.y = 0.17;
+    markerRing.rotation.x = -Math.PI / 2; markerRing.position.y = 0.06;
     marker.add(markerRing);
-    markerArrow = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.42, 4), mat(0xffb300));
+    markerArrow = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.72, 4), mat(0xffb300));
     markerArrow.rotation.x = Math.PI; markerArrow.castShadow = true;
     marker.add(markerArrow);
     const ml = makeLabel('אתה כאן', false);
-    ml.position.y = 1.85;
-    marker.add(ml);
-    marker.visible = false;
+    ml.position.y = 3.15; marker.add(ml);
+    marker.position.set(0, 0, -3.2);
     scene.add(marker);
-    updateCamera();
-    // גרירה לסיבוב, גלגלת/צביטה לזום, לחיצה על צומת מודגש לבחירת מהלך
-    let dragging = null, moved = 0, pinchDist = 0;
-    const el = renderer.domElement;
-    el.addEventListener('pointerdown', e => { dragging = { x: e.clientX, y: e.clientY }; moved = 0; });
-    el.addEventListener('pointermove', e => {
-      if (!dragging) return;
-      const dx = e.clientX - dragging.x, dy = e.clientY - dragging.y;
-      moved += Math.abs(dx) + Math.abs(dy);
-      camAz -= dx * 0.005;
-      camHeight = Math.max(7, Math.min(22, camHeight + dy * 0.04));
-      dragging = { x: e.clientX, y: e.clientY };
-      updateCamera();
+    addEventListener('resize', () => {
+      if (!renderer) return;
+      camera.aspect = sceneBox.clientWidth / sceneBox.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(sceneBox.clientWidth, sceneBox.clientHeight);
     });
-    el.addEventListener('pointerup', e => {
-      if (dragging && moved < 7) pickNode(e);
-      dragging = null;
-    });
-    el.addEventListener('wheel', e => {
-      camDist = Math.max(11, Math.min(27, camDist + e.deltaY * 0.02)); updateCamera();
-    }, { passive: true });
-    el.addEventListener('touchmove', e => {
-      if (e.touches.length === 2) {
-        const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-        if (pinchDist) { camDist = Math.max(11, Math.min(27, camDist - (d - pinchDist) * 0.05)); updateCamera(); }
-        pinchDist = d;
-      }
-    }, { passive: true });
-    el.addEventListener('touchend', () => { pinchDist = 0; });
     const clock = new THREE.Clock();
     (function animate() {
       requestAnimationFrame(animate);
-      const t = clock.getElapsedTime();
-      for (const id of highlighted) {
-        const s = 1 + Math.sin(t * 5) * 0.22;
-        nodeMeshes[id].scale.set(s, 1, s);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.elapsedTime;
+      // נסיעה: רגועה תמיד, מואצת וסוטה לכיוון שנבחר אחרי פנייה
+      let speed = 2.2, sway = 0;
+      const driveP = driveStart ? (performance.now() - driveStart) / 1100 : 1;
+      if (driveP < 1) {
+        const env = Math.sin(Math.PI * driveP);
+        speed = 2.2 + 11 * env;
+        sway = driveSide * 1.5 * env;
       }
-      // חיילים מחליקים אל מיקומם מהשרת בכל עדכון (polling)
-      pawns.forEach((p, i) => {
-        const target = pawnTargets[i];
-        if (!target) return;
-        p.position.x += (target.x - p.position.x) * 0.08;
-        p.position.z += (target.z - p.position.z) * 0.08;
-        const d = Math.hypot(target.x - p.position.x, target.z - p.position.z);
-        p.position.y = 0.12 + Math.min(0.45, d * 0.35);
-      });
-      if (marker && pawns[me()]) {
-        marker.visible = true;
-        marker.position.set(pawns[me()].position.x, 0, pawns[me()].position.z);
-        const pulse = 1 + Math.sin(t * 4) * 0.18;
+      for (const dash of dashes) {
+        dash.position.z += speed * dt;
+        if (dash.position.z > 7.5) dash.position.z -= 25.5;
+      }
+      for (const tree of trees) {
+        tree.position.z += speed * 0.55 * dt;
+        if (tree.position.z > 8) tree.position.z -= 44;
+      }
+      for (const cloud of clouds) {
+        cloud.position.x += dt * 0.35;
+        if (cloud.position.x > 28) cloud.position.x = -28;
+      }
+      if (marker) {
+        const pulse = 1 + Math.sin(t * 4) * 0.16;
         markerRing.scale.set(pulse, pulse, 1);
-        markerArrow.position.y = 1.45 + Math.abs(Math.sin(t * 3.2)) * 0.22;
+        markerArrow.position.y = 2.45 + Math.abs(Math.sin(t * 3.2)) * 0.3;
       }
+      camera.position.set(sway, 3.6, 7.6);
+      camera.lookAt(sway * 1.6, 1.7, -12);
       renderer.render(scene, camera);
     })();
   }
-  function pickNode(e) {
-    if (!data || data.phase !== 'choose' || data.turn !== me()) return;
-    const rect = renderer.domElement.getBoundingClientRect();
-    const mouse = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
-    const ray = new THREE.Raycaster();
-    ray.setFromCamera(mouse, camera);
-    const hits = ray.intersectObjects(Object.values(nodeMeshes));
-    if (hits.length) {
-      const id = hits[0].object.userData.nodeId;
-      if ((data.legal || []).some(mv => mv.to === id)) go({ type: 'move', to: id, brave: braveMode });
-    }
-  }
-  function makePawn(colorCss) {
-    const g = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.55, 10), mat(new THREE.Color(colorCss).getHex()));
-    body.position.y = 0.36; body.castShadow = true; g.add(body);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), mat(0xf2c99a));
-    head.position.y = 0.78; head.castShadow = true; g.add(head);
-    const staff = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.85, 5), mat(0x7a5230));
-    staff.position.set(0.24, 0.45, 0); staff.rotation.z = 0.18; g.add(staff);
-    scene.add(g);
-    return g;
-  }
-  function syncBlocks() {
-    if (!scene || !data) return;
-    const wanted = {};
-    for (const b of data.blocks || []) wanted[b.node] = b;
-    for (const nodeId of Object.keys(blockMeshes)) {
-      if (!wanted[nodeId]) { scene.remove(blockMeshes[nodeId]); delete blockMeshes[nodeId]; }
-    }
-    for (const b of data.blocks || []) {
-      if (blockMeshes[b.node]) continue;
-      const node = nodeById[b.node];
-      const g = new THREE.Group();
-      const color = new THREE.Color(v.players[b.owner].color).getHex();
-      // מחסום: שני עמודים וקורה בצבע הבעלים, עם שלט
-      [-0.28, 0.28].forEach(off => {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.55, 0.09), mat(0x7a5230));
-        post.position.set(off, 0.3, 0); post.castShadow = true; g.add(post);
-      });
-      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.16, 0.1), mat(color));
-      beam.position.y = 0.5; beam.castShadow = true; g.add(beam);
-      const beam2 = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.12, 0.08), mat(0xffffff));
-      beam2.position.y = 0.3; g.add(beam2);
-      const label = makeLabel('🧱 חסום', false);
-      label.position.y = 0.95;
-      g.add(label);
-      g.position.set(node.x, 0.1, node.z);
-      scene.add(g);
-      blockMeshes[b.node] = g;
-    }
-  }
-  function syncPawns() {
-    if (!scene || !data) return;
-    if (pawns.length !== v.players.length) {
-      pawns.forEach(p => scene.remove(p));
-      pawns = v.players.map(p => makePawn(p.color));
-      pawns.forEach((p, i) => {
-        const node = nodeById[data.pos[i]];
-        p.position.set(node.x, 0.12, node.z + 0.12);
-      });
-    }
-    pawnTargets = data.pos.map((posId, i) => {
-      const node = nodeById[posId];
-      const same = data.pos.filter(p => p === posId);
-      const idx = data.pos.slice(0, i + 1).filter(p => p === posId).length - 1;
-      const off = same.length > 1 ? (idx - (same.length - 1) / 2) * 0.34 : 0;
-      return { x: node.x + off, z: node.z + 0.12 };
-    });
-    // הדגשת צמתים שאפשר לעבור אליהם בתורי
-    for (const id of highlighted) {
-      const m = nodeMeshes[id];
-      m.material = mat(nodeById[id].type === 'goal' ? 0xf2c230 : nodeById[id].type === 'start' ? 0x7fb069 : 0xffffff);
-      m.scale.set(1, 1, 1);
-    }
-    highlighted = (data.legal || []).map(mv => mv.to);
-    for (const id of highlighted) nodeMeshes[id].material = mat(0xffd34d);
-    syncBlocks();
-  }
-  loadThree().then(t => { THREE = t; buildScene(); syncPawns(); })
+  loadThree().then(t => { THREE = t; buildScene(); syncScene(); })
     .catch(() => {
       sceneBox.replaceChildren(h('div', { class: 'muted', style: 'position:absolute;inset:0;display:grid;place-items:center;padding:16px;text-align:center' },
-        'המפה התלת־ממדית לא נטענה, אבל אפשר לשחק עם הכפתורים למטה.'));
+        'תצוגת הכביש לא נטענה, אבל אפשר לשחק עם הכפתורים למטה.'));
     });
 
   // ---------- ממשק ----------
   const timerTag = h('span', { class: 'tag', style: 'border-color:#ffc857' }, '');
-  setInterval(() => {
-    if (data && !data.over && data.deadlineAt) timerTag.textContent = `⏱ ${secondsLeft(data.deadlineAt)} שנ׳`;
-  }, 500);
+  function paintTimer() {
+    timerTag.textContent = data && !data.over && data.deadlineAt ? `⏱ ${secondsLeft(data.deadlineAt)} שנ׳` : '';
+    timerTag.style.display = timerTag.textContent ? '' : 'none';
+  }
+  setInterval(paintTimer, 500);
 
   function answerButtons(q, canAnswer) {
     return [
       h('p', { style: 'margin:6px 0' }, h('span', { class: 'tag' }, q.cat), ' ', h('b', {}, q.text)),
       h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:8px' },
-        q.answers.filter(t => !q.hidden.includes(t)).map(t =>
+        q.answers.filter(t => !(q.hidden || []).includes(t)).map(t =>
           h('button', { disabled: !canAnswer || busy, onclick: () => go({ type: 'answer', text: t }) }, t))),
       h('button', {
         class: 'sec', style: 'margin-top:8px',
@@ -336,77 +350,179 @@ export default function mount(root, ctx) {
       }, q.hintUsed ? 'הרמז כבר נוצל' : '💡 רמז: מסתיר 2 תשובות שגויות (−5⭐)'),
     ];
   }
+  function blockButtons() {
+    const turns = data.turns || [];
+    if (!data.tokens || !data.tokens[me()] || !turns.length) return null;
+    return h('div', { style: 'margin-top:12px' },
+      h('p', { style: 'margin:4px 0' }, '🧱 יש לך אסימון חסימה! אפשר לחסום פנייה אחת בצומת שלך (לא צורך את התור, פג בתחילת התור הבא שלך):'),
+      h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
+        DIR_ORDER.filter(dir => turns.some(t => t.dir === dir)).map(dir => {
+          const t = turns.find(x => x.dir === dir);
+          return h('button', {
+            class: 'sec', disabled: busy || t.blockOwner != null,
+            onclick: () => go({ type: 'block', dir }),
+          }, `🧱 חסום פנייה ${DIRS[dir].label}${t.blockOwner != null ? ' (כבר חסומה)' : ''}`);
+        })));
+  }
+  function turnsText() {
+    const turns = data.turns || [];
+    if (!turns.length) return null;
+    return h('p', { class: 'muted', style: 'font-size:.9rem' },
+      'שלטים בצומת: ' + DIR_ORDER.filter(dir => turns.some(t => t.dir === dir)).map(dir => {
+        const t = turns.find(x => x.dir === dir);
+        return `${DIRS[dir].arrow} ${DIRS[dir].label}` +
+          (t.shortcut ? ' (דרך קיצור)' : '') +
+          (t.visitedName ? ` (ביקרת ב${t.visitedName})` : '') +
+          (t.blockOwner != null ? ` (🧱 חסום על ידי ${nameOf(t.blockOwner)})` : '');
+      }).join(' · '));
+  }
+  function statusInfo() {
+    const last = data.last;
+    if (data.over) return [`🏆 ${nameOf(data.winner)} הגיע/ה ראשון/ה לירושלים עם ${data.stars[data.winner]} כוכבים!`, 'good'];
+    if (!last) return ['', ''];
+    switch (last.kind) {
+      case 'turn': {
+        const mine = last.by === me();
+        const who = mine ? '' : `${nameOf(last.by)} פנה/תה ${DIRS[last.dir] ? DIRS[last.dir].label : ''} ו`;
+        const text = last.closer
+          ? `✅ ${who}התקרב${mine ? 'ת' : '/ה'} לירושלים! ${mine ? 'הגעת' : 'הגיע/ה'} ל${last.toName}, נשארו ${last.distLeft} צמתים${last.shortcut ? ' · דרך קיצור!' : ''}`
+          : `↩️ ${who}התרחק${mine ? 'ת' : '/ה'} מירושלים… ${mine ? 'הגעת' : 'הגיע/ה'} ל${last.toName}, נשארו ${last.distLeft} צמתים`;
+        return [text, last.closer ? 'good' : 'bad'];
+      }
+      case 'answer':
+        return last.ok
+          ? [`✅ ${last.by === me() ? 'ענית' : nameOf(last.by) + ' ענה/תה'} נכון!${last.gained ? ` +${last.gained}⭐` : ''}${last.brave ? ' 🔥 מעז!' : ''}${data.phase === 'turn' ? ' עכשיו בוחרים פנייה…' : ''}`, 'good']
+          : [`❌ ${last.by === me() ? 'טעית' : nameOf(last.by) + ' טעה/תה'}. התשובה הנכונה הייתה: ${last.correct}${last.lost ? ` · −${last.lost}⭐` : ''}`, 'bad'];
+      case 'duel-start':
+        return ['⚔️ דו־קרב בצומת! שניהם עונים על אותה שאלה.', 'warn'];
+      case 'duel-end':
+        return [last.winner != null
+          ? `⚔️ ${nameOf(last.winner)} ניצח/ה בדו־קרב, ${nameOf(last.loser)} נדחק/ה ל${last.loserToName}. התשובה הייתה: ${last.correct}${last.block ? ' · החסימה נשארת 🧱' : ''}`
+          : `⚔️ הדו־קרב נגמר בלי מנצח, ${nameOf(last.loser)} חזר/ה ל${last.loserToName}. התשובה הייתה: ${last.correct}`, 'warn'];
+      case 'block-placed':
+        return [`🧱 ${nameOf(last.by)} חסם/ה את הפנייה ${DIRS[last.dir] ? DIRS[last.dir].label : ''} בצומת שלו/ה`, 'warn'];
+      case 'timeout':
+        return [`⏱ ${nameOf(last.by)} איחר/ה והתור עבר`, 'warn'];
+      default:
+        return ['', ''];
+    }
+  }
 
   function paint() {
     if (!data) return;
     const myTurn = data.turn === me() && !data.over;
+    // אנימציית נסיעה כשמגיעה פנייה חדשה
+    const last = data.last;
+    const turnKey = last && last.kind === 'turn'
+      ? [last.by, last.from, last.toName, last.distLeft, last.dir].join('|') : '';
+    if (turnKey && turnKey !== prevTurnKey) {
+      driveStart = performance.now();
+      driveSide = DIRS[last.dir] ? DIRS[last.dir].side : 0;
+    }
+    prevTurnKey = turnKey;
+
+    const phaseLabel = data.over ? 'המשחק נגמר'
+      : data.phase === 'duel' ? '⚔️ דו־קרב בצומת'
+      : data.phase === 'question' ? `❓ ${nameOf(data.turn)} עונה על שאלה`
+      : data.phase === 'turn' ? `🧭 ${nameOf(data.turn)} בוחר/ת פנייה`
+      : myTurn ? 'התור שלך — קודם שאלה!' : `תור: ${nameOf(data.turn)}`;
     info.replaceChildren(
-      h('span', { class: 'tag' }, data.over ? 'המשחק נגמר' : data.phase === 'duel' ? '⚔️ דו־קרב בצומת' : `תור: ${nameOf(data.turn)}`),
+      h('span', { class: 'tag' }, phaseLabel),
       timerTag,
       h('span', { class: 'tag' }, `⭐ ${data.stars[me()]}${data.streak[me()] > 1 ? ` 🔥×${data.streak[me()]}` : ''}`),
       data.tokens && data.tokens[me()] ? h('span', { class: 'tag', style: 'border-color:#b7791f' }, '🧱 יש לך אסימון חסימה') : null,
     );
+    paintTimer();
     myLine.textContent = `📍 אתה בצומת ${data.posNames[me()]} · נשארו ${data.distLeft[me()]} צמתים לירושלים`;
-    const last = data.last;
-    status.textContent =
-      data.over ? `🏆 ${nameOf(data.winner)} הגיע/ה ראשון/ה לירושלים עם ${data.stars[data.winner]} כוכבים!`
-      : last && last.kind === 'answer' && !last.ok ? `${nameOf(last.by)} טעה/תה. התשובה הנכונה הייתה: ${last.correct}`
-      : last && last.kind === 'duel-end' ? (last.winner != null
-          ? `⚔️ ${nameOf(last.winner)} ניצח/ה במפגש, ${nameOf(last.loser)} נדחק/ה ל${nodeById[last.loserTo].name}. התשובה הייתה: ${last.correct}`
-          : `⚔️ המפגש נגמר בלי מנצח, ${nameOf(last.loser)} חזר/ה ל${nodeById[last.loserTo].name}. התשובה הייתה: ${last.correct}`)
-      : last && last.kind === 'block-placed' ? `🧱 ${nameOf(last.by)} חסם/ה את ${nodeById[last.node].name}`
-      : last && last.kind === 'timeout' ? `⏱ ${nameOf(last.by)} איחר/ה והתור עבר`
-      : '';
+    // רצועת התקדמות: ממוינת לפי מרחק, המוביל ראשון (מימין ב-RTL)
+    const order = data.names.map((_, i) => i).sort((a, b) => data.distLeft[a] - data.distLeft[b] || a - b);
+    const best = Math.min(...data.distLeft);
+    progress.replaceChildren(
+      h('span', { class: 'muted', style: 'font-size:.9rem' }, '🏁 מרוץ לירושלים:'),
+      ...order.map(i => h('span', {
+        class: 'tag',
+        style: `display:inline-flex;align-items:center;gap:5px${i === me() ? ';outline:2px solid var(--accent)' : ''}`,
+      },
+        h('span', { class: 'dot', style: `background:${colorOf(i)};width:11px;height:11px` }),
+        `${!data.over && data.distLeft[i] === best ? '👑 ' : ''}${nameOf(i)} · ${data.distLeft[i]} צמתים`)),
+    );
+    const [statusText, statusKind] = statusInfo();
+    status.textContent = statusText;
+    status.style.display = statusText ? '' : 'none';
+    status.style.background = statusKind === 'good' ? 'rgba(76,208,138,.18)'
+      : statusKind === 'bad' ? 'rgba(255,107,107,.16)' : 'rgba(255,200,87,.14)';
+    status.style.border = `1px solid ${statusKind === 'good' ? 'var(--ok)' : statusKind === 'bad' ? 'var(--bad)' : 'var(--warn)'}`;
+
     if (data.over) {
       ctl.replaceChildren(h('p', {}, 'כל הכבוד לעולי הרגל! אפשר להתחיל משחק חוזר מהכפתור למעלה.'));
-    } else if (data.phase === 'choose') {
+    } else if (data.phase === 'start') {
       if (myTurn) {
-        const braveBtn = (on, label, sub) => h('button', {
-          class: braveMode === on ? '' : 'sec',
-          disabled: busy,
-          onclick: () => { braveMode = on; paint(); },
-        }, label, h('small', { style: 'display:block;font-weight:400' }, sub));
         ctl.replaceChildren(h('div', {},
-          h('p', { style: 'margin:4px 0' }, 'לאן ממשיכים? בחרו צומת שכן (אפשר גם ללחוץ עליו במפה). צומת תפוס או חסום = דו־קרב!'),
-          h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px' },
-            braveBtn(false, '🛡️ דרך בטוחה', 'שאלה רגילה, צעד אחד'),
-            braveBtn(true, '🔥 מעז!', 'שאלה קשה יותר, נכון = צעד נוסף, טעות = −5⭐')),
-          h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:8px' },
-            data.legal.map(mv => h('button', {
-              class: mv.shortcut ? 'danger' : '',
-              disabled: busy,
-              onclick: () => go({ type: 'move', to: mv.to, brave: braveMode }),
-            },
-              `${mv.to === GOAL ? '🏆 ' : ''}${mv.name}`,
-              h('small', { style: 'display:block;font-weight:400' },
-                `${mv.shortcut ? 'קיצור דרך · שאלה קשה · +20⭐' : 'דרך רגילה'} · משם ${mv.dist} לירושלים` +
-                (mv.occupant != null ? `\n⚔️ ${nameOf(mv.occupant)} כבר שם — חסימה!` : '') +
-                (mv.blockOwner != null && mv.blockOwner !== me() ? `\n🧱 חסום על ידי ${nameOf(mv.blockOwner)} — כניסה = דו־קרב!` : ''))))),
-          (data.blockTargets || []).length
-            ? h('div', { style: 'margin-top:10px' },
-                h('p', { style: 'margin:4px 0' }, '🧱 יש לך אסימון חסימה! אפשר להניח אותו על צומת שכן (לא צורך את התור, פג בתחילת התור הבא שלך):'),
-                h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:8px' },
-                  data.blockTargets.map(t => h('button', {
-                    class: 'sec', disabled: busy,
-                    onclick: () => go({ type: 'block', to: t.to }),
-                  }, `🧱 חסום את ${t.name}`))))
-            : null,
+          h('p', { style: 'margin:4px 0;font-size:1.05rem' },
+            h('b', {}, 'התור שלך! קודם עונים נכון — ורק אז בוחרים פנייה בצומת.'),
+            ' לא תדע לאן כל פנייה מובילה עד אחרי הבחירה.'),
+          h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px' },
+            h('button', {
+              disabled: busy, style: 'font-size:1.1rem;padding:18px 10px;flex-direction:column;align-items:center',
+              onclick: () => go({ type: 'begin', brave: false }),
+            }, '🛡️ שאלה רגילה', h('small', { style: 'font-weight:400' }, 'תשובה נכונה = פנייה אחת')),
+            h('button', {
+              class: 'danger', disabled: busy, style: 'font-size:1.1rem;padding:18px 10px;flex-direction:column;align-items:center',
+              onclick: () => go({ type: 'begin', brave: true }),
+            }, '🔥 מעז!', h('small', { style: 'font-weight:400' }, 'שאלה קשה — שתי פניות, טעות −5⭐'))),
+          blockButtons(),
+          turnsText(),
         ));
       } else {
-        ctl.replaceChildren(h('p', { class: 'muted' }, `ממתינים ל${nameOf(data.turn)} שיבחר/תבחר דרך…`));
+        ctl.replaceChildren(h('div', {},
+          h('p', { class: 'muted' }, `ממתינים ל${nameOf(data.turn)} שיתחיל/תתחיל את התור…`),
+          turnsText(),
+        ));
       }
     } else if (data.phase === 'question') {
       const q = data.question;
       const answeredNames = (q.answered || []).map(nameOf).join(', ');
       ctl.replaceChildren(h('div', {},
         h('p', { style: 'margin:4px 0' }, myTurn
-          ? `בדרך ל${q.toName}${q.shortcut ? ' · קיצור דרך!' : ''}${q.brave ? ' · 🔥 מעז!' : ''} — התשובה שלך קובעת את המעבר`
-          : `${nameOf(q.answering)} בדרך ל${q.toName}${q.brave ? ' ומעז/ה 🔥' : ''}. גם אתה יכול לענות מהצד: נכון = +5⭐, הראשון מהצד שעונה נכון מקבל גם אסימון חסימה 🧱`),
+          ? `השאלה שלך${q.brave ? ' · 🔥 מעז! נכון = שתי פניות' : ''} — ענה נכון כדי לזכות בבחירת פנייה בצומת ${data.posNames[me()]}`
+          : `${nameOf(q.answering != null ? q.answering : data.turn)} עונה על שאלה${q.brave ? ' ומעז/ה 🔥' : ''}. גם אתה יכול לענות מהצד: נכון = +5⭐, הראשון מהצד שעונה נכון מקבל גם אסימון חסימה 🧱`),
         q.myAnswered
-          ? h('p', { class: 'muted' }, 'ענית! מחכים להכרעה של מי שבתור…')
+          ? h('p', { class: 'muted' }, 'ענית, מחכים להכרעה…')
           : h('div', {}, ...answerButtons(q, true)),
-        answeredNames ? h('p', { class: 'muted', style: 'font-size:.88rem' }, `כבר ענו מהצד: ${answeredNames}`) : null,
+        answeredNames ? h('p', { class: 'muted', style: 'font-size:.88rem' }, `כבר ענו: ${answeredNames}`) : null,
+        myTurn ? blockButtons() : null,
+        turnsText(),
       ));
+    } else if (data.phase === 'turn') {
+      if (myTurn) {
+        const turns = data.turns || [];
+        ctl.replaceChildren(h('div', {},
+          h('p', { style: 'margin:4px 0;font-size:1.1rem' },
+            h('b', {}, 'ענית נכון! לאן פונים? רק אחרי הבחירה תדע אם התקרבת לירושלים.'),
+            data.turnsLeft === 2 ? ' 🔥 פנייה ראשונה מתוך שתיים!' : ''),
+          // direction:ltr כדי ששמאלה יהיה שמאלה פיזית גם בממשק RTL
+          h('div', { style: 'display:flex;gap:10px;direction:ltr;margin-top:8px' },
+            DIR_ORDER.filter(dir => turns.some(t => t.dir === dir)).map(dir => {
+              const t = turns.find(x => x.dir === dir);
+              return h('button', {
+                class: t.shortcut ? 'danger' : '',
+                disabled: busy,
+                style: 'flex:1;direction:rtl;font-size:1.15rem;padding:16px 8px;flex-direction:column;align-items:center;gap:2px',
+                onclick: () => go({ type: 'turn', dir }),
+              },
+                h('span', { style: 'font-size:2.2rem;line-height:1' }, DIRS[dir].arrow),
+                t.shortcut ? 'דרך קיצור' : DIRS[dir].label,
+                t.visitedName ? h('small', { style: 'font-weight:400' }, `ביקרת ב${t.visitedName}`) : null,
+                t.blockOwner != null ? h('small', { style: 'font-weight:700' },
+                  t.blockOwner === me() ? '🧱 המחסום שלך' : `🧱 חסום על ידי ${nameOf(t.blockOwner)} — כניסה = דו־קרב!`) : null);
+            })),
+        ));
+      } else {
+        ctl.replaceChildren(h('div', {},
+          h('p', { class: 'muted', style: 'font-size:1.05rem' }, `🧭 ${nameOf(data.turn)} בוחר/ת פנייה…`),
+          turnsText(),
+        ));
+      }
     } else if (data.phase === 'duel') {
       const d = data.duel;
       const inDuel = me() === d.attacker || me() === d.defender;
@@ -420,14 +536,14 @@ export default function mount(root, ctx) {
             ? h('p', { class: 'muted' }, 'טעיתם. עכשיו מחכים ליריב: אם גם הוא יטעה או ייגמר הזמן, התוקף חוזר אחורה.')
             : h('div', {}, ...answerButtons(d.question, true)),
           h('p', { class: 'muted', style: 'font-size:.88rem' },
-            d.wrong.attacker || d.wrong.defender ? 'היריב כבר טעה — תשובה נכונה שלכם סוגרת את הדו־קרב!' : 'מהר! מי שעונה נכון ראשון לוקח את הצומת.'),
+            d.wrong && (d.wrong.attacker || d.wrong.defender) ? 'היריב כבר טעה — תשובה נכונה שלכם סוגרת את הדו־קרב!' : 'מהר! מי שעונה נכון ראשון לוקח את הצומת.'),
         ));
       } else {
         const answeredNames = (d.question.answered || []).map(nameOf).join(', ');
         ctl.replaceChildren(h('div', {},
           h('p', { style: 'margin:4px 0' }, head + ' גם צופים יכולים לענות מהצד: נכון = +5⭐, הראשון מהצד שעונה נכון מקבל אסימון חסימה 🧱'),
           d.question.myAnswered
-            ? h('p', { class: 'muted' }, 'ענית! מחכים להכרעת הדו־קרב…')
+            ? h('p', { class: 'muted' }, 'ענית, מחכים להכרעת הדו־קרב…')
             : h('div', {}, ...answerButtons(d.question, true)),
           answeredNames ? h('p', { class: 'muted', style: 'font-size:.88rem' }, `כבר ענו מהצד: ${answeredNames}`) : null,
         ));
@@ -440,17 +556,19 @@ export default function mount(root, ctx) {
         h('span', {}, `${data.tokens && data.tokens[i] ? '🧱' : ''}${(data.blocks || []).some(b => b.owner === i) ? '🚧' : ''}${i === data.turn && !data.over ? '◀' : ''}`),
       ]), me()),
       h('p', { class: 'muted', style: 'font-size:.85rem' },
-        'כל אחד יוצא מנקודת מוצא אחרת, כולן 7 צמתים מירושלים. כולם עונים על כל שאלה: מי שלא בתור וענה נכון מקבל כוכבים, והראשון מהצד גם אסימון חסימה. ' +
-        'אפשר להעז: שאלה קשה יותר תמורת צעד נוסף, וטעות עולה 5 כוכבים. צומת תפוס או חסום באסימון עוצר את הדרך: נכנסים אליו רק אם מנצחים בדו־קרב ידע, והמפסיד נדחק אחורה. הראשון שמגיע לירושלים מנצח.'));
+        'איך משחקים? בכל תור קודם עונים על שאלה — ורק תשובה נכונה מזכה בבחירת פנייה בצומת: שמאלה, ישר או ימינה, בלי לדעת לאן היא מובילה. ' +
+        'רק אחרי הבחירה מתגלה אם התקרבתם לירושלים או התרחקתם. שלט אדום הוא דרך קיצור, ושלט עם שם מקום אומר שכבר ביקרתם שם. ' +
+        'כולם עונים על כל שאלה: מי שלא בתור וענה נכון מקבל +5⭐, והראשון מהצד גם אסימון חסימה 🧱 לחסימת פנייה בצומת שלו. ' +
+        'אפשר להעז 🔥: שאלה קשה תמורת שתי פניות, וטעות עולה 5 כוכבים. צומת תפוס או חסום עוצר את הדרך: נכנסים אליו רק אם מנצחים בדו־קרב ידע, והמפסיד נדחק אחורה. הראשון שמגיע לירושלים מנצח.'));
     logBox.replaceChildren(...v.log.slice().reverse().map(l => h('div', {}, l.text)));
-    syncPawns();
+    syncScene();
   }
 
   return {
     update(view) {
       v = view;
       data = view.data;
-      if (view.version === lastVersion && data) { syncPawns(); return; }
+      if (view.version === lastVersion && data) { syncScene(); return; }
       lastVersion = view.version;
       paint();
     },

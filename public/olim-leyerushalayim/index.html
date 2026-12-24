@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>עולים לירושלים — משחק ידע בתלת־מימד</title>
+<title>עולים לירושלים — עונים נכון ובוחרים פנייה</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -22,14 +22,19 @@
     <span id="turn-label">בחרו נקודת מוצא</span>
     <span id="distance"></span>
   </div>
-  <div id="message">מאיפה יוצאים לדרך? כל דרך מלאה בצמתים, וכל צומת דורש תשובה נכונה כדי להתקדם. הראשון שמגיע לירושלים מנצח.</div>
+  <div id="message">מאיפה יוצאים לדרך? בכל תור קודם עונים נכון — ורק אז בוחרים פנייה בצומת, בלי לדעת לאן היא מובילה. רק אחרי הבחירה תדעו אם התקרבתם לירושלים. הראשון שמגיע לירושלים מנצח.</div>
   <div id="choices"></div>
   <div id="answers" class="hidden"></div>
+  <div id="blocks"></div>
   <div id="panel-foot">
     <button id="hint" class="small hidden">💡 רמז (מוחק 2 תשובות, ‎-5⭐)</button>
     <button id="restart" class="small">↻ משחק חדש</button>
     <a href="../online.html" class="small" style="text-decoration:none;border-radius:12px;padding:6px 12px;font-size:13px;background:#eee5cf;color:#5b4a12;font-weight:700">→ כל המשחקים במנאטינג</a>
-    <span id="hint-text">גררו כדי לסובב את המפה · גלגלת / צביטה לזום</span>
+    <span id="hint-text">עונים נכון ובוחרים פנייה — רק אחרי הבחירה תדעו אם התקרבתם לירושלים · שלט אדום = דרך קיצור · שלט עם שם מקום = כבר ביקרתם שם</span>
+  </div>
+  <div id="log-wrap">
+    <div id="log-title">יומן הדרך</div>
+    <div id="log"></div>
   </div>
 </section>
 
