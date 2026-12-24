@@ -197,6 +197,7 @@ app.post('/api/race/:code/join', async (req, res) => res.json(await quizrace.joi
 app.get('/api/race/:code', async (req, res) => res.json(await quizrace.view(req.params.code, player(req))));
 app.post('/api/race/:code/ask', async (req, res) => res.json(await quizrace.ask(req.params.code, player(req))));
 app.post('/api/race/:code/answer', async (req, res) => res.json(await quizrace.answer(req.params.code, player(req), req.body)));
+app.post('/api/race/:code/reveal', async (req, res) => { await quizrace.reveal(req.params.code, player(req)); res.json(await quizrace.view(req.params.code, player(req))); });
 app.post('/api/race/:code/remove', async (req, res) => { await quizrace.remove(req.params.code, player(req), String(req.body.pid)); res.json(await quizrace.view(req.params.code, player(req))); });
 // פעם פעם
 app.use('/api/pam', (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });

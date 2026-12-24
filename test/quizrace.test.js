@@ -77,3 +77,20 @@ test('תחרות חידון: כשהתשובות מוצגות רק בסוף, הש
   const late = (await race.ask(a.code, b)).solved; closed(late); assert.equal(late.k, null);
   assert.equal((await race.peek((await race.create({ name: 'א', opts: { quiz: 'physics' } })).code)).reveal, 'each', 'ברירת המחדל לא השתנתה');
 });
+test('תחרות חידון: חשיפה לכולם. עד שהפותח חושף אין ציונים ותשובות, ואחרי החשיפה התחרות סגורה', async () => {
+  const a = await race.create({ name: 'א', opts: { quiz: 'physics', count: 5, secs: 20, reveal: 'host' } });
+  const b = await race.join(a.code, { name: 'ב' }), c = await race.join(a.code, { name: 'ג' });
+  for (let i = 0; i < 5; i++) { await race.ask(a.code, b); const s = await race.answer(a.code, b, { i, k: 1 }); assert.ok(s.hidden && !('ok' in s) && !('explain' in s)); }
+  await race.ask(a.code, c); await race.answer(a.code, c, { i: 0, k: 0 });
+  for (const who of [a, b, c]) {
+    const v = await race.view(a.code, who); assert.deepEqual([v.answers, v.opened, v.scores], [[], false, false]);
+    for (const r of v.rows) for (const k of ['right', 'grade', 'ms', 'place']) assert.ok(!(k in r), k);
+  }
+  await assert.rejects(race.reveal(a.code, b), /רק מי שפתח/);
+  await race.reveal(a.code, a); await race.reveal(a.code, a); // לחיצה כפולה
+  const v = await race.view(a.code, b); assert.equal(v.answers.length, 5); assert.equal(v.rows[0].name, 'ב'); assert.equal(v.rows[0].place, 1);
+  const w = await race.view(a.code, c); assert.equal(w.answers.length, 5); assert.ok(w.answers[4].answer); assert.deepEqual([w.answers[4].ms, w.answers[4].right], [null, false]);
+  await assert.rejects(race.ask(a.code, c), e => e.status === 410); await assert.rejects(race.answer(a.code, c, { i: 1, k: 0 }), e => e.status === 410);
+  await assert.rejects(race.join(a.code, { name: 'ד' }), /נסגרה/); assert.equal((await race.peek(a.code)).opened, true);
+  const e = await race.create({ name: 'א', opts: { quiz: 'physics', reveal: 'end' } }); await assert.rejects(race.reveal(e.code, e), /לבד/);
+});
