@@ -22,6 +22,7 @@ const LV = { mix: 'רמה מעורבת', basic: 'רמה רגילה', hard: 'רמ
 const err = m => { const e = $('err'); if (e) e.textContent = m; };
 const num = x => String(Math.round(x * 10) / 10), secs = ms => (ms >= 60000 ? `${Math.floor(ms / 60000)}:${String(Math.floor(ms % 60000 / 1000)).padStart(2, '0')} דק׳` : `${num(ms / 1000)} שנ׳`);
 const RULES = 'מי שענה נכון על יותר שאלות מוביל. אם יש שוויון, המהיר יותר מנצח. הציון הוא אחוז התשובות הנכונות.';
+const REVEAL = { each: 'התשובה הנכונה מוצגת אחרי כל שאלה', end: 'התשובות הנכונות מוצגות רק בסוף' };
 let v = null, busy = false, clock = null, screen = '';
 const call = (path = '', body) => api(`/api/race/${code}${path}`, { body, auth: seat() });
 const remember = (c, r, title) => { const all = seats(); delete all[c]; const list = [...Object.entries(all), [c, { pid: r.pid, secret: r.secret, title }]].slice(-20); store.set(KEY, Object.fromEntries(list)); };
@@ -43,6 +44,7 @@ async function home() {
     <section class="box">${nameBox}
       ${sel('oquiz', 'חידון', cat.map(x => [x.id, x.name]), o.quiz)}<div id="tp">${sel('otopic', 'נושא', topics(o.quiz), o.topic || (o.quiz === 'parasha' ? 'week' : 'all'))}</div>
       ${sel('olevel', 'רמה', [['mix', 'מעורב'], ['basic', 'רגיל'], ['hard', 'מתקדם']], o.level)}${sel('ocount', 'מספר שאלות', [5, 10, 15].map(n => [n, n]), 10)}${sel('osecs', 'זמן לשאלה', [20, 30, 45, 60].map(n => [n, `${n} שניות`]), 30)}
+      ${sel('oreveal', 'מתי רואים את התשובה הנכונה', [['each', 'אחרי כל שאלה, עם הסבר'], ['end', 'רק בסוף, אחרי שעונים על כל השאלות']], 'each')}
       <p class="note">${RULES}</p><p class="err" id="err" role="alert"></p>
       <div class="row"><button class="btn primary" id="make">פתיחת תחרות וקבלת קישור ←</button></div></section>
     ${old.length ? `<section class="box"><h2>התחרויות שלי</h2><ul style="margin:0;padding-inline-start:20px">${old.map(([c, s]) => `<li><a href="?c=${esc(c)}" style="display:inline-block;padding:9px 0">${esc(s.title || c)}</a></li>`).join('')}</ul></section>` : ''}`;
@@ -50,7 +52,7 @@ async function home() {
   $('make').onclick = () => guard(async () => {
     const name = getName(); if (!name) return;
     const g = id => $(id).value, t = [$('oquiz'), $('otopic')].map(s => s.selectedOptions[0].text).join(': ');
-    const r = await api('/api/race', { body: { name, opts: { quiz: g('oquiz'), topic: g('otopic'), level: g('olevel'), count: g('ocount'), secs: g('osecs') } } });
+    const r = await api('/api/race', { body: { name, opts: { quiz: g('oquiz'), topic: g('otopic'), level: g('olevel'), count: g('ocount'), secs: g('osecs'), reveal: g('oreveal') } } });
     remember(r.code, r, t); location.href = `?c=${r.code}`;
   });
 }
@@ -61,7 +63,7 @@ async function invite() {
   try { a = await api(`/api/race/${code}/about`); }
   catch (e) { app.innerHTML = `<section class="box center"><p class="err" role="alert">${esc(e.message)}</p><a class="btn" href="race.html">לפתיחת תחרות חדשה</a></section>`; return; }
   app.innerHTML = `<section class="box"><div class="center"><div class="em">🏁</div><h1>${a.by ? `${esc(a.by)} מזמין/ה אותך לתחרות!` : 'הוזמנת לתחרות!'}</h1>
-      <p><b>${esc(a.title)}</b><br>${a.n} שאלות · ${LV[a.level]} · ${a.secs} שניות לשאלה</p></div>
+      <p><b>${esc(a.title)}</b><br>${a.n} שאלות · ${LV[a.level]} · ${a.secs} שניות לשאלה<br>${REVEAL[a.reveal]}</p></div>
       <p class="note">${RULES}</p>${nameBox}<p class="err" id="err" role="alert"></p>
       <div class="row"><button class="btn primary" id="join">הצטרפות ←</button></div></section>`;
   $('join').onclick = () => guard(async () => { const name = getName(); if (!name) return; remember(code, await api(`/api/race/${code}/join`, { body: { name } }), a.title); await board(); });
@@ -80,11 +82,11 @@ async function board(quiet) {
   screen = 'board';
   const my = v.rows.find(r => r.pid === v.me), link = `${location.origin}/quizzes/race.html?c=${code}`;
   const top = my.done ? `<section class="box center"><p class="muted" style="margin:0">הציון שלך</p><p class="big">${num(my.grade)}</p><p>${my.right} מתוך ${v.n} נכונות · ${secs(my.ms)} ${my.grade ? ` · מקום <b id="plc">${my.place}</b>` : ''}</p></section>`
-    : `<section class="box center"><h1>${esc(v.title)}</h1><p>${v.n} שאלות · ${LV[v.level]} · ${v.secs} שניות לשאלה</p><div class="row" style="justify-content:center"><button class="btn primary" id="play">${v.started ? '▶ ממשיכים' : '▶ התחלה'}</button></div><p class="muted">הזמן שלך נמדד מהרגע שלוחצים על הכפתור, ולא מהרגע שהקישור נשלח. כשקוראים את ההסבר אחרי כל שאלה השעון עוצר, ומתחיל שוב בשאלה הבאה.</p><p class="err" id="err" role="alert"></p></section>`;
+    : `<section class="box center"><h1>${esc(v.title)}</h1><p>${v.n} שאלות · ${LV[v.level]} · ${v.secs} שניות לשאלה<br>${REVEAL[v.reveal]}</p><div class="row" style="justify-content:center"><button class="btn primary" id="play">${v.started ? '▶ ממשיכים' : '▶ התחלה'}</button></div><p class="muted">הזמן שלך נמדד מהרגע שלוחצים על הכפתור, ולא מהרגע שהקישור נשלח. ${v.reveal === 'end' ? 'בין שאלה לשאלה השעון עוצר' : 'כשקוראים את ההסבר אחרי כל שאלה השעון עוצר'}, ומתחיל שוב בשאלה הבאה.</p><p class="err" id="err" role="alert"></p></section>`;
   app.innerHTML = `${top}
     <section class="box"><h2>📤 שולחים לחברים</h2><p>כל מי שיקבל את הקישור יענה על אותן שאלות ויופיע בטבלה.</p><div class="row"><button class="btn${my.done || (v.owner && !v.started) ? ' primary' : ''}" id="inv">שליחת הקישור</button><button class="btn" id="copy">📋 העתקת הקישור</button></div><p class="muted" id="cp" role="status" style="overflow-wrap:anywhere;white-space:pre-line"></p></section>
     <section class="box"><h2>🏆 הטבלה</h2><div id="tbl">${table()}</div><p class="muted">${RULES}</p></section>
-    ${my.done ? `<section class="box"><h2>התשובות שלי</h2><ol style="margin:0;padding-inline-start:22px">${v.answers.map(a => `<li style="margin-bottom:8px">${esc(a.q)}<span class="who">${a.right ? '✓ נכון' : '✗ התשובה הנכונה: ' + esc(a.answer)} · ${secs(a.ms)}</span></li>`).join('')}</ol></section>` : ''}
+    ${my.done ? `<section class="box"><h2>התשובות שלי</h2><ol style="margin:0;padding-inline-start:22px">${v.answers.map(a => `<li style="margin-bottom:8px">${esc(a.q)}<span class="who">${a.right ? '✓ נכון' : '✗ התשובה הנכונה: ' + esc(a.answer)} · ${secs(a.ms)}</span>${v.reveal === 'end' ? `${a.right ? '' : `<span class="who">${a.picked == null ? 'לא נשלחה תשובה בזמן' : 'ענית: ' + esc(a.picked)}</span>`}<span class="muted" style="display:block">${esc(a.explain)}</span>` : ''}</li>`).join('')}</ol></section>` : ''}
     <p><a href="race.html">לפתיחת תחרות חדשה</a></p>`;
   if ($('play')) $('play').onclick = () => guard(next);
   $('inv').onclick = async () => { $('cp').textContent = await share(`🏁 ${my.done ? `קיבלתי ציון ${num(my.grade)} בתחרות חידון. מי עוקף אותי?` : 'בואו לתחרות חידון! מי הכי מדויק ומהיר?'}\n${v.title}, ${v.n} שאלות\n\nנכנסים, כותבים שם ועונים. בחינם ובלי הרשמה:\n${link}`); };
@@ -130,8 +132,14 @@ function question(r) {
 const stop = () => { clearInterval(clock); clock = null; };
 function reveal(s, n) {
   $('clock').textContent = '';
-  app.querySelectorAll('.opt').forEach((b, k) => { b.disabled = true; b.classList.remove('sel'); b.classList.toggle('ok', k === s.ok); b.classList.toggle('bad', k !== s.ok && k === s.k); });
-  $('fb').innerHTML = `<div class="explain"><b>${s.k === s.ok ? `✓ נכון, ב-${secs(s.ms)}!` : s.k == null ? '⏰ נגמר הזמן' : '✗ לא נכון'}</b>${esc(s.explain)}</div><div class="row"><button class="btn primary" id="next">${s.i + 1 === n ? 'לתוצאות ←' : 'לשאלה הבאה ←'}</button></div>`;
+  const go = `<div class="row"><button class="btn primary" id="next">${s.i + 1 === n ? 'לתוצאות ←' : 'לשאלה הבאה ←'}</button></div>`;
+  if (s.hidden) {
+    app.querySelectorAll('.opt').forEach((b, k) => { b.disabled = true; b.classList.toggle('sel', k === s.k); });
+    $('fb').innerHTML = `<div class="explain"><b>${s.k == null ? '⏰ נגמר הזמן' : 'התשובה נשמרה'}</b>${s.i + 1 === n ? 'סיימת! עכשיו אפשר לראות את התשובות.' : 'את התשובות הנכונות רואים בסוף.'}</div>${go}`;
+  } else {
+    app.querySelectorAll('.opt').forEach((b, k) => { b.disabled = true; b.classList.remove('sel'); b.classList.toggle('ok', k === s.ok); b.classList.toggle('bad', k !== s.ok && k === s.k); });
+    $('fb').innerHTML = `<div class="explain"><b>${s.k === s.ok ? `✓ נכון, ב-${secs(s.ms)}!` : s.k == null ? '⏰ נגמר הזמן' : '✗ לא נכון'}</b>${esc(s.explain)}</div>${go}`;
+  }
   $('next').onclick = () => guard(next); $('next').focus({ preventScroll: true });
 }
 document.addEventListener('keydown', e => { if (screen === 'q' && e.key >= '1' && e.key <= '4') app.querySelector(`.opt[data-k="${e.key - 1}"]:not(:disabled)`)?.click(); });

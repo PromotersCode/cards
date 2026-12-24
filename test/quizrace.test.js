@@ -59,3 +59,21 @@ test('תחרות חידון: לכל אחד שעון משלו, שמתחיל רק 
   await race.answer(a.code, a, { i: 0, k: 0 });
   assert.ok((await race.ask(a.code, a)).left > 19000, 'השעון של השאלה הבאה מתחיל רק כשפותחים אותה');
 });
+test('תחרות חידון: כשהתשובות מוצגות רק בסוף, השרת לא שולח אותן לפני שהמשתתף סיים', async () => {
+  const a = await race.create({ name: 'א', opts: { quiz: 'physics', count: 5, secs: 20, reveal: 'end' } }), b = await race.join(a.code, { name: 'ב' });
+  assert.equal((await race.peek(a.code)).reveal, 'end');
+  const closed = o => { for (const k of ['ok', 'explain', 'answer', 'right']) assert.ok(!(k in o), k); };
+  for (let i = 0; i < 5; i++) {
+    const r = await race.ask(a.code, a); closed(r.question);
+    const s = await race.answer(a.code, a, { i, k: 1 }); closed(s); assert.deepEqual([s.k, s.hidden], [1, true]);
+    closed(await race.answer(a.code, a, { i, k: 2 })); // גם שליחה חוזרת לא מגלה
+    if (i < 4) assert.deepEqual((await race.view(a.code, a)).answers, []);
+  }
+  const v = await race.view(a.code, a);
+  assert.equal(v.answers.length, 5); assert.ok(v.answers.every(x => x.answer && x.explain && x.picked));
+  assert.equal(v.rows[0].right, v.answers.filter(x => x.right).length);
+  assert.deepEqual((await race.view(a.code, b)).answers, [], 'מי שעוד לא סיים לא רואה תשובות');
+  await race.ask(a.code, b); await back(b, 60000);
+  const late = (await race.ask(a.code, b)).solved; closed(late); assert.equal(late.k, null);
+  assert.equal((await race.peek((await race.create({ name: 'א', opts: { quiz: 'physics' } })).code)).reveal, 'each', 'ברירת המחדל לא השתנתה');
+});
