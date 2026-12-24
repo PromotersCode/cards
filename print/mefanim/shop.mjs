@@ -15,8 +15,8 @@ fs.mkdirSync(out, { recursive: true });
 execFileSync('pdftoppm', ['-r', '220', '-png', path.join(dir, 'mefanim-print-shop.pdf'), path.join(tmp, 'c')]);
 const b64 = f => fs.readFileSync(f).toString('base64');
 const page = n => `data:image/png;base64,${b64(path.join(tmp, `c-${String(n).padStart(2, '0')}.png`))}`;
-// בקובץ לדפוס: 42 קלפי גדולים (צבע אחר צבע), 12 תחנות, והגב
-const great = (v, color = 0) => color * 7 + v, BACK = 55, station = i => 43 + i;
+// בקובץ לדפוס: 42 קלפי גדולים (צבע אחר צבע), 18 תחנות, והגב
+const great = (v, color = 0) => color * 7 + v, BACK = 61, station = i => 43 + i;
 const font = (family, weight, file) => ['hebrew', 'latin'].map(s => `@font-face{font-family:'${family}${s === 'latin' ? 'L' : ''}';font-weight:${weight};src:url(data:font/woff2;base64,${b64(path.join(dir, `../sheker/assets/${file}-${s}-${weight}-normal.woff2`))})}`).join('');
 const css = `${font('Fredoka', 600, 'fredoka')}${font('Rubik', 400, 'rubik')}
 *{box-sizing:border-box;margin:0}body{width:1600px;height:1600px;overflow:hidden;position:relative;font-family:Rubik,RubikL;text-align:center;background:#3a2a1c;color:#f7ecd2}
@@ -37,8 +37,8 @@ const IMAGES = {
   '2-greats': ['light', `<h1>מי עולה על העגלה?</h1><p>מהקולמוס של רש״י ועד הגולם מפראג</p>${row([1, 2, 3, 4].map(v => great(v)), 450, 366, 24)}${row([5, 6, 7].map(v => great(v)), 850, 500, 24)}`],
   '3-round': ['', `<h1>תקענו!</h1><p>העגלה נושאת עד ${limit}, ועלו עליה ${sum}</p>${card(station(st), 590, 390, 420)}${row(cards.map((v, i) => great(v, i)), 900, 366, 24)}${gold}`],
   '4-twist': ['light', `<h1>הכבד מפנה מקום.<br>הקל לוקח אותו.</h1>${card(great(7, 1), 850, 500, 610, 4, 'bad')}${card(great(2, 3), 140, 500, 610, -4, 'good')}<div class="t" style="top:1220px;left:800px;color:#c8372d">יורד</div><div class="t" style="top:1220px;right:800px;color:#2c8a4b">2 + 7 = 9 נקודות</div>${red}`],
-  '5-stations': ['', `<h1>12 תחנות</h1><p>מיבנה ועד ירושלים, ובכל אחת עומס אחר</p>${[0, 1, 2].map(k => row([0, 1, 2, 3].map(i => station(k * 4 + i)), 370 + k * 395, 370, 24)).join('')}`],
-  '6-box': ['light', `<h1>54 קלפים, ויוצאים לדרך</h1><p>2 עד 6 שחקנים · מגיל 7 · כ-10 דקות</p>${[0, 1, 2, 3, 4, 5].map(k => card(great(k + 1, k), 1120 - k * 212, 530 + Math.abs(k - 2.5) * 26, 420, (2.5 - k) * 5)).join('')}<div class="t" style="top:1190px">כל שחקן מקבל את אותם 7 קלפים.<br>הכול תלוי במה שאתם חושבים שהאחרים יעשו.</div>${red}`],
+  '5-stations': ['', `<h1>18 תחנות, 2 רמות</h1><p>ברמה האתגרית הקלפים הכבדים שוקלים כפול</p>${row([station(6)], 370, 560, 0)}${[0, 1].map(k => row([0, 1, 2, 3, 4].map(i => station([0, 1, 2, 3, 4, 8, 9, 11, 16, 17][k * 5 + i])), 965 + k * 312, 296, 16)).join('')}`],
+  '6-box': ['light', `<h1>60 קלפים, ויוצאים לדרך</h1><p>2 עד 6 שחקנים · מגיל 7 · כ-10 דקות</p>${[0, 1, 2, 3, 4, 5].map(k => card(great(k + 1, k), 1120 - k * 212, 530 + Math.abs(k - 2.5) * 26, 420, (2.5 - k) * 5)).join('')}<div class="t" style="top:1190px">כל שחקן מקבל את אותם 7 קלפים.<br>הכול תלוי במה שאתם חושבים שהאחרים יעשו.</div>${red}`],
 };
 if (GREATS.length !== 7) throw new Error('הכותרות כתובות ל-7 דמויות');
 const browser = await chromium.launch(), pg = await browser.newPage({ viewport: { width: 1600, height: 1600 } });

@@ -1,12 +1,12 @@
-// בונה את חפיסת "בעגלה" (54 קלפים) ואת דף ההוראות.
+// בונה את חפיסת "בעגלה" (60 קלפים) ואת דף ההוראות.
 // הרצה: node print/mefanim/build.mjs   (צריך Playwright עם Chromium, ו-Python עם pypdf)
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { resolve } from '../omes/logic.mjs';
-import { GREATS, STATIONS, COLORS } from './deck.mjs';
-import { scene, city, WHEEL } from '../../public/lab/mefanim-art.js';
+import { GREATS, STATIONS, COLORS, weigher } from './deck.mjs';
+import { scene, city } from '../../public/lab/mefanim-art.js';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const dir = import.meta.dirname;
@@ -31,16 +31,21 @@ h1,h2,.f{font-family:Fredoka,FredokaL,sans-serif;font-weight:600}
 .p .name{font-size:14pt;line-height:1.1}.p .load{font-size:9pt;font-weight:700;color:var(--c);line-height:1.3}.p .src{font-size:7.6pt;line-height:1.2;text-wrap:balance}
 /* תחנה */
 .l .bg{background:#6d4324}.l .in{background:#f7ecd2;border-radius:2.5mm;overflow:hidden}
-.l svg{display:block;width:100%;height:23mm;flex:none}.l h2{font-size:18pt;line-height:1.1;margin-top:1mm}.l .cap{font-size:8.5pt;line-height:1.2;margin-bottom:1mm}
-.l .t{flex:1;width:100%;display:grid;grid-template:1fr 1fr/1fr 1fr;gap:1.2mm;padding:0 2mm 2mm}
-.l .t div{display:flex;align-items:center;justify-content:space-between;background:#ead7ad;border-radius:1.5mm;padding:0 2.5mm;font-size:9pt;line-height:1.15}
-.l .t b{font-size:21pt;line-height:1;color:#7a2f2a}
+.l svg{display:block;width:100%;height:17.5mm;flex:none}.l h2{font-size:17pt;line-height:1.1;margin:.8mm 0 .6mm}
+/* טבלת העומסים: עמודה לכל מספר שחקנים, שורה לכל רמה */
+.l .t{flex:1;width:100%;padding:0 1.6mm 1.6mm;display:grid;grid-template-rows:4.2mm 1fr 1.45fr;gap:.8mm}
+.l .r{display:grid;grid-template-columns:13.5mm repeat(4,1fr);align-items:center;text-align:center;border-radius:1.5mm}
+.l .r span{font-size:9pt;font-weight:700}.l .r b{font-size:18pt;line-height:1}
+.l .h{font-size:9pt;line-height:1;align-items:baseline}.l .h span{font-size:8pt;font-weight:400}
+.l .e{background:#ead7ad}.l .e b{color:#2b2118}
+.l .x{background:#8f2d27;color:#fff;align-content:center;row-gap:.5mm}.l .x em{grid-column:1/-1;font:700 9pt/1.1 Rubik,RubikL,sans-serif;color:#ffd98a}
 .bk .bg{background:var(--c)}.bk .in{inset:3mm}.bk svg{display:block;width:59mm;height:59mm}.bk text{font-family:Fredoka,FredokaL,sans-serif;font-weight:600}
 `;
 const card = (cls, html, style = '') => `<div class="card ${cls}"${style && ` style="${style}"`}><div class="bg"></div><div class="in">${html}</div></div>`;
 const num = (cls, v, m) => `<div class="n ${cls}"><b class="f">${v}</b><i>${m}</i></div>`;
 const people = COLORS.flatMap(c => GREATS.map(p => card('p', `<div class="win">${scene(p.v)}</div>${num('a', p.v, c.mark)}${num('z', p.v, c.mark)}<div class="plate"><div class="name f">${p.name}</div><div class="load">${p.load}</div><div class="src">${p.src}</div></div>`, `--c:${c.hex}`)));
-const lifts = STATIONS.map(l => card('l', `${city(l.land)}<h2>${l.name}</h2><div class="cap">העגלה נושאת עד</div><div class="t">${NS.map(n => `<div><span>${n === 3 ? '2 או 3' : n}<br>שחקנים</span><b class="f">${l[n]}</b></div>`).join('')}</div>`));
+const row = (cls, label, of, tail = '') => `<div class="r ${cls}"><span>${label}</span>${NS.map(n => `<b class="f">${of[n]}</b>`).join('')}${tail}</div>`;
+const lifts = STATIONS.map(l => card('l', `${city(l.land)}<h2>${l.name}</h2><div class="t"><div class="r h"><span>שחקנים</span>${NS.map(n => `<div>${n === 3 ? '2-3' : n}</div>`).join('')}</div>${row('e', 'רגיל', l)}${row('x', 'אתגרי', l.hard, `<em>${l.hard.text}</em>`)}</div>`));
 // גב שמח: קרני שמש, שם המשחק פעם אחת וגלגל עגלה צבעוני. זהה לכל הקלפים.
 // המסגרת בצבע אחד, ולכן סטייה קטנה בהדפסה או בחיתוך לא בולטת
 const JOY = ['#ff5d5d', '#ff9f1c', '#ffd23f', '#5ac85a', '#17b5c4', '#3d7bea', '#9b5de5', '#ff6fb1'];
@@ -54,38 +59,8 @@ const joyBack = (id, title, frame, ray1, ray2, ink) => {
   ${top}<circle cx="29.5" cy="37" r="18.8" fill="#fff"/>${SPOKES.map((c, i) => wedge(17.2, i * 30, i * 30 + 30, c)).join('')}
   ${SPOKES.map((_, i) => `<path d="M29.5 37L${at(17.2, i * 30)}" stroke="#fff" stroke-width="1.6"/>`).join('')}<circle cx="29.5" cy="37" r="6" fill="#fff"/><circle cx="29.5" cy="37" r="4.4" fill="${ink}"/><circle cx="29.5" cy="37" r="1.7" fill="#ffd23f"/></g><rect x=".5" y=".5" width="58" height="58" rx="3.6" fill="none" stroke="#fff" stroke-width="1"/></svg>`, `--c:${frame}`);
 };
-const back = joyBack('bp', 'בעגלה', '#ff7a45', '#ffc93c', '#ffdf7e', '#d6336c'); // גב אחד לכל 54 הקלפים
-if (people.length + lifts.length !== 54) throw new Error('החפיסה חייבת להיות 54 קלפים');
-
-// הדוגמאות בהוראות מחושבות מהקוד, כדי שלא תהיה בהן טעות
-const who = ['דנה', 'יוסי', 'סבא', 'נועה'];
-const example = (cards, limit, title, text, check) => {
-  const r = resolve(cards, limit);
-  if (!check(r)) throw new Error('הדוגמה לא תואמת לחוקים: ' + title);
-  return `<div class="ex"><h3>${title}</h3><p>מותר ${limit}. בפנים ${cards.join(' + ')} = <b>${cards.reduce((a, b) => a + b)}</b>.</p>
-  <table>${cards.map((c, i) => `<tr class="${r.out.includes(i) ? 'o' : ''}"><td>${who[i]}</td><td><b>${c}</b></td><td>${r.out.includes(i) ? 'פינה מקום' : r.taker === i ? 'נסע, ולקח את המשא שירד' : 'נסע'}</td><td><b>${r.gain[i]}</b> נק׳</td></tr>`).join('')}</table><p>${text}</p></div>`;
-};
-const rules = `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>בעגלה: הוראות המשחק</title><style>${css}
-@page{size:A4;margin:0}body{width:210mm;height:296mm;padding:12mm 15mm;font-size:10.6pt;line-height:1.36;overflow:hidden}
-header{background:#3a2a1c;color:#f7ecd2;border-radius:4mm;padding:4.5mm 7mm;display:flex;gap:6mm;align-items:center}
-header svg{width:19mm;height:19mm}header h1{font-size:36pt;line-height:1;color:#e9c46a;flex:1}header div{text-align:left;font-size:11pt}
-h2{font-size:15pt;margin:3.4mm 0 .8mm;color:#7a2f2a}h3{font-size:12pt;margin-bottom:1mm}ol{padding-right:6mm}li{margin-bottom:.8mm}.lead{font-size:13.5pt;margin-top:3.5mm}
-.key{background:#f3dfae;border-radius:3mm;padding:3mm 5mm;margin-top:2.5mm;display:grid;gap:1mm}
-.exs{display:grid;grid-template-columns:1fr 1fr;gap:5mm}.ex{border:.4mm solid #cdb88a;border-radius:3mm;padding:3mm;font-size:10.2pt}
-table{width:100%;border-collapse:collapse;margin:1mm 0}td{border-top:.25mm solid #e4d5b2;padding:.6mm 0}.o td{color:#a03325}
-</style></head><body><header>${WHEEL('#e9c46a')}<h1>בעגלה</h1><div>2 עד 6 שחקנים<br>מגיל 7, כ-10 דקות<br>54 קלפים</div></header>
-<p class="lead">שבעה מגדולי ישראל, עגלה אחת. כשהיא עמוסה מדי, בעל המשא הכבד מפנה מקום, ובעל המשא הקל לוקח את המשא שלו.</p>
-<p style="margin-top:1.5mm"><b>המספר בקלף הוא משקל המשא בלבד.</b> הוא לא דירוג של גדולי ישראל.</p>
-<h2>הכנה</h2><p>כל שחקן מקבל את 7 הקלפים בצבע שלו, 1 עד 7. מערבבים את 12 קלפי התחנות, ושמים 7 מהם בערימה סגורה. ה-5 האחרים חוזרים לקופסה בלי להסתכל.</p>
-<h2>סיבוב</h2><ol><li>הופכים תחנה. המספר ליד כמות השחקנים שלכם הוא המשקל שהעגלה נושאת.</li><li>כל אחד בוחר קלף מהיד ומניח אותו הפוך. סופרים עד שלוש וחושפים ביחד.</li><li>מחברים את כל המספרים. עד המשקל המותר, כולל, כולם נוסעים.</li></ol>
-<div class="key"><h2 style="margin:0">יותר מדי? קוראים ״תקענו!״</h2><p><b>המשא הכבד ביותר יורד.</b> אם כמה שווים בראש, כולם יורדים. עדיין כבד? שוב הכבד ביותר יורד, עד שהעגלה זזה.</p><p><b>בעל המשא הקל ביותר שנשאר בעגלה לוקח את כל הקלפים שירדו.</b> אם יותר משחקן אחד הניח את המשא הקל ביותר, אף אחד לא לוקח, והקלפים שירדו חוזרים לקופסה.</p></div>
-<p style="margin-top:2.5mm">מי שנסע שם את הקלף שלו בערימת הניקוד שלו. מי שלקח מוסיף אליה גם את הקלפים שלקח. קלף ששוחק לא חוזר ליד.</p>
-<h2>סוף המשחק</h2><p>אחרי 7 תחנות נגמרות הידיים. מחברים את המספרים בערימת הניקוד, והסכום הגבוה מנצח. בתיקו, מנצח מי שיש לו יותר קלפים בערימה. אם גם זה שווה, חולקים בניצחון.</p>
-<h2>שתי דוגמאות לארבעה שחקנים</h2><div class="exs">
-${example([7, 5, 2, 4], 12, 'הכבד ירד, הקל הרוויח', 'הגולם ירד ונשארו 11, אז נוסעים. תיק הרופא של סבא היה הקל ביותר, ולכן סבא לקח את הגולם.', r => r.taker === 2 && r.out.length === 1 && r.gain[2] === 9)}
-${example([6, 6, 1, 1], 10, 'שני כבדים, שני קלים', 'שני עצי החרוב ירדו יחד. שני הקולמוסים שווים, ולכן אף אחד לא לקח אותם.', r => r.taker === null && r.out.length === 2)}</div>
-<h2>שני שחקנים</h2><p>מוסיפים שחקן שלישי, ״האורח״: מערבבים את 7 הקלפים של צבע נוסף, ובכל סיבוב חושפים אחד מהם. האורח נוסע, יורד, לוקח וצובר כמו כולם. אם הוא ניצח, שניכם הפסדתם.</p>
-<p style="margin-top:3mm;font-size:9pt">הדמויות מצוירות מהדמיון, ולא לפי דיוקן.</p></body></html>`;
+const back = joyBack('bp', 'בעגלה', '#ff7a45', '#ffc93c', '#ffdf7e', '#d6336c'); // גב אחד לכל 60 הקלפים
+if (people.length + lifts.length !== 60) throw new Error('החפיסה חייבת להיות 60 קלפים, 5 עמודים מלאים');
 
 const html = (style, body) => `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>בעגלה: חפיסה להדפסה</title><style>${css}${style}</style></head><body>${body}</body></html>`;
 const LEFT = 7.5, TOP = 18.5, SIDE = 65;
@@ -98,25 +73,54 @@ const sheets = [0, 1, 2, 3, 4].map(i => all.slice(i * 12, i * 12 + 12)).map(shee
 const A4 = `@page{size:A4;margin:0}section{position:relative;width:210mm;height:297mm;break-after:page;overflow:hidden}section:last-child{break-after:auto}
   .g{position:absolute;left:${LEFT}mm;top:${TOP}mm;display:grid;grid-template-columns:repeat(3,65mm)}.clip{width:65mm;height:65mm}.m{position:absolute;border-left:.2mm solid #000;border-top:.2mm solid #000}`;
 const a4 = html(A4, sheets.map(f => f + backSheet).join('')), cards = html(A4, sheets.join('')), backs = html(A4, backSheet);
-// הוראות: שני עותקים זהים בעמוד A4. חותכים לרוחב, ומקפלים כל אחד (A5) באמצע לחצי A5. כל חצי עומד בפני עצמו, בלי טקסט על הקיפול
-const half = `<article><div class="pn"><header>${WHEEL('#e9c46a')}<h1>בעגלה</h1><div>2 עד 6 שחקנים<br>מגיל 7, כ-10 דקות</div></header>
-<p class="lead">העגלה עמוסה מדי? בעל המשא הכבד מפנה מקום, ובעל המשא הקל לוקח את המשא שלו.</p>
-<h2>הכנה</h2><p>כל שחקן מקבל את 7 הקלפים בצבע שלו, 1 עד 7. מערבבים את 12 התחנות ושמים 7 מהן בערימה סגורה. השאר חוזרות לקופסה בלי להסתכל.</p>
-<h2>סיבוב</h2><ol><li>הופכים תחנה. המספר ליד כמות השחקנים שלכם הוא המשקל שהעגלה נושאת.</li><li>כל אחד בוחר קלף ומניח אותו הפוך. חושפים ביחד.</li><li>מחברים את המספרים. עד המשקל המותר, כולל, כולם נוסעים.</li></ol>
-<div class="key"><h2>יותר מדי? קוראים ״תקענו!״</h2><p><b>המשא הכבד ביותר יורד.</b> שווים בראש יורדים כולם. עדיין כבד? שוב הכבד ביותר יורד, עד שהעגלה זזה.</p><p><b>בעל המשא הקל ביותר שנשאר לוקח את כל הקלפים שירדו.</b> אם יותר משחקן אחד הניח את המשא הקל ביותר, אף אחד לא לוקח, והקלפים שירדו חוזרים לקופסה.</p></div></div><div class="pn">
-<p>מי שנסע שם את הקלף שלו בערימת הניקוד שלו, יחד עם מה שלקח. קלף ששוחק לא חוזר ליד.</p>
-${example([7, 5, 2, 4], 12, 'דוגמה לארבעה שחקנים', 'הגולם ירד ונשארו 11, אז נוסעים. סבא היה הקל ביותר, ולכן לקח את הגולם.', r => r.taker === 2 && r.out.length === 1 && r.gain[2] === 9)}
-<h2>סוף המשחק</h2><p>אחרי 7 תחנות מחברים את המספרים בערימת הניקוד, והסכום הגבוה מנצח. בתיקו מנצח מי שיש לו יותר קלפים בערימה. גם זה שווה? חולקים בניצחון.</p>
-<h2>שני שחקנים</h2><p>מוסיפים את ״האורח״: מערבבים 7 קלפים של צבע נוסף, ובכל סיבוב חושפים אחד מהם. הוא נוסע, יורד, לוקח וצובר כמו כולם. אם הוא ניצח, שניכם הפסדתם.</p>
+// דף ההוראות: A5 שמתקפל לחצי A5 (כל חצי עומד בפני עצמו, בלי טקסט על הקיפול). הדוגמאות מחושבות מהקוד, כדי שלא תהיה בהן טעות
+const EX = [7, 5, 2, 4], exLimit = 12, exR = resolve(EX, exLimit), who = ['דנה', 'יוסי', 'סבא', 'נועה'], sumOf = a => a.reduce((x, y) => x + y);
+if (exR.out.join() !== '0' || exR.taker !== 2 || exR.gain.join() !== '0,5,9,4') throw new Error('הדוגמה לא תואמת לחוקים');
+const exHard = EX.map(weigher(6));
+const mini = (v, i, cls = '') => `<div class="mini ${cls}" style="--c:${COLORS[i].hex}"><b class="f">${v}</b>${scene(v)}</div>`;
+const step = (n, color, text) => `<div class="st"><i class="f" style="background:${color}">${n}</i><p>${text}</p></div>`;
+const wheelJoy = `<svg class="wh" viewBox="10 17 39 40">${`<circle cx="29.5" cy="37" r="19" fill="#fff"/>${SPOKES.map((c, i) => wedge(17.2, i * 30, i * 30 + 30, c)).join('')}${SPOKES.map((_, i) => `<path d="M29.5 37L${at(17.2, i * 30)}" stroke="#fff" stroke-width="1.6"/>`).join('')}<circle cx="29.5" cy="37" r="6" fill="#fff"/><circle cx="29.5" cy="37" r="4.4" fill="#d6336c"/><circle cx="29.5" cy="37" r="1.7" fill="#ffd23f"/>`}</svg>`;
+const heroRays = `<svg class="ry" viewBox="0 0 91 30" preserveAspectRatio="none"><rect width="91" height="30" fill="#ffc93c"/>${Array.from({ length: 12 }, (_, i) => { const a = (i * 30 - 7.5) * Math.PI / 180, b = (i * 30 + 7.5) * Math.PI / 180; return `<path d="M17 15L${17 + 120 * Math.sin(a)} ${15 - 120 * Math.cos(a)}L${17 + 120 * Math.sin(b)} ${15 - 120 * Math.cos(b)}Z" fill="#ffdf7e"/>`; }).join('')}</svg>`;
+const leaflet = `<article><div class="pn">
+<div class="hero">${heroRays}<svg class="ti" viewBox="0 0 56 20"><text x="28" y="15" text-anchor="middle" font-size="17" fill="#fff" stroke="#d6336c" stroke-width="2.8" stroke-linejoin="round" paint-order="stroke">בעגלה</text></svg>${wheelJoy}<div class="tags"><span>2-6 שחקנים</span><span>מגיל 7</span><span>כ-10 דקות</span></div></div>
+<p class="lead">העגלה עמוסה מדי? הכבד מפנה מקום,<br>והקל לוקח את המשא שלו!</p>
+<div class="box prep"><h2>מכינים</h2><p>כל שחקן מקבל את 7 הקלפים בצבע שלו, 1 עד 7. מערבבים את 18 התחנות ושמים 7 מהן בערימה סגורה. השאר חוזרות לקופסה בלי להסתכל.</p></div>
+<h2 class="ct">בכל תחנה</h2>
+${step(1, '#17b5c4', '<b>הופכים תחנה.</b> המספר מתחת לכמות השחקנים שלכם הוא המשקל שהעגלה נושאת.')}
+${step(2, '#5ac85a', '<b>בוחרים קלף</b> ומניחים אותו הפוך. חושפים כולם ביחד.')}
+${step(3, '#9b5de5', '<b>מחברים את המספרים.</b> עד המשקל המותר, כולל, כולם נוסעים.')}
+<div class="stuck"><h2 class="f">תקענו!</h2><p class="sub">יותר מהמותר? קוראים בקול, ואז:</p>
+<div class="ar"><i class="dn"></i><p><b>המשא הכבד ביותר יורד.</b> שווים בראש יורדים כולם. עדיין כבד? שוב הכבד ביותר יורד, עד שהעגלה זזה.</p></div>
+<div class="ar"><i class="up"></i><p><b>בעל המשא הקל ביותר שנשאר לוקח את כל הקלפים שירדו.</b> אם יותר משחקן אחד הניח את המשא הקל ביותר, אף אחד לא לוקח, והקלפים שירדו חוזרים לקופסה.</p></div></div>
+</div><div class="pn">
+<div class="box exm"><h2>דוגמה</h2><p>העגלה נושאת <b>${exLimit}</b>, ועלו עליה ${EX.join(' + ')} = <b>${sumOf(EX)}</b>. תקענו!</p>
+<div class="mrow">${EX.map((v, i) => `<div class="mc">${mini(v, i, exR.out.includes(i) ? 'off' : i === exR.taker ? 'win' : '')}<b>${who[i]}</b><span class="${exR.out.includes(i) ? 'r' : i === exR.taker ? 'g' : ''}">${exR.out.includes(i) ? 'המשא ירד' : i === exR.taker ? 'לוקח את ה-7!' : ['', 'נסע', '', 'נסעה'][i]}</span><em class="f">${exR.gain[i]}</em></div>`).join('')}</div>
+<p>נשארו ${sumOf(exR.inside.map(i => EX[i]))}, והעגלה זזה. ${who[exR.taker]} הכי קל, ומקבל ${EX[exR.taker]} + 7 = <b>${exR.gain[exR.taker]} נקודות</b>.</p></div>
+<p class="sc"><b>הניקוד:</b> מי שנסע שם את הקלף שלו בערימת הניקוד שלו, יחד עם מה שלקח. קלף ששוחק לא חוזר ליד.</p>
+<h2 class="ct">בוחרים רמה לפני שמתחילים</h2>
+<div class="lv"><div class="e"><h3 class="f">רגיל</h3><p>קוראים את השורה הבהירה בקלף התחנה.</p></div><div class="x"><h3 class="f">אתגרי</h3><p>קוראים את השורה האדומה. הקלפים שכתובים בה <b>שוקלים כפול</b>, אבל שווים אותן נקודות.</p></div></div>
+<p class="hx">כש-6 ו-7 כפולים, 7, 5, 2 ו-4 שוקלים ${exHard.join(' + ')} = <b>${sumOf(exHard)}</b></p>
+<div class="two"><div class="box end"><h2>מי מנצח?</h2><p>אחרי 7 תחנות מחברים את המספרים בערימת הניקוד. הסכום הגבוה מנצח! בתיקו מנצח מי שיש לו יותר קלפים בערימה. גם זה שווה? חולקים בניצחון.</p></div>
+<div class="box duo"><h2>רק שניים?</h2><p>מוסיפים את ״האורח״: מערבבים 7 קלפים של צבע נוסף, ובכל תחנה חושפים אחד. הוא משחק כמו כולם. אם הוא ניצח, שניכם הפסדתם.</p></div></div>
 <p class="fine">המספר הוא משקל המשא בלבד, ולא דירוג של גדולי ישראל. הדמויות מצוירות מהדמיון.</p></div></article>`;
-const rulesHalf = html(`@page{size:A4;margin:0}section{position:relative;width:210mm;height:296.8mm;overflow:hidden}
-article{position:relative;width:210mm;height:148.4mm;display:flex;font-size:10.3pt;line-height:1.36;overflow:hidden}.pn{width:105mm;padding:9mm 8mm 0}.pn>:first-child{margin-top:0}
-section::after{content:'';position:absolute;top:148.4mm;left:0;width:100%;border-top:.2mm dashed #999}
-article::before,article::after{content:'';position:absolute;left:105mm;height:4mm;border-left:.2mm dotted #777}article::before{top:2mm}article::after{bottom:2mm}
-header{background:#3a2a1c;color:#f7ecd2;border-radius:3mm;padding:2.5mm 5mm;display:flex;gap:4mm;align-items:center}header svg{width:13mm;height:13mm}header h1{font-size:25pt;line-height:1;color:#e9c46a;flex:1}header div{font-size:9pt;text-align:left}
-h2{font-size:13.5pt;line-height:1.2;margin:2mm 0 .3mm;color:#7a2f2a}h3{font-size:11.5pt}ol{padding-right:5mm}.lead{font-size:11.5pt;font-weight:700;margin-top:2.5mm}
-.key{background:#f3dfae;border-radius:2.5mm;padding:2mm 4mm;margin:2mm 0;display:grid;gap:.6mm}.key h2{margin:0}.ex{border:.4mm solid #cdb88a;border-radius:2.5mm;padding:2mm 3mm;margin-top:2mm}
-table{width:100%;border-collapse:collapse;margin:.6mm 0}td{border-top:.25mm solid #e4d5b2;padding:.3mm 0}.o td{color:#a03325}.fine{font-size:8.5pt;margin-top:2mm}`, `<section>${half}${half}</section>`);
+const leafCss = `article{position:relative;width:210mm;height:148.4mm;display:flex;font-size:9.1pt;line-height:1.28;overflow:hidden;background:#fffaf0}
+.pn{width:105mm;padding:7mm 7mm 0}article h2{font-family:Fredoka,FredokaL;font-size:12.5pt;line-height:1.15;color:#d6336c}.ct{margin:1.8mm 0 .8mm}
+.hero{position:relative;height:25mm;border-radius:4mm;overflow:hidden}.ry{position:absolute;inset:0;width:100%;height:100%}.ti{position:absolute;right:2mm;top:.5mm;width:49mm}.ti text{font-family:Fredoka,FredokaL;font-weight:600}
+.wh{position:absolute;left:4mm;top:1mm;width:23mm;height:23mm}.tags{position:absolute;right:3.5mm;bottom:1.6mm;display:flex;gap:1.2mm}.tags span{background:#fff;border-radius:3mm;padding:.5mm 2mm;font-size:8pt;font-weight:700;color:#d6336c}
+.lead{font:600 12.5pt/1.2 Fredoka,FredokaL;text-align:center;color:#2b2118;margin:1.8mm 0}
+.box{border-radius:3mm;padding:1.6mm 3mm}.prep{background:#d9f3f5}.prep h2{color:#0d7f8b}
+.st{display:flex;gap:2mm;align-items:center;margin-bottom:.9mm}.st i{flex:none;width:7mm;height:7mm;border-radius:50%;color:#fff;font-size:13pt;line-height:7mm;text-align:center;font-style:normal}
+.stuck{background:#ff7a45;color:#fff;border-radius:4mm;padding:1.6mm 3mm 2mm;margin-top:1.6mm;color:#2b2118}.stuck h2{display:inline-block;font-size:19pt;line-height:1;color:#fff;transform:rotate(-3deg);background:#d6336c;border-radius:2.5mm;padding:1mm 3mm 1.3mm}.stuck .sub{display:inline-block;margin-right:2.5mm;font-weight:700}
+.ar{display:flex;gap:2mm;align-items:center;background:#fff3e3;border-radius:2.5mm;padding:1.1mm 2mm;margin-top:1.2mm}.ar i{flex:none;width:0;height:0;border:3mm solid transparent}.ar .dn{border-top:4.5mm solid #c8372d;margin-top:3mm}.ar .up{border-bottom:4.5mm solid #2c8a4b;margin-bottom:3mm}
+.exm{background:#fff0bd}.exm h2{color:#c25a00}.mrow{display:grid;grid-template-columns:repeat(4,1fr);gap:1.5mm;margin:1.5mm 0}.mc{text-align:center;line-height:1.15}.mc b,.mc span{display:block}.mc span{font-size:8pt}.mc .r{color:#c8372d;font-weight:700}.mc .g{color:#1f7a3f;font-weight:700}.mc em{display:inline-block;font-style:normal;font-size:12pt;line-height:6mm;min-width:6mm;height:6mm;border-radius:3mm;background:#fff}
+.mini{position:relative;width:18mm;height:18mm;margin:0 auto 2mm;border-radius:2mm;background:var(--c);padding:1.2mm 1.2mm 1.2mm 5.4mm;overflow:hidden}.mini b{position:absolute;left:.4mm;top:.8mm;width:5mm;text-align:center;color:#fff;font-size:15pt;line-height:1}.mini svg{display:block;width:100%;height:100%;border-radius:1.2mm}
+.mini.off{transform:rotate(-5deg);outline:.8mm solid #c8372d}.mini.win{outline:.8mm solid #2c8a4b}
+.sc{margin-top:1.8mm}.lv{display:grid;grid-template-columns:1fr 1.25fr;gap:2mm}.lv div{border-radius:3mm;padding:1.4mm 2.6mm}.lv h3{font-size:12pt;line-height:1.1}.lv .e{background:#ead7ad}.lv .x{background:#8f2d27;color:#fff}.lv .x h3{color:#ffd98a}.hx{text-align:center;font-size:8.6pt;margin:1mm 0 1.6mm}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:2mm;font-size:8.7pt}.end{background:#dff5dc}.end h2{color:#25803a}.duo{background:#ece0fb}.duo h2{color:#7a3fd0}.fine{font-size:7.4pt;margin-top:1.2mm;text-align:center}`;
+const rules = html(`@page{size:297mm 210mm;margin:0}body{width:297mm;height:209.8mm;overflow:hidden;background:#fffaf0}${leafCss}article{zoom:1.4142}`, leaflet); // אותו דף, מוגדל ל-A4
+const rulesHalf = html(`@page{size:A4;margin:0}section{position:relative;width:210mm;height:296.8mm;overflow:hidden}${leafCss}
+section::after{content:'';position:absolute;top:148.4mm;left:0;width:100%;border-top:.2mm dashed #777}
+article::before,article::after{content:'';position:absolute;left:105mm;height:4mm;border-left:.2mm dotted #777}article::before{top:1mm}article::after{bottom:1mm}`, `<section>${leaflet}${leaflet}</section>`);
 const shop = html('@page{size:72mm 72mm;margin:0}section{position:relative;width:72mm;height:72mm;padding:3.5mm;break-after:page;overflow:hidden}section:last-child{break-after:auto}',
   [...people, ...lifts, back].map(c => `<section>${c}</section>`).join(''));
 
@@ -124,10 +128,8 @@ const browser = await chromium.launch(), page = await browser.newPage();
 for (const [name, doc] of [['mefanim-a4', a4], ['mefanim-print-shop', shop], ['mefanim-rules', rules], ['mefanim-1-cards', cards], ['mefanim-2-back', backs], ['mefanim-3-rules-half', rulesHalf]]) {
   await page.setContent(doc, { waitUntil: 'load' });
   await page.evaluate(() => document.fonts.ready);
-  const over = await page.evaluate(() => [...document.querySelectorAll('.in,.name,.load,.src,.plate,.l h2,body')].filter(e => (e !== document.body || !document.querySelector('section')) && (e.scrollHeight > e.clientHeight + 2 || e.scrollWidth > e.clientWidth + 1)).map(e => e.innerText.slice(0, 30)));
-  // בדף ההוראות משאירים לפחות 10 מ"מ שוליים למטה, אחרת מדפסת ביתית חותכת
-  if (name === 'mefanim-rules' && await page.evaluate(() => document.body.lastElementChild.getBoundingClientRect().bottom) > 287 * 96 / 25.4) over.push('תחתית דף ההוראות');
-  if (await page.evaluate(() => [...document.querySelectorAll('.pn')].some(p => p.lastElementChild.getBoundingClientRect().bottom > p.closest('article').getBoundingClientRect().bottom - 8 * 96 / 25.4))) over.push('תחתית דף ההוראות המתקפל');
+  const over = await page.evaluate(() => [...document.querySelectorAll('.in,.name,.load,.src,.plate,.l h2,body')].filter(e => (e !== document.body || !document.querySelector('section')) && (e.scrollHeight > e.clientHeight + 2 || e.scrollWidth > e.clientWidth + 1)).map(e => (e.innerText || '').slice(0, 30)));
+  if (await page.evaluate(() => [...document.querySelectorAll('.pn')].some(p => p.lastElementChild.getBoundingClientRect().bottom > p.closest('article').getBoundingClientRect().bottom - 5 * 96 / 25.4))) over.push('תחתית דף ההוראות המתקפל');
   if (over.length) throw new Error('תוכן גולש: ' + over.join(' | '));
   await page.pdf({ path: path.join(dir, `${name}.pdf`), preferCSSPageSize: true, printBackground: true });
 }

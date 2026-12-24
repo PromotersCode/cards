@@ -1,14 +1,19 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-test('בעגלה: 54 קלפים, איור לכל דמות, ועומסים זהים לאלה שנבדקו בסימולציה', async () => {
-  const { GREATS, STATIONS, COLORS } = await import('../print/mefanim/deck.mjs');
+test('בעגלה: 60 קלפים, איור לכל דמות, 12 תחנות כמו באונליין, ורמה אתגרית בכל תחנה', async () => {
+  const { GREATS, STATIONS, COLORS, weigher } = await import('../print/mefanim/deck.mjs');
   const { scene, city } = await import('../public/lab/mefanim-art.js');
   const { VALUES, LIFTS } = await import('../print/omes/logic.mjs');
   assert.deepEqual(GREATS.map(g => g.v), VALUES);
-  assert.equal(GREATS.length * COLORS.length + STATIONS.length, 54);
-  assert.equal(new Set(STATIONS.map(s => s.name)).size, 12);
-  STATIONS.forEach((s, i) => { for (const n of [3, 4, 5, 6]) assert.equal(s[n], LIFTS[i][n]); });
+  assert.equal(GREATS.length * COLORS.length + STATIONS.length, 60);
+  assert.equal(new Set(STATIONS.map(s => s.name)).size, 18);
+  LIFTS.forEach((l, i) => { for (const n of [3, 4, 5, 6]) assert.equal(STATIONS[i][n], l[n]); });
+  for (const s of STATIONS) for (const n of [3, 4, 5, 6]) assert.ok(Number.isInteger(s[n]) && Number.isInteger(s.hard[n]) && [5, 6, 7].includes(s.hard.from) && s.hard.text.includes('כפול'));
+  // ברמה האתגרית המשקל כפול, אבל הנקודות הן המספר שעל הקלף
+  const { resolve } = await import('../print/omes/logic.mjs'), w = weigher(6);
+  assert.deepEqual(resolve([7, 5, 2, 4], 24, w).gain, [0, 5, 9, 4]);
+  assert.deepEqual(resolve([7, 5, 2, 4], 25, w).gain, [7, 5, 2, 4]);
   for (const svg of [...VALUES.map(scene), ...STATIONS.map(s => city(s.land))]) assert.doesNotMatch(svg, /undefined|NaN/);
 });
 

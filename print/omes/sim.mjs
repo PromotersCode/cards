@@ -5,14 +5,14 @@ import * as L from './logic.mjs';
 const arg = process.argv[3]?.split(',').map(Number);
 const players = (process.argv[2] || '2,3,4,5,6').split(',').map(Number);
 const limitsFor = n => (arg ? arg.map(x => Math.round(x * n)) : L.LIFTS.map(l => l[n]));
-const R = 12, K = VALUES.length, pickW = (w, hand) => { let s = 0; for (const c of hand) s += w[c - 1]; let r = Math.random() * s; for (const c of hand) if ((r -= w[c - 1]) <= 0) return c; return hand.at(-1); };
+const K = VALUES.length, pickW = (w, hand) => { let s = 0; for (const c of hand) s += w[c - 1]; let r = Math.random() * s; for (const c of hand) if ((r -= w[c - 1]) <= 0) return c; return hand.at(-1); };
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const softmax = t => { const m = Math.max(...t); return t.map(x => Math.exp(x - m)); };
 
 export function play(bots, lim, st) {
   const n = bots.length, hands = bots.map(() => [...VALUES]), score = Array(n).fill(0), log = bots.map(() => []);
-  for (const l of shuffle([...Array(R).keys()]).slice(0, K)) {
-    const cards = bots.map((b, i) => b(l, hands[i])), r = resolve(cards, lim[l]);
+  for (const l of shuffle([...Array(lim.length).keys()]).slice(0, K)) {
+    const cards = bots.map((b, i) => b(l, hands[i])), r = lim[l].weigh ? resolve(cards, lim[l].limit, lim[l].weigh) : resolve(cards, lim[l]);
     cards.forEach((c, i) => { log[i].push([l, c, [...hands[i]]]); hands[i].splice(hands[i].indexOf(c), 1); score[i] += r.gain[i]; });
     if (st) { st.rounds++; st.beep += r.out.length > 0; st.out += r.out.length; st.take += r.taker != null; st.perLift[l] += r.out.length > 0;
       cards.forEach((c, i) => { st.used[c - 1]++; st.gain[c - 1] += r.gain[i]; st.ride[c - 1] += r.inside.includes(i); }); }
@@ -21,7 +21,7 @@ export function play(bots, lim, st) {
 }
 // REINFORCE על טבלת מעלית x קלף. opp: יריבים קבועים (לבדיקת ניצול), או null למשחק עצמי
 export function train(n, lim, games, opp) {
-  const t = Array.from({ length: R }, () => Array(K).fill(0)), avg = t.map(r => r.map(() => 0));
+  const t = Array.from({ length: lim.length }, () => Array(K).fill(0)), avg = t.map(r => r.map(() => 0));
   let p = t.map(softmax), base = 0;
   for (let g = 0; g < games; g++) {
     const me = (l, h) => pickW(p[l], h), bots = Array.from({ length: n }, (_, i) => (i && opp ? opp : me));
@@ -38,9 +38,10 @@ export function train(n, lim, games, opp) {
   const f = (l, h) => pickW(avg[l], h); f.table = avg.map(r => { const s = r.reduce((a, b) => a + b); return r.map(x => x / s); });
   return f;
 }
-const win = (a, b, n, lim, N = 20000) => { let w = 0; for (let g = 0; g < N; g++) { const s = play([a, ...Array(n - 1).fill(b)], lim).score, m = Math.max(...s); if (s[0] === m) w += 1 / s.filter(x => x === m).length; } return (100 * w / N).toFixed(1) + '%'; };
-const rnd = (l, h) => h[Math.random() * h.length | 0], heavy = (l, h) => Math.max(...h), light = (l, h) => Math.min(...h);
+export const win = (a, b, n, lim, N = 20000) => { let w = 0; for (let g = 0; g < N; g++) { const s = play([a, ...Array(n - 1).fill(b)], lim).score, m = Math.max(...s); if (s[0] === m) w += 1 / s.filter(x => x === m).length; } return (100 * w / N).toFixed(1) + '%'; };
+export const rnd = (l, h) => h[Math.random() * h.length | 0], heavy = (l, h) => Math.max(...h), light = (l, h) => Math.min(...h);
 
+const R = L.LIFTS.length;
 if (process.argv[1] === import.meta.filename) for (const n of players) if (n === 2) {
   // שניים: יד שלישית של "השכן" נפתחת באקראי, והעומסים הם של 3 שחקנים
   const lim = limitsFor(3), three = train(3, lim, 150000), ex = [rnd, three].map(b => { let w = 0; for (let g = 0; g < 20000; g++) { const s = play([three, b, rnd], lim).score; w += s[0] > s[1] ? 1 : s[0] === s[1] ? 0.5 : 0; } return (w / 200).toFixed(1) + '%'; });
