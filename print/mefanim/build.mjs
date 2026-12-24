@@ -119,11 +119,13 @@ const rules = html(`@page{size:297mm 210mm;margin:0}body{width:297mm;height:209.
 const rulesHalf = html(`@page{size:A4;margin:0}section{position:relative;width:210mm;height:296.8mm;overflow:hidden}${leafCss}
 section::after{content:'';position:absolute;top:148.4mm;left:0;width:100%;border-top:.2mm dashed #777}
 article::before,article::after{content:'';position:absolute;left:105mm;height:4mm;border-left:.2mm dotted #777}article::before{top:1mm}article::after{bottom:1mm}`, `<section>${leaflet}${leaflet}</section>`);
+// לבית דפוס: עותק אחד, A5 לרוחב עם גלישה, בלי קווי חיתוך וקיפול מודפסים
+const rulesA5 = html(`@page{size:218mm 156mm;margin:0}section{width:218mm;height:155.8mm;padding:4mm;overflow:hidden;background:#fffaf0}${leafCss}article{height:148mm}`, `<section>${leaflet}</section>`);
 const shop = html('@page{size:72mm 72mm;margin:0}section{position:relative;width:72mm;height:72mm;padding:3.5mm;break-after:page;overflow:hidden}section:last-child{break-after:auto}',
   [...people, ...lifts, back].map(c => `<section>${c}</section>`).join(''));
 
 const browser = await chromium.launch(), page = await browser.newPage();
-for (const [name, doc] of [['mefanim-a4', a4], ['mefanim-print-shop', shop], ['mefanim-rules', rules], ['mefanim-1-cards', cards], ['mefanim-2-back', backs], ['mefanim-3-rules-half', rulesHalf]]) {
+for (const [name, doc] of [['mefanim-a4', a4], ['mefanim-print-shop', shop], ['mefanim-rules', rules], ['mefanim-1-cards', cards], ['mefanim-2-back', backs], ['mefanim-3-rules-half', rulesHalf], ['mefanim-rules-a5', rulesA5]]) {
   await page.setContent(doc, { waitUntil: 'load' });
   await page.evaluate(() => document.fonts.ready);
   const over = await page.evaluate(() => [...document.querySelectorAll('.in,.name,.load,.src,.plate,.l h2,body')].filter(e => (e !== document.body || !document.querySelector('section')) && (e.scrollHeight > e.clientHeight + 2 || e.scrollWidth > e.clientWidth + 1)).map(e => (e.innerText || '').slice(0, 30)));
@@ -142,4 +144,12 @@ for p in w.pages:
     t = (x, top - 65 * mm, x + 65 * mm, top)
     full = R((t[0] - 3 * mm, t[1] - 3 * mm, t[2] + 3 * mm, t[3] + 3 * mm))
     p.mediabox = p.cropbox = p.bleedbox = full; p.trimbox = R(t)
-w.write(sys.argv[1])`, path.join(dir, 'mefanim-print-shop.pdf')]);
+w.write(sys.argv[1])
+# אותם עמודים בשני קבצים נפרדים: כל הקלפים, והגב
+n = len(w.pages)
+for out, pages in ((sys.argv[2], (0, n - 1)), (sys.argv[3], (n - 1, n))):
+    part = pypdf.PdfWriter(); part.append(sys.argv[1], pages=pages); part.write(out)
+# דף ההוראות: 216x154 עם גלישה, וקו חיתוך של A5 (210x148)
+w = pypdf.PdfWriter(clone_from=sys.argv[4]); p = w.pages[0]; top = float(p.mediabox.height) - 4 * mm
+p.trimbox = R((4 * mm, top - 148 * mm, 214 * mm, top)); p.mediabox = p.cropbox = p.bleedbox = R((1 * mm, top - 151 * mm, 217 * mm, top + 3 * mm))
+w.write(sys.argv[4])`, ...['mefanim-print-shop', 'mefanim-single-cards', 'mefanim-single-back', 'mefanim-rules-a5'].map(f => path.join(dir, `${f}.pdf`))]);
