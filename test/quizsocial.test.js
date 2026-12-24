@@ -89,3 +89,40 @@ test('חידון שבועי: אותן שאלות לכולם, הגשה אחת, ו
 test('לכל פרשה יש מספיק שאלות לחידון שבועי', () => {
   for (const t of D.catalog().find(q => q.id === 'parasha').topics) assert.equal(weekly._.choose([t.id]).length, 10, t.name);
 });
+test('חידון חי: תשובות רק בסוף או בחשיפה של המנחה. עד אז השרת לא שולח תשובות, ניקוד או בחירות של אחרים', async () => {
+  for (const reveal of ['end', 'host']) {
+    const a = await live.create({ name: 'א', opts: { quiz: 'physics', count: 5, reveal } }), b = await seat(a.code, 'ב');
+    await live.act(a.code, a, 'start');
+    const sealed = v => {
+      assert.equal(v.hidden, true); assert.ok(v.players.every(p => p.score === null)); assert.ok(!v.gains && !v.review);
+      if (v.q) { assert.ok(!('ok' in v.q) && !('explain' in v.q)); assert.deepEqual(Object.keys(v.picks), [b.pid]); }
+    };
+    for (let i = 0; i < 5; i++) {
+      const ok = await okOf(a.code);
+      await live.act(a.code, b, 'pick', { i, k: i ? ok : (ok + 1) % 4 }); await live.act(a.code, a, 'pick', { i, k: ok });
+      const v = await live.view(a.code, b); assert.equal(v.phase, 'show'); sealed(v);
+      await assert.rejects(live.act(a.code, a, 'open'), /רק בסוף/);
+      await live.act(a.code, a, 'next', { i });
+    }
+    if (reveal === 'host') {
+      sealed(await live.view(a.code, b));
+      await assert.rejects(live.act(a.code, b, 'open'), /רק מי שפתח/); await assert.rejects(live.act(a.code, a, 'lobby'), /קודם חושפים/);
+      await live.act(a.code, a, 'open');
+    }
+    const v = await live.view(a.code, b);
+    assert.equal(v.hidden, false); assert.ok(v.players.every(p => p.score > 400));
+    assert.deepEqual(v.review.map(x => x.right), [false, true, true, true, true]); assert.ok(v.review.every(x => x.picked && x.answer && x.explain));
+    await live.act(a.code, a, 'lobby'); await live.act(a.code, a, 'start'); // סיבוב נוסף מוסתר מחדש
+    const again = await live.view(a.code, b); assert.equal(again.hidden, true); assert.ok(!again.review);
+  }
+  const h = await live.create({ name: 'מורה', opts: { mode: 'teams', hostPlays: false, count: 5, reveal: 'end' } });
+  const p1 = await seat(h.code, 'א'), p2 = await seat(h.code, 'ב'), t2 = (await live.view(h.code, p2)).me.team;
+  await live.act(h.code, h, 'start');
+  for (let i = 0; i < 5; i++) {
+    const ok = await okOf(h.code); await live.act(h.code, p1, 'pick', { i, k: ok }); await live.act(h.code, p2, 'pick', { i, k: (ok + 1) % 4 });
+    const v = await live.view(h.code, p2); assert.deepEqual(Object.keys(v.teamPicks), [String(t2)]); assert.ok(v.teams.every(t => t.score === null));
+    assert.deepEqual((await live.view(h.code, h)).teamPicks, {});
+    await live.act(h.code, h, 'next', { i });
+  }
+  assert.ok((await live.view(h.code, p1)).review.every(x => x.right)); assert.ok((await live.view(h.code, h)).review.every(x => x.picked === null));
+});

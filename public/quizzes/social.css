@@ -1,3 +1,4 @@
+[hidden] { display:none !important; }
 .forms { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); }
 .forms .box { margin:0; }
 h2 { font-family:Fredoka,Rubik,sans-serif; margin:0 0 6px; font-size:1.3rem; }
