@@ -142,4 +142,8 @@ for p in w.pages:
     t = (x, top - 65 * mm, x + 65 * mm, top)
     full = R((t[0] - 3 * mm, t[1] - 3 * mm, t[2] + 3 * mm, t[3] + 3 * mm))
     p.mediabox = p.cropbox = p.bleedbox = full; p.trimbox = R(t)
-w.write(sys.argv[1])`, path.join(dir, 'mefanim-print-shop.pdf')]);
+w.write(sys.argv[1])
+# אותם עמודים בשני קבצים נפרדים: כל הקלפים, והגב
+n = len(w.pages)
+for out, pages in ((sys.argv[2], (0, n - 1)), (sys.argv[3], (n - 1, n))):
+    part = pypdf.PdfWriter(); part.append(sys.argv[1], pages=pages); part.write(out)`, ...['mefanim-print-shop', 'mefanim-single-cards', 'mefanim-single-back'].map(f => path.join(dir, `${f}.pdf`))]);
