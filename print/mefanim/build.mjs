@@ -17,42 +17,42 @@ const css = `${font('Fredoka', 600, 'fredoka')}${font('Rubik', 400, 'rubik')}${f
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:Rubik,RubikL,sans-serif;color:#2b2118;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 h1,h2,.f{font-family:Fredoka,FredokaL,sans-serif;font-weight:600}
-.card{position:relative;width:63mm;height:88mm}
-.bg{position:absolute;inset:-3.5mm}.in{position:absolute;inset:4mm;display:flex;flex-direction:column;align-items:center}
-/* גדול ומשאו: חלון מקומר בצבע השחקן, המשקל בשתי הפינות */
+/* קלף ריבועי 65x65 מ"מ, 12 בעמוד A4: אותה מידה ואותה פריסה כמו ב"דלא ידע" */
+.card{position:relative;width:65mm;height:65mm}
+.bg{position:absolute;inset:-3.5mm}.in{position:absolute;inset:3.5mm;display:flex;flex-direction:column;align-items:center}
+/* גדול ומשאו: חלון מקומר במרכז, המשקל משני צדיו */
 .p .bg{background:var(--c)}
 .p .n{position:absolute;top:0;width:9mm;text-align:center;color:#fff;font-size:12pt;line-height:1}.p .n b{display:block;font-size:25pt;line-height:.95}
-.p .n i{position:absolute;top:9mm;font:normal 8pt/1 Rubik,sans-serif}.p .n.a i{right:.8mm}.p .n.z i{left:.8mm}
+.p .n i{display:block;margin-top:.8mm;font:normal 13pt/1 Rubik,sans-serif}
 .p .n.a{right:0}.p .n.z{left:0}
-.p .win{width:100%;height:58mm;border:1mm solid #f7ecd2;border-radius:27.5mm 27.5mm 1.5mm 1.5mm;overflow:hidden}
-.p .win svg{display:block;width:100%;height:100%}
-.p .plate{flex:1;width:100%;margin-top:1.5mm;background:#f7ecd2;border-radius:1.5mm;text-align:center;display:flex;flex-direction:column;justify-content:center;padding:0 1mm}
+.p .win{width:40mm;height:40.4mm;flex:none;border:1mm solid #f7ecd2;border-radius:20mm 20mm 1.5mm 1.5mm;overflow:hidden}
+.p .win svg{display:block;width:calc(100% + .6mm);height:calc(100% + .6mm);margin:-.3mm}
+.p .plate{flex:1;width:100%;margin-top:1.2mm;background:#f7ecd2;border-radius:1.5mm;text-align:center;display:flex;flex-direction:column;justify-content:center;padding:0 1mm}
 .p .name{font-size:14pt;line-height:1.1}.p .load{font-size:9pt;font-weight:700;color:var(--c);line-height:1.3}.p .src{font-size:7.6pt;line-height:1.2;text-wrap:balance}
 /* תחנה */
 .l .bg{background:#6d4324}.l .in{background:#f7ecd2;border-radius:2.5mm;overflow:hidden}
-.l svg{display:block;width:100%;height:23mm;flex:none}.l h2{font-size:18pt;line-height:1.1;margin-top:1.5mm}.l .cap{font-size:8.5pt;margin-bottom:1mm}
-.l .t{flex:1;width:100%;display:grid;grid-template-rows:repeat(4,1fr);gap:1mm;padding:0 2.5mm 2.5mm}
-.l .t div{display:flex;align-items:center;justify-content:space-between;background:#ead7ad;border-radius:1.5mm;padding:0 3.5mm;font-size:10.5pt}
+.l svg{display:block;width:100%;height:23mm;flex:none}.l h2{font-size:18pt;line-height:1.1;margin-top:1mm}.l .cap{font-size:8.5pt;line-height:1.2;margin-bottom:1mm}
+.l .t{flex:1;width:100%;display:grid;grid-template:1fr 1fr/1fr 1fr;gap:1.2mm;padding:0 2mm 2mm}
+.l .t div{display:flex;align-items:center;justify-content:space-between;background:#ead7ad;border-radius:1.5mm;padding:0 2.5mm;font-size:9pt;line-height:1.15}
 .l .t b{font-size:21pt;line-height:1;color:#7a2f2a}
-.bk .bg{background:var(--c)}.bk .in{inset:3mm}.bk svg{display:block;width:57mm;height:82mm}.bk text{font-family:Fredoka,FredokaL,sans-serif;font-weight:600}
+.bk .bg{background:var(--c)}.bk .in{inset:3mm}.bk svg{display:block;width:59mm;height:59mm}.bk text{font-family:Fredoka,FredokaL,sans-serif;font-weight:600}
 `;
 const card = (cls, html, style = '') => `<div class="card ${cls}"${style && ` style="${style}"`}><div class="bg"></div><div class="in">${html}</div></div>`;
 const num = (cls, v, m) => `<div class="n ${cls}"><b class="f">${v}</b><i>${m}</i></div>`;
 const people = COLORS.flatMap(c => GREATS.map(p => card('p', `<div class="win">${scene(p.v)}</div>${num('a', p.v, c.mark)}${num('z', p.v, c.mark)}<div class="plate"><div class="name f">${p.name}</div><div class="load">${p.load}</div><div class="src">${p.src}</div></div>`, `--c:${c.hex}`)));
-const lifts = STATIONS.map(l => card('l', `${city(l.land)}<h2>${l.name}</h2><div class="cap">העגלה נושאת עד</div><div class="t">${NS.map(n => `<div><span>${n === 3 ? '2 או 3' : n} שחקנים</span><b class="f">${l[n]}</b></div>`).join('')}</div>`));
-// גב שמח: קרני שמש, גלגל עגלה צבעוני ושם המשחק למעלה ולמטה. סימטרי בסיבוב של 180 מעלות, כדי שלא יהיה כיוון שמסגיר קלף.
+const lifts = STATIONS.map(l => card('l', `${city(l.land)}<h2>${l.name}</h2><div class="cap">העגלה נושאת עד</div><div class="t">${NS.map(n => `<div><span>${n === 3 ? '2 או 3' : n}<br>שחקנים</span><b class="f">${l[n]}</b></div>`).join('')}</div>`));
+// גב שמח: קרני שמש, שם המשחק פעם אחת וגלגל עגלה צבעוני. זהה לכל הקלפים.
 // המסגרת בצבע אחד, ולכן סטייה קטנה בהדפסה או בחיתוך לא בולטת
 const JOY = ['#ff5d5d', '#ff9f1c', '#ffd23f', '#5ac85a', '#17b5c4', '#3d7bea', '#9b5de5', '#ff6fb1'];
 const SPOKES = [0, 1, 2, 3, 5, 6, 0, 1, 2, 3, 5, 6].map(i => JOY[i]); // כל צבע פעמיים, זה מול זה
-const at = (r, a) => [28.5 + r * Math.sin(a * Math.PI / 180), 41 - r * Math.cos(a * Math.PI / 180)].map(x => x.toFixed(2)).join(' ');
-const wedge = (r, a, b, fill) => `<path d="M28.5 41L${at(r, a)}${r < 30 ? `A${r} ${r} 0 0 1 ` : 'L'}${at(r, b)}Z" fill="${fill}"/>`;
+const at = (r, a) => [29.5 + r * Math.sin(a * Math.PI / 180), 37 - r * Math.cos(a * Math.PI / 180)].map(x => x.toFixed(2)).join(' ');
+const wedge = (r, a, b, fill) => `<path d="M29.5 37L${at(r, a)}${r < 30 ? `A${r} ${r} 0 0 1 ` : 'L'}${at(r, b)}Z" fill="${fill}"/>`;
 const joyBack = (id, title, frame, ray1, ray2, ink) => {
-  const half = `<text x="28.5" y="14.5" text-anchor="middle" font-size="13.5" fill="#fff" stroke="${ink}" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke">${title}</text>`
-    + [[6, 22, 1.5, 0], [51, 22, 1.5, 4], [9.5, 28, .9, 2], [47.5, 28, .9, 6], [5, 35, 1.1, 5], [52, 35, 1.1, 1], [16, 18.5, 1, 7], [41, 18.5, 1, 3]].map(([x, y, r, k]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${JOY[k]}" stroke="#fff" stroke-width=".45"/>`).join('');
-  return card('bk', `<svg viewBox="0 0 57 82" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="${id}"><rect width="57" height="82" rx="4"/></clipPath></defs><g clip-path="url(#${id})"><rect width="57" height="82" fill="${ray1}"/>${Array.from({ length: 12 }, (_, i) => wedge(60, i * 30 - 7.5, i * 30 + 7.5, ray2)).join('')}
-  ${half}<g transform="rotate(180 28.5 41)">${half}</g>
-  <circle cx="28.5" cy="41" r="19.5" fill="#fff"/>${SPOKES.map((c, i) => wedge(17.8, i * 30, i * 30 + 30, c)).join('')}
-  ${SPOKES.map((_, i) => `<path d="M28.5 41L${at(17.8, i * 30)}" stroke="#fff" stroke-width="1.6"/>`).join('')}<circle cx="28.5" cy="41" r="6" fill="#fff"/><circle cx="28.5" cy="41" r="4.4" fill="${ink}"/><circle cx="28.5" cy="41" r="1.7" fill="#ffd23f"/></g><rect x=".5" y=".5" width="56" height="81" rx="3.6" fill="none" stroke="#fff" stroke-width="1"/></svg>`, `--c:${frame}`);
+  const top = `<text x="29.5" y="14" text-anchor="middle" font-size="14" fill="#fff" stroke="${ink}" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke">${title}</text>`
+    + [[5.5, 8, 1.5, 0], [53.5, 8, 1.5, 4], [9, 18, .9, 2], [50, 18, .9, 6], [4.5, 27, 1.1, 5], [54.5, 27, 1.1, 1], [5, 44, 1.5, 7], [54, 44, 1.5, 3], [10, 53, 1.1, 4], [49, 53, 1.1, 0]].map(([x, y, r, k]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${JOY[k]}" stroke="#fff" stroke-width=".45"/>`).join('');
+  return card('bk', `<svg viewBox="0 0 59 59" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="${id}"><rect width="59" height="59" rx="4"/></clipPath></defs><g clip-path="url(#${id})"><rect width="59" height="59" fill="${ray1}"/>${Array.from({ length: 12 }, (_, i) => wedge(60, i * 30 - 7.5, i * 30 + 7.5, ray2)).join('')}
+  ${top}<circle cx="29.5" cy="37" r="18.8" fill="#fff"/>${SPOKES.map((c, i) => wedge(17.2, i * 30, i * 30 + 30, c)).join('')}
+  ${SPOKES.map((_, i) => `<path d="M29.5 37L${at(17.2, i * 30)}" stroke="#fff" stroke-width="1.6"/>`).join('')}<circle cx="29.5" cy="37" r="6" fill="#fff"/><circle cx="29.5" cy="37" r="4.4" fill="${ink}"/><circle cx="29.5" cy="37" r="1.7" fill="#ffd23f"/></g><rect x=".5" y=".5" width="58" height="58" rx="3.6" fill="none" stroke="#fff" stroke-width="1"/></svg>`, `--c:${frame}`);
 };
 const back = joyBack('bp', 'בעגלה', '#ff7a45', '#ffc93c', '#ffdf7e', '#d6336c'); // גב אחד לכל 54 הקלפים
 if (people.length + lifts.length !== 54) throw new Error('החפיסה חייבת להיות 54 קלפים');
@@ -88,13 +88,15 @@ ${example([6, 6, 1, 1], 10, 'שווים למעלה, שווים למטה', 'שנ�
 <p style="margin-top:3mm;font-size:9pt">הדמויות מצוירות מהדמיון, ולא לפי דיוקן.</p></body></html>`;
 
 const html = (style, body) => `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>בעגלה: חפיסה להדפסה</title><style>${css}${style}</style></head><body>${body}</body></html>`;
-const marks = [0, 1, 2, 3].flatMap(i => [`left:${10.5 + i * 63}mm;top:8mm;width:0;height:7mm`, `left:${10.5 + i * 63}mm;bottom:8mm;width:0;height:7mm`, `top:${16.5 + i * 88}mm;left:3mm;width:6mm;height:0`, `top:${16.5 + i * 88}mm;right:3mm;width:6mm;height:0`]).map(s => `<i class="m" style="${s}"></i>`).join('');
+const LEFT = 7.5, TOP = 18.5, SIDE = 65;
+const marks = [...[0, 1, 2, 3].flatMap(i => [`left:${LEFT + i * SIDE}mm;top:8mm;width:0;height:7mm`, `left:${LEFT + i * SIDE}mm;bottom:8mm;width:0;height:7mm`]),
+  ...[0, 1, 2, 3, 4].flatMap(i => [`top:${TOP + i * SIDE}mm;left:1mm;width:3.4mm;height:0`, `top:${TOP + i * SIDE}mm;right:1mm;width:3.4mm;height:0`])].map(s => `<i class="m" style="${s}"></i>`).join('');
 // הצבע גולש 3 מ"מ מחוץ לקלפים שבשולי הדף, כדי שחיתוך או הדפסה עם סטייה קטנה לא ישאירו פס לבן
-const sheet = list => `<section>${marks}<div class="g">${list.map((c, i) => `<div class="clip" style="clip-path:inset(${i < 3 ? -3 : -.1}mm ${i % 3 === 0 ? -3 : -.1}mm ${i > 5 ? -3 : -.1}mm ${i % 3 === 2 ? -3 : -.1}mm)">${c}</div>`).join('')}</div></section>`;
-const all = [...people, ...lifts], backSheet = sheet(Array(9).fill(back)); // הגב זהה וסימטרי, ולכן מתאים בכל כיוון היפוך
-const sheets = [0, 1, 2, 3, 4, 5].map(i => all.slice(i * 9, i * 9 + 9)).map(sheet);
+const sheet = list => `<section>${marks}<div class="g">${list.map((c, i) => `<div class="clip" style="clip-path:inset(${i < 3 ? -3 : -.1}mm ${i % 3 === 0 ? -3 : -.1}mm ${i + 3 >= list.length ? -3 : -.1}mm ${i % 3 === 2 ? -3 : -.1}mm)">${c}</div>`).join('')}</div></section>`;
+const all = [...people, ...lifts], backSheet = sheet(Array(12).fill(back)); // הגב זהה והפריסה ממורכזת, ולכן עמוד אחד מתאים מאחורי כל עמוד קלפים
+const sheets = [0, 1, 2, 3, 4].map(i => all.slice(i * 12, i * 12 + 12)).map(sheet);
 const A4 = `@page{size:A4;margin:0}section{position:relative;width:210mm;height:297mm;break-after:page;overflow:hidden}section:last-child{break-after:auto}
-  .g{position:absolute;left:10.5mm;top:16.5mm;display:grid;grid-template-columns:repeat(3,63mm)}.clip{width:63mm;height:88mm}.m{position:absolute;border-left:.2mm solid #000;border-top:.2mm solid #000}`;
+  .g{position:absolute;left:${LEFT}mm;top:${TOP}mm;display:grid;grid-template-columns:repeat(3,65mm)}.clip{width:65mm;height:65mm}.m{position:absolute;border-left:.2mm solid #000;border-top:.2mm solid #000}`;
 const a4 = html(A4, sheets.map(f => f + backSheet).join('')), cards = html(A4, sheets.join('')), backs = html(A4, backSheet);
 // הוראות על חצי A4: שני עותקים זהים על דף לרוחב, חותכים באמצע
 const half = `<article><header>${WHEEL('#e9c46a')}<h1>בעגלה</h1><div>2 עד 6 שחקנים<br>מגיל 7, כ-10 דקות</div></header>
@@ -113,7 +115,7 @@ header{background:#3a2a1c;color:#f7ecd2;border-radius:3mm;padding:2.5mm 5mm;disp
 h2{font-size:12pt;line-height:1.2;margin:2mm 0 .3mm;color:#7a2f2a}h3{font-size:10.5pt}ol{padding-right:5mm}.lead{font-size:11pt;font-weight:700;margin-top:2.5mm}
 .key{background:#f3dfae;border-radius:2.5mm;padding:2mm 4mm;margin:2mm 0;display:grid;gap:.6mm}.key h2{margin:0}.ex{border:.4mm solid #cdb88a;border-radius:2.5mm;padding:2mm 3mm;margin-top:2mm}
 table{width:100%;border-collapse:collapse;margin:.6mm 0}td{border-top:.25mm solid #e4d5b2;padding:.3mm 0}.o td{color:#a03325}.fine{font-size:7.6pt;margin-top:2mm}`, `<section>${half}${half}</section>`);
-const shop = html('@page{size:70mm 95mm;margin:0}section{position:relative;width:70mm;height:95mm;padding:3.5mm;break-after:page;overflow:hidden}section:last-child{break-after:auto}',
+const shop = html('@page{size:72mm 72mm;margin:0}section{position:relative;width:72mm;height:72mm;padding:3.5mm;break-after:page;overflow:hidden}section:last-child{break-after:auto}',
   [...people, ...lifts, back].map(c => `<section>${c}</section>`).join(''));
 
 const browser = await chromium.launch(), page = await browser.newPage();
@@ -128,14 +130,14 @@ for (const [name, doc] of [['mefanim-a4', a4], ['mefanim-print-shop', shop], ['m
   await page.pdf({ path: path.join(dir, `${name}.pdf`), preferCSSPageSize: true, printBackground: true });
 }
 await browser.close();
-// חיתוך עמודי בית הדפוס ל-69x94 מדויק, עם קו חיתוך (TrimBox) של 63x88
+// חיתוך עמודי בית הדפוס ל-71x71 מדויק, עם קו חיתוך (TrimBox) של 65x65
 execFileSync('python3', ['-c', `
 import sys, pypdf
 from pypdf.generic import RectangleObject as R
 w = pypdf.PdfWriter(clone_from=sys.argv[1]); mm = 72 / 25.4
 for p in w.pages:
     x, top = 3.5 * mm, float(p.mediabox.height) - 3.5 * mm
-    t = (x, top - 88 * mm, x + 63 * mm, top)
+    t = (x, top - 65 * mm, x + 65 * mm, top)
     full = R((t[0] - 3 * mm, t[1] - 3 * mm, t[2] + 3 * mm, t[3] + 3 * mm))
     p.mediabox = p.cropbox = p.bleedbox = full; p.trimbox = R(t)
 w.write(sys.argv[1])`, path.join(dir, 'mefanim-print-shop.pdf')]);
