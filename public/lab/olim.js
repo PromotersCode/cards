@@ -40,6 +40,7 @@ export default function mount(root, ctx) {
 
   const me = () => v.me.idx;
   const nameOf = i => v.players[i].name;
+  let braveMode = false; // מתג "מעז" לבחירת המהלך הבא
   let busy = false;
   async function go(action) {
     if (busy) return;
@@ -51,6 +52,7 @@ export default function mount(root, ctx) {
   // ---------- סצנת תלת־ממד ----------
   let THREE = null, scene = null, camera = null, renderer = null;
   let pawns = [], pawnTargets = [], marker = null, markerRing = null, markerArrow = null;
+  let blockMeshes = {}; // nodeId -> קבוצת מחסום
   let nodeMeshes = {}, highlighted = [];
   let camAz = 0, camDist = 19, camHeight = 15;
 
@@ -239,7 +241,7 @@ export default function mount(root, ctx) {
     const hits = ray.intersectObjects(Object.values(nodeMeshes));
     if (hits.length) {
       const id = hits[0].object.userData.nodeId;
-      if ((data.legal || []).some(mv => mv.to === id)) go({ type: 'move', to: id });
+      if ((data.legal || []).some(mv => mv.to === id)) go({ type: 'move', to: id, brave: braveMode });
     }
   }
   function makePawn(colorCss) {
@@ -252,6 +254,35 @@ export default function mount(root, ctx) {
     staff.position.set(0.24, 0.45, 0); staff.rotation.z = 0.18; g.add(staff);
     scene.add(g);
     return g;
+  }
+  function syncBlocks() {
+    if (!scene || !data) return;
+    const wanted = {};
+    for (const b of data.blocks || []) wanted[b.node] = b;
+    for (const nodeId of Object.keys(blockMeshes)) {
+      if (!wanted[nodeId]) { scene.remove(blockMeshes[nodeId]); delete blockMeshes[nodeId]; }
+    }
+    for (const b of data.blocks || []) {
+      if (blockMeshes[b.node]) continue;
+      const node = nodeById[b.node];
+      const g = new THREE.Group();
+      const color = new THREE.Color(v.players[b.owner].color).getHex();
+      // מחסום: שני עמודים וקורה בצבע הבעלים, עם שלט
+      [-0.28, 0.28].forEach(off => {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.55, 0.09), mat(0x7a5230));
+        post.position.set(off, 0.3, 0); post.castShadow = true; g.add(post);
+      });
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.16, 0.1), mat(color));
+      beam.position.y = 0.5; beam.castShadow = true; g.add(beam);
+      const beam2 = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.12, 0.08), mat(0xffffff));
+      beam2.position.y = 0.3; g.add(beam2);
+      const label = makeLabel('🧱 חסום', false);
+      label.position.y = 0.95;
+      g.add(label);
+      g.position.set(node.x, 0.1, node.z);
+      scene.add(g);
+      blockMeshes[b.node] = g;
+    }
   }
   function syncPawns() {
     if (!scene || !data) return;
@@ -278,6 +309,7 @@ export default function mount(root, ctx) {
     }
     highlighted = (data.legal || []).map(mv => mv.to);
     for (const id of highlighted) nodeMeshes[id].material = mat(0xffd34d);
+    syncBlocks();
   }
   loadThree().then(t => { THREE = t; buildScene(); syncPawns(); })
     .catch(() => {
@@ -312,6 +344,7 @@ export default function mount(root, ctx) {
       h('span', { class: 'tag' }, data.over ? 'המשחק נגמר' : data.phase === 'duel' ? '⚔️ דו־קרב בצומת' : `תור: ${nameOf(data.turn)}`),
       timerTag,
       h('span', { class: 'tag' }, `⭐ ${data.stars[me()]}${data.streak[me()] > 1 ? ` 🔥×${data.streak[me()]}` : ''}`),
+      data.tokens && data.tokens[me()] ? h('span', { class: 'tag', style: 'border-color:#b7791f' }, '🧱 יש לך אסימון חסימה') : null,
     );
     myLine.textContent = `📍 אתה בצומת ${data.posNames[me()]} · נשארו ${data.distLeft[me()]} צמתים לירושלים`;
     const last = data.last;
@@ -321,34 +354,65 @@ export default function mount(root, ctx) {
       : last && last.kind === 'duel-end' ? (last.winner != null
           ? `⚔️ ${nameOf(last.winner)} ניצח/ה במפגש, ${nameOf(last.loser)} נדחק/ה ל${nodeById[last.loserTo].name}. התשובה הייתה: ${last.correct}`
           : `⚔️ המפגש נגמר בלי מנצח, ${nameOf(last.loser)} חזר/ה ל${nodeById[last.loserTo].name}. התשובה הייתה: ${last.correct}`)
+      : last && last.kind === 'block-placed' ? `🧱 ${nameOf(last.by)} חסם/ה את ${nodeById[last.node].name}`
       : last && last.kind === 'timeout' ? `⏱ ${nameOf(last.by)} איחר/ה והתור עבר`
       : '';
     if (data.over) {
       ctl.replaceChildren(h('p', {}, 'כל הכבוד לעולי הרגל! אפשר להתחיל משחק חוזר מהכפתור למעלה.'));
     } else if (data.phase === 'choose') {
-      ctl.replaceChildren(myTurn
-        ? h('div', {},
-            h('p', { style: 'margin:4px 0' }, 'לאן ממשיכים? בחרו צומת שכן (אפשר גם ללחוץ עליו במפה). צומת תפוס = מפגש ודו־קרב!'),
-            h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:8px' },
-              data.legal.map(mv => h('button', {
-                class: mv.shortcut ? 'danger' : '',
-                disabled: busy,
-                onclick: () => go({ type: 'move', to: mv.to }),
-              },
-                `${mv.to === GOAL ? '🏆 ' : ''}${mv.name}`,
-                h('small', { style: 'display:block;font-weight:400' },
-                  `${mv.shortcut ? 'קיצור דרך · שאלה קשה · +20⭐' : 'דרך רגילה'} · משם ${mv.dist} לירושלים` +
-                  (mv.occupant != null ? `\n⚔️ ${nameOf(mv.occupant)} כבר שם — חסימה!` : ''))))))
-        : h('p', { class: 'muted' }, `ממתינים ל${nameOf(data.turn)} שיבחר/תבחר דרך…`));
+      if (myTurn) {
+        const braveBtn = (on, label, sub) => h('button', {
+          class: braveMode === on ? '' : 'sec',
+          disabled: busy,
+          onclick: () => { braveMode = on; paint(); },
+        }, label, h('small', { style: 'display:block;font-weight:400' }, sub));
+        ctl.replaceChildren(h('div', {},
+          h('p', { style: 'margin:4px 0' }, 'לאן ממשיכים? בחרו צומת שכן (אפשר גם ללחוץ עליו במפה). צומת תפוס או חסום = דו־קרב!'),
+          h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px' },
+            braveBtn(false, '🛡️ דרך בטוחה', 'שאלה רגילה, צעד אחד'),
+            braveBtn(true, '🔥 מעז!', 'שאלה קשה יותר, נכון = צעד נוסף, טעות = −5⭐')),
+          h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:8px' },
+            data.legal.map(mv => h('button', {
+              class: mv.shortcut ? 'danger' : '',
+              disabled: busy,
+              onclick: () => go({ type: 'move', to: mv.to, brave: braveMode }),
+            },
+              `${mv.to === GOAL ? '🏆 ' : ''}${mv.name}`,
+              h('small', { style: 'display:block;font-weight:400' },
+                `${mv.shortcut ? 'קיצור דרך · שאלה קשה · +20⭐' : 'דרך רגילה'} · משם ${mv.dist} לירושלים` +
+                (mv.occupant != null ? `\n⚔️ ${nameOf(mv.occupant)} כבר שם — חסימה!` : '') +
+                (mv.blockOwner != null && mv.blockOwner !== me() ? `\n🧱 חסום על ידי ${nameOf(mv.blockOwner)} — כניסה = דו־קרב!` : ''))))),
+          (data.blockTargets || []).length
+            ? h('div', { style: 'margin-top:10px' },
+                h('p', { style: 'margin:4px 0' }, '🧱 יש לך אסימון חסימה! אפשר להניח אותו על צומת שכן (לא צורך את התור, פג בתחילת התור הבא שלך):'),
+                h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:8px' },
+                  data.blockTargets.map(t => h('button', {
+                    class: 'sec', disabled: busy,
+                    onclick: () => go({ type: 'block', to: t.to }),
+                  }, `🧱 חסום את ${t.name}`))))
+            : null,
+        ));
+      } else {
+        ctl.replaceChildren(h('p', { class: 'muted' }, `ממתינים ל${nameOf(data.turn)} שיבחר/תבחר דרך…`));
+      }
     } else if (data.phase === 'question') {
       const q = data.question;
-      ctl.replaceChildren(myTurn && q && q.text
-        ? h('div', {}, h('p', { style: 'margin:4px 0' }, `בדרך ל${q.toName}${q.shortcut ? ' · קיצור דרך!' : ''}`), ...answerButtons(q, true))
-        : h('p', { class: 'muted' }, `${nameOf(q.answering)} עונה על שאלה בדרך ל${q.toName}…`));
+      const answeredNames = (q.answered || []).map(nameOf).join(', ');
+      ctl.replaceChildren(h('div', {},
+        h('p', { style: 'margin:4px 0' }, myTurn
+          ? `בדרך ל${q.toName}${q.shortcut ? ' · קיצור דרך!' : ''}${q.brave ? ' · 🔥 מעז!' : ''} — התשובה שלך קובעת את המעבר`
+          : `${nameOf(q.answering)} בדרך ל${q.toName}${q.brave ? ' ומעז/ה 🔥' : ''}. גם אתה יכול לענות מהצד: נכון = +5⭐, הראשון מהצד שעונה נכון מקבל גם אסימון חסימה 🧱`),
+        q.myAnswered
+          ? h('p', { class: 'muted' }, 'ענית! מחכים להכרעה של מי שבתור…')
+          : h('div', {}, ...answerButtons(q, true)),
+        answeredNames ? h('p', { class: 'muted', style: 'font-size:.88rem' }, `כבר ענו מהצד: ${answeredNames}`) : null,
+      ));
     } else if (data.phase === 'duel') {
       const d = data.duel;
       const inDuel = me() === d.attacker || me() === d.defender;
-      const head = `⚔️ מפגש ב${d.nodeName}: ${nameOf(d.attacker)} נחת/ה על ${nameOf(d.defender)}. שניהם עונים על אותה שאלה — הראשון שעונה נכון מנצח, המפסיד נדחק אחורה.`;
+      const head = d.kind === 'block'
+        ? `🧱⚔️ ${nameOf(d.attacker)} נכנס/ה לצומת החסום ${d.nodeName} של ${nameOf(d.defender)}. שניהם עונים על אותה שאלה — תוקף מנצח פורץ את החסימה, מפסיד חוזר אחורה והחסימה נשארת.`
+        : `⚔️ מפגש ב${d.nodeName}: ${nameOf(d.attacker)} נחת/ה על ${nameOf(d.defender)}. שניהם עונים על אותה שאלה — הראשון שעונה נכון מנצח, המפסיד נדחק אחורה.`;
       if (inDuel && d.question) {
         ctl.replaceChildren(h('div', {},
           h('p', { style: 'margin:4px 0' }, head),
@@ -359,18 +423,25 @@ export default function mount(root, ctx) {
             d.wrong.attacker || d.wrong.defender ? 'היריב כבר טעה — תשובה נכונה שלכם סוגרת את הדו־קרב!' : 'מהר! מי שעונה נכון ראשון לוקח את הצומת.'),
         ));
       } else {
-        ctl.replaceChildren(h('p', { class: 'muted' }, head + ' צופים מהצד…'));
+        const answeredNames = (d.question.answered || []).map(nameOf).join(', ');
+        ctl.replaceChildren(h('div', {},
+          h('p', { style: 'margin:4px 0' }, head + ' גם צופים יכולים לענות מהצד: נכון = +5⭐, הראשון מהצד שעונה נכון מקבל אסימון חסימה 🧱'),
+          d.question.myAnswered
+            ? h('p', { class: 'muted' }, 'ענית! מחכים להכרעת הדו־קרב…')
+            : h('div', {}, ...answerButtons(d.question, true)),
+          answeredNames ? h('p', { class: 'muted', style: 'font-size:.88rem' }, `כבר ענו מהצד: ${answeredNames}`) : null,
+        ));
       }
     }
     side.replaceChildren(h('h2', {}, 'עולי הרגל'),
       scoreboard(v.players, data.names.map((_, i) => [
         h('span', { class: 'tag' }, `⭐ ${data.stars[i]}`),
         h('span', {}, `${data.posNames[i]} (${data.distLeft[i]})`),
-        h('span', {}, i === data.turn && !data.over ? '◀' : ''),
+        h('span', {}, `${data.tokens && data.tokens[i] ? '🧱' : ''}${(data.blocks || []).some(b => b.owner === i) ? '🚧' : ''}${i === data.turn && !data.over ? '◀' : ''}`),
       ]), me()),
       h('p', { class: 'muted', style: 'font-size:.85rem' },
-        'כל אחד יוצא מנקודת מוצא אחרת, כולן 7 צמתים מירושלים. תשובה נכונה מקדמת צומת, דרכים אדומות הן קיצורי דרך עם שאלה קשה. ' +
-        'צומת ששחקן אחר עומד בו חוסם את הדרך: נוחתים עליו רק אם מנצחים אותו בדו־קרב ידע, והמפסיד נדחק אחורה. הראשון שמגיע לירושלים מנצח.'));
+        'כל אחד יוצא מנקודת מוצא אחרת, כולן 7 צמתים מירושלים. כולם עונים על כל שאלה: מי שלא בתור וענה נכון מקבל כוכבים, והראשון מהצד גם אסימון חסימה. ' +
+        'אפשר להעז: שאלה קשה יותר תמורת צעד נוסף, וטעות עולה 5 כוכבים. צומת תפוס או חסום באסימון עוצר את הדרך: נכנסים אליו רק אם מנצחים בדו־קרב ידע, והמפסיד נדחק אחורה. הראשון שמגיע לירושלים מנצח.'));
     logBox.replaceChildren(...v.log.slice().reverse().map(l => h('div', {}, l.text)));
     syncPawns();
   }
