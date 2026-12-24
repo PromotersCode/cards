@@ -20,6 +20,7 @@ const begin = (n, seed = 7) => { const s = { seed, rn: 0 }; return Object.assign
 test('בעגלה אונליין: אותם חוקים, תחנות ועומסים כמו בקלפים המודפסים', async () => {
   const { resolve } = await import('../print/omes/logic.mjs'), { STATIONS } = await import('../print/mefanim/deck.mjs');
   m._.STATIONS.forEach((s, i) => assert.deepEqual([s[0], s[1], ...s.slice(2)], [STATIONS[i].name, STATIONS[i].land, ...[3, 4, 5, 6].map(n => STATIONS[i][n])]));
+  m._.HARD.forEach((row, i) => assert.deepEqual(row, [3, 4, 5, 6].map(n => STATIONS[i].hard[n])));
   for (const n of [3, 4]) for (let x = 0; x < 7 ** n; x++) {
     const cards = Array.from({ length: n }, (_, i) => Math.floor(x / 7 ** i) % 7 + 1);
     for (const st of [0, 5, 11]) {
@@ -79,6 +80,20 @@ test('בעגלה אונליין: כל ערכת דמויות שלמה, והבחי
   assert.equal(m.view(old, 0).set, 'gdolim');
 });
 
+test('בעגלה אונליין: הרמה האתגרית מורידה את העומס, והרגילה היא ברירת המחדל', () => {
+  const mk = level => { const s = { seed: 11, rn: 0 }; return Object.assign(s, m.init([{ name: 'א' }, { name: 'ב' }, { name: 'ג' }, { name: 'ד' }], { level }, rngOf(s))); };
+  const easy = mk(), hard = mk('hard'), st = hard.route[0];
+  assert.deepEqual(easy.route, hard.route);
+  assert.deepEqual([m.view(easy, 0).hard, m.view(hard, 0).hard], [false, true]);
+  assert.equal(m.view(easy, 0).station.limit, m._.STATIONS[st][3]);
+  assert.equal(m.view(hard, 0).station.limit, m._.HARD[st][1]);
+  assert.ok(m.view(hard, 0).station.limit < m.view(easy, 0).station.limit);
+  // החשיפה מחושבת לפי העומס הנמוך: סכום שמותר ברגיל ונתקע באתגרי
+  Object.assign(easy, { route: [6, ...easy.route.slice(1)] }); Object.assign(hard, { route: [6, ...hard.route.slice(1)] });
+  for (const s of [easy, hard]) [6, 4, 3, 2].forEach((v, i) => m.act(s, i, { type: 'pick', v, round: 1 }, rngOf(s)));
+  assert.deepEqual([easy.last.steps, hard.last.steps], [[], [[0]]]);
+  const old = begin(3); delete old.hard; assert.equal(m.view(old, 0).hard, false); // שולחן שנפתח לפני העדכון
+});
 test('בעגלה מול המחשב: גודל השולחן, בלי שעון לבד, והבחירה לא מודלפת', () => {
   const mk = (n, bots, seed = 3) => { const s = { seed, rn: 0 }; return Object.assign(s, m.init(Array.from({ length: n }, (_, i) => ({ name: 'ש' + i })), { bots }, rngOf(s))); };
   for (const [n, bots, seats, guest] of [[1, 0, 3, false], [1, 1, 3, false], [1, 5, 6, false], [2, 0, 3, true], [2, 1, 3, false], [3, 0, 3, false], [4, 5, 6, false], [6, 3, 6, false]]) {
@@ -97,14 +112,14 @@ test('בעגלה מול המחשב: גודל השולחן, בלי שעון לב�
   Object.assign(s, { score: [1, 30, 2] }); assert.deepEqual(m.winners(s), []); assert.match(m.noWinner(s), /רובי ניצח/);
 });
 test('בעגלה מול המחשב: המחשב חזק משחקן אקראי', () => {
-  for (const seats of [3, 6]) {
+  for (const [seats, level] of [[3, 'regular'], [6, 'regular'], [3, 'hard'], [6, 'hard']]) {
     const N = 200; let human = 0;
     for (let g = 1; g <= N; g++) {
-      const s = { seed: g * 7919, rn: 0 }; Object.assign(s, m.init([{ name: 'א' }], { bots: seats - 1 }, rngOf(s)));
+      const s = { seed: g * 7919, rn: 0 }; Object.assign(s, m.init([{ name: 'א' }], { bots: seats - 1, level }, rngOf(s)));
       const r = rngOf(s);
       while (!s.over) { m.act(s, 0, { type: 'pick', v: s.hands[0][Math.floor(r() * s.hands[0].length)], round: s.round }, r); if (!s.over) m.act(s, 0, { type: 'next', round: s.round }, r); }
       human += m.winners(s).length;
     }
-    assert.ok(human / N < 0.95 / seats, `${seats}: אקראי ניצח ${(100 * human / N).toFixed(1)}%`);
+    assert.ok(human / N < 0.95 / seats, `${seats}, ${level}: אקראי ניצח ${(100 * human / N).toFixed(1)}%`);
   }
 });

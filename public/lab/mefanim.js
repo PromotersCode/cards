@@ -16,6 +16,7 @@ const CSS = `
 .mf-st { padding: 0; overflow: hidden; display: grid; grid-template-columns: minmax(110px, 38%) 1fr; align-items: center; }
 .mf-st svg { display: block; width: 100%; height: 100%; min-height: 84px; }
 .mf-st > div:last-child { padding: 8px 14px; } .mf-st b { font: 700 1.9rem/1.1 Fredoka, Rubik, sans-serif; color: var(--warn); }
+.mf-hard { background: #8f2d27; border-color: #8f2d27; color: #fff; font-weight: 600; }
 .mf-seats { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
 .mf-seat { padding: 8px 6px; text-align: center; overflow-wrap: anywhere; display: grid; gap: 4px; justify-items: center; align-content: start; }
 .mf-slot { width: 88px; aspect-ratio: 63 / 88; }
@@ -100,6 +101,7 @@ export default function mount(root, ctx) {
   const rules = () => h('details', { class: 'panel', open: d.round === 1 && d.phase === 'pick' }, h('summary', {}, h('b', {}, 'איך משחקים')),
     h('p', {}, `לכולם אותם 7 קלפים, וכל קלף משחקים פעם אחת. בכל ${T().stop} כולם בוחרים בסתר וחושפים ביחד. אם הסכום לא עובר את המשקל המותר, כל אחד מקבל את הנקודות של הקלף שלו.`),
     h('p', {}, `עמוס מדי? המשא הכבד ביותר ${T().out[0]}, ושוב, עד ${T().moves}. בעל המשא הקל ביותר שנשאר לוקח את כל מי ${T().left}. שווים בראש ${T().out[2]} יחד. אם יותר משחקן אחד הניח את המשא הקל ביותר, אף אחד לא לוקח.`),
+    d.hard ? h('p', {}, h('b', {}, 'רמה אתגרית: '), 'אותם חוקים, אבל יש פחות מקום, וקשה יותר להעביר משא כבד.') : null,
     h('p', {}, 'המספר מתחת לכל שחקן הוא הקלפים שנשארו לו. אחרי 7 ' + T().stops + ' הסכום הגבוה מנצח.' + (!d.guest && d.names.length > d.humans ? ' שחקני המחשב בוחרים בלי לראות מה בחרתם.' : d.guest ? ' האורח משחק קלף אקראי. אם הוא מוביל בסוף, שניכם הפסדתם.' : '')),
     h('p', { class: 'muted', style: 'margin:0' }, T().note));
 
@@ -114,7 +116,7 @@ export default function mount(root, ctx) {
     const mine = me();
     if (d.deadlineAt) showClock();
     wrap.replaceChildren(...[
-      h('div', { class: 'row' }, h('span', { class: 'tag' }, `${T().stop} ${d.round} מתוך ${d.rounds}`), d.over || !d.deadlineAt ? null : clock),
+      h('div', { class: 'row' }, h('span', { class: 'tag' }, `${T().stop} ${d.round} מתוך ${d.rounds}`), d.hard ? h('span', { class: 'tag mf-hard' }, '🔥 רמה אתגרית') : null, d.over || !d.deadlineAt ? null : clock),
       h('div', { class: 'panel mf-st' }, h('div', { style: 'height:100%', html: T().city(d.station.land) }), h('div', {}, h('h2', { style: 'margin:0' }, d.station.name), h('div', {}, T().holds, h('b', {}, String(d.station.limit))))),
       h('div', { class: 'panel' }, h('p', { class: 'mf-say', 'aria-live': 'polite' }, say()),
         done() && !d.over ? h('button', { disabled: sending || d.ready[mine], onclick: () => act({ type: 'next' }) }, d.ready[mine] ? `ממתינים לשאר (${d.ready.filter(Boolean).length} מתוך ${d.humans})` : T().next) : null,
