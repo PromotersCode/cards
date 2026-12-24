@@ -26,7 +26,7 @@ p{font-size:50px;line-height:1.35;margin-top:22px}.logo{position:absolute;bottom
 .c{position:absolute;width:calc(var(--w)*1px);aspect-ratio:63/88;border-radius:calc(var(--w)*.045px);overflow:hidden;box-shadow:0 14px 36px #0007;transform:rotate(var(--r,0deg))}.c img{position:absolute;width:${69 / 63 * 100}%;left:${-3 / 63 * 100}%;top:${-3 / 88 * 100}%}
 .t{position:absolute;left:0;right:0;font:600 58px/1.2 Fredoka,FredokaL}.bad{outline:12px solid #c8372d}.good{outline:12px solid #2c8a4b}`;
 const card = (n, x, y, w, r = 0, cls = '') => `<div class="c ${cls}" style="left:${x}px;top:${y}px;--w:${w};--r:${r}deg"><img src="${page(n)}"></div>`;
-const logo = k => `<div class="logo">${WHEEL(k)}<span>עלה לעגלה</span></div>`, gold = logo('#e9c46a'), red = logo('#7a2f2a');
+const logo = k => `<div class="logo">${WHEEL(k)}<span>בעגלה</span></div>`, gold = logo('#e9c46a'), red = logo('#7a2f2a');
 
 const cards = [5, 7, 4, 2], st = 6, limit = STATIONS[st][4], r = resolve(cards, limit), sum = cards.reduce((a, b) => a + b);
 if (sum <= limit || r.out.length !== 1 || cards[r.out[0]] !== 7 || cards[r.taker] !== 2) throw new Error('הדוגמה בתמונה לא תואמת לחוקים');

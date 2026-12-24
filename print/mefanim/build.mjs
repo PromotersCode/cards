@@ -1,4 +1,4 @@
-// בונה את חפיסת "עלה לעגלה" (54 קלפים) ואת דף ההוראות.
+// בונה את חפיסת "בעגלה" (54 קלפים) ואת דף ההוראות.
 // הרצה: node print/mefanim/build.mjs   (צריך Playwright עם Chromium, ו-Python עם pypdf)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -47,14 +47,14 @@ const SPOKES = [0, 1, 2, 3, 5, 6, 0, 1, 2, 3, 5, 6].map(i => JOY[i]); // כל צ
 const at = (r, a) => [28.5 + r * Math.sin(a * Math.PI / 180), 41 - r * Math.cos(a * Math.PI / 180)].map(x => x.toFixed(2)).join(' ');
 const wedge = (r, a, b, fill) => `<path d="M28.5 41L${at(r, a)}${r < 30 ? `A${r} ${r} 0 0 1 ` : 'L'}${at(r, b)}Z" fill="${fill}"/>`;
 const joyBack = (id, title, frame, ray1, ray2, ink) => {
-  const half = `<text x="28.5" y="12" text-anchor="middle" font-size="9" fill="#fff" stroke="${ink}" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke">${title}</text>`
+  const half = `<text x="28.5" y="14.5" text-anchor="middle" font-size="13.5" fill="#fff" stroke="${ink}" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke">${title}</text>`
     + [[6, 22, 1.5, 0], [51, 22, 1.5, 4], [9.5, 28, .9, 2], [47.5, 28, .9, 6], [5, 35, 1.1, 5], [52, 35, 1.1, 1], [16, 18.5, 1, 7], [41, 18.5, 1, 3]].map(([x, y, r, k]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${JOY[k]}" stroke="#fff" stroke-width=".45"/>`).join('');
   return card('bk', `<svg viewBox="0 0 57 82" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="${id}"><rect width="57" height="82" rx="4"/></clipPath></defs><g clip-path="url(#${id})"><rect width="57" height="82" fill="${ray1}"/>${Array.from({ length: 12 }, (_, i) => wedge(60, i * 30 - 7.5, i * 30 + 7.5, ray2)).join('')}
   ${half}<g transform="rotate(180 28.5 41)">${half}</g>
   <circle cx="28.5" cy="41" r="19.5" fill="#fff"/>${SPOKES.map((c, i) => wedge(17.8, i * 30, i * 30 + 30, c)).join('')}
   ${SPOKES.map((_, i) => `<path d="M28.5 41L${at(17.8, i * 30)}" stroke="#fff" stroke-width="1.6"/>`).join('')}<circle cx="28.5" cy="41" r="6" fill="#fff"/><circle cx="28.5" cy="41" r="4.4" fill="${ink}"/><circle cx="28.5" cy="41" r="1.7" fill="#ffd23f"/></g><rect x=".5" y=".5" width="56" height="81" rx="3.6" fill="none" stroke="#fff" stroke-width="1"/></svg>`, `--c:${frame}`);
 };
-const back = joyBack('bp', 'עלה לעגלה', '#ff7a45', '#ffc93c', '#ffdf7e', '#d6336c'); // גב אחד לכל 54 הקלפים
+const back = joyBack('bp', 'בעגלה', '#ff7a45', '#ffc93c', '#ffdf7e', '#d6336c'); // גב אחד לכל 54 הקלפים
 if (people.length + lifts.length !== 54) throw new Error('החפיסה חייבת להיות 54 קלפים');
 
 // הדוגמאות בהוראות מחושבות מהקוד, כדי שלא תהיה בהן טעות
@@ -65,7 +65,7 @@ const example = (cards, limit, title, text, check) => {
   return `<div class="ex"><h3>${title}</h3><p>מותר ${limit}. בפנים ${cards.join(' + ')} = <b>${cards.reduce((a, b) => a + b)}</b>.</p>
   <table>${cards.map((c, i) => `<tr class="${r.out.includes(i) ? 'o' : ''}"><td>${who[i]}</td><td><b>${c}</b></td><td>${r.out.includes(i) ? 'פינה מקום' : r.taker === i ? 'נסע, ולקח את המשא שירד' : 'נסע'}</td><td><b>${r.gain[i]}</b> נק׳</td></tr>`).join('')}</table><p>${text}</p></div>`;
 };
-const rules = `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>עלה לעגלה: הוראות המשחק</title><style>${css}
+const rules = `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>בעגלה: הוראות המשחק</title><style>${css}
 @page{size:A4;margin:0}body{width:210mm;height:296mm;padding:12mm 15mm;font-size:10.6pt;line-height:1.36;overflow:hidden}
 header{background:#3a2a1c;color:#f7ecd2;border-radius:4mm;padding:4.5mm 7mm;display:flex;gap:6mm;align-items:center}
 header svg{width:19mm;height:19mm}header h1{font-size:36pt;line-height:1;color:#e9c46a;flex:1}header div{text-align:left;font-size:11pt}
@@ -73,7 +73,7 @@ h2{font-size:15pt;margin:3.4mm 0 .8mm;color:#7a2f2a}h3{font-size:12pt;margin-bot
 .key{background:#f3dfae;border-radius:3mm;padding:3mm 5mm;margin-top:2.5mm;display:grid;gap:1mm}
 .exs{display:grid;grid-template-columns:1fr 1fr;gap:5mm}.ex{border:.4mm solid #cdb88a;border-radius:3mm;padding:3mm;font-size:10.2pt}
 table{width:100%;border-collapse:collapse;margin:1mm 0}td{border-top:.25mm solid #e4d5b2;padding:.6mm 0}.o td{color:#a03325}
-</style></head><body><header>${WHEEL('#e9c46a')}<h1>עלה לעגלה</h1><div>2 עד 6 שחקנים<br>מגיל 7, כ-10 דקות<br>54 קלפים</div></header>
+</style></head><body><header>${WHEEL('#e9c46a')}<h1>בעגלה</h1><div>2 עד 6 שחקנים<br>מגיל 7, כ-10 דקות<br>54 קלפים</div></header>
 <p class="lead">שבעה מגדולי ישראל, עגלה אחת. כשהיא עמוסה מדי, בעל המשא הכבד מפנה מקום, ובעל המשא הקל לוקח את המשא שלו.</p>
 <p style="margin-top:1.5mm"><b>המספר בקלף הוא משקל המשא בלבד.</b> הוא לא דירוג של גדולי ישראל.</p>
 <h2>הכנה</h2><p>כל שחקן מקבל את 7 הקלפים בצבע שלו, 1 עד 7. מערבבים את 12 קלפי התחנות, ושמים 7 מהם בערימה סגורה. ה-5 האחרים חוזרים לקופסה בלי להסתכל.</p>
@@ -87,7 +87,7 @@ ${example([6, 6, 1, 1], 10, 'שווים למעלה, שווים למטה', 'שנ�
 <h2>שני שחקנים</h2><p>מוסיפים שחקן שלישי, ״האורח״: מערבבים את 7 הקלפים של צבע נוסף, ובכל סיבוב חושפים אחד מהם. האורח נוסע, יורד, לוקח וצובר כמו כולם. אם הוא ניצח, שניכם הפסדתם.</p>
 <p style="margin-top:3mm;font-size:9pt">הדמויות מצוירות מהדמיון, ולא לפי דיוקן.</p></body></html>`;
 
-const html = (style, body) => `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>עלה לעגלה: חפיסה להדפסה</title><style>${css}${style}</style></head><body>${body}</body></html>`;
+const html = (style, body) => `<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><title>בעגלה: חפיסה להדפסה</title><style>${css}${style}</style></head><body>${body}</body></html>`;
 const marks = [0, 1, 2, 3].flatMap(i => [`left:${10.5 + i * 63}mm;top:8mm;width:0;height:7mm`, `left:${10.5 + i * 63}mm;bottom:8mm;width:0;height:7mm`, `top:${16.5 + i * 88}mm;left:3mm;width:6mm;height:0`, `top:${16.5 + i * 88}mm;right:3mm;width:6mm;height:0`]).map(s => `<i class="m" style="${s}"></i>`).join('');
 // הצבע גולש 3 מ"מ מחוץ לקלפים שבשולי הדף, כדי שחיתוך או הדפסה עם סטייה קטנה לא ישאירו פס לבן
 const sheet = list => `<section>${marks}<div class="g">${list.map((c, i) => `<div class="clip" style="clip-path:inset(${i < 3 ? -3 : -.1}mm ${i % 3 === 0 ? -3 : -.1}mm ${i > 5 ? -3 : -.1}mm ${i % 3 === 2 ? -3 : -.1}mm)">${c}</div>`).join('')}</div></section>`;
@@ -97,7 +97,7 @@ const A4 = `@page{size:A4;margin:0}section{position:relative;width:210mm;height:
   .g{position:absolute;left:10.5mm;top:16.5mm;display:grid;grid-template-columns:repeat(3,63mm)}.clip{width:63mm;height:88mm}.m{position:absolute;border-left:.2mm solid #000;border-top:.2mm solid #000}`;
 const a4 = html(A4, sheets.map(f => f + backSheet).join('')), cards = html(A4, sheets.join('')), backs = html(A4, backSheet);
 // הוראות על חצי A4: שני עותקים זהים על דף לרוחב, חותכים באמצע
-const half = `<article><header>${WHEEL('#e9c46a')}<h1>עלה לעגלה</h1><div>2 עד 6 שחקנים<br>מגיל 7, כ-10 דקות</div></header>
+const half = `<article><header>${WHEEL('#e9c46a')}<h1>בעגלה</h1><div>2 עד 6 שחקנים<br>מגיל 7, כ-10 דקות</div></header>
 <p class="lead">העגלה עמוסה מדי? בעל המשא הכבד מפנה מקום, ובעל המשא הקל לוקח את המשא שלו.</p>
 <h2>הכנה</h2><p>כל שחקן מקבל את 7 הקלפים בצבע שלו, 1 עד 7. מערבבים את 12 התחנות ושמים 7 מהן בערימה סגורה. השאר חוזרות לקופסה בלי להסתכל.</p>
 <h2>סיבוב</h2><ol><li>הופכים תחנה. המספר ליד כמות השחקנים שלכם הוא המשקל שהעגלה נושאת.</li><li>כל אחד בוחר קלף ומניח אותו הפוך. חושפים ביחד.</li><li>מחברים את המספרים. עד המשקל המותר, כולל, כולם נוסעים.</li></ol>

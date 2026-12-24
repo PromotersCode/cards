@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-test('עלה לעגלה: 54 קלפים, איור לכל דמות, ועומסים זהים לאלה שנבדקו בסימולציה', async () => {
+test('בעגלה: 54 קלפים, איור לכל דמות, ועומסים זהים לאלה שנבדקו בסימולציה', async () => {
   const { GREATS, STATIONS, COLORS } = await import('../print/mefanim/deck.mjs');
   const { scene, city } = await import('../public/lab/mefanim-art.js');
   const { VALUES, LIFTS } = await import('../print/omes/logic.mjs');
@@ -16,7 +16,7 @@ const m = require('../lib/lab/mefanim');
 const { rngOf } = require('../lib/lab/rng');
 const begin = (n, seed = 7) => { const s = { seed, rn: 0 }; return Object.assign(s, m.init(Array.from({ length: n }, (_, i) => ({ name: 'ש' + i })), {}, rngOf(s))); };
 
-test('עלה לעגלה אונליין: אותם חוקים, תחנות ועומסים כמו בקלפים המודפסים', async () => {
+test('בעגלה אונליין: אותם חוקים, תחנות ועומסים כמו בקלפים המודפסים', async () => {
   const { resolve } = await import('../print/omes/logic.mjs'), { STATIONS } = await import('../print/mefanim/deck.mjs');
   m._.STATIONS.forEach((s, i) => assert.deepEqual([s[0], s[1], ...s.slice(2)], [STATIONS[i].name, STATIONS[i].land, ...[3, 4, 5, 6].map(n => STATIONS[i][n])]));
   for (const n of [3, 4]) for (let x = 0; x < 7 ** n; x++) {
@@ -27,7 +27,7 @@ test('עלה לעגלה אונליין: אותם חוקים, תחנות ועומ
     }
   }
 });
-test('עלה לעגלה אונליין: הבחירה סודית, ומהלכים לא חוקיים נדחים', () => {
+test('בעגלה אונליין: הבחירה סודית, ומהלכים לא חוקיים נדחים', () => {
   const s = begin(3), r = rngOf(s);
   m.act(s, 0, { type: 'pick', v: 7, round: 1 }, r);
   const v = m.view(s, 1);
@@ -42,7 +42,7 @@ test('עלה לעגלה אונליין: הבחירה סודית, ומהלכים 
   assert.equal(s.phase, 'show'); assert.ok(!s.hands[0].includes(7));
   assert.throws(() => m.act(s, 1, { type: 'pick', v: 4, round: 1 }, r));
 });
-test('עלה לעגלה אונליין: כל גודל שולחן מסתיים אחרי 7 תחנות, גם כשהזמן נגמר', () => {
+test('בעגלה אונליין: כל גודל שולחן מסתיים אחרי 7 תחנות, גם כשהזמן נגמר', () => {
   for (const n of [2, 3, 4, 5, 6]) for (let seed = 1; seed <= 30; seed++) {
     const s = begin(n, seed);
     assert.equal(s.names.length, Math.max(3, n));
@@ -53,14 +53,14 @@ test('עלה לעגלה אונליין: כל גודל שולחן מסתיים א
     if (n > 2) assert.ok(m.winners(s).length);
   }
 });
-test('עלה לעגלה אונליין: תיקו נשבר לפי מספר הקלפים, והאורח יכול להביס את שניכם', () => {
+test('בעגלה אונליין: תיקו נשבר לפי מספר הקלפים, והאורח יכול להביס את שניכם', () => {
   const s = begin(2);
   Object.assign(s, { score: [10, 10, 5], cards: [2, 3, 1] }); assert.deepEqual(m.winners(s), [1]);
   Object.assign(s, { score: [10, 10, 12] }); assert.deepEqual(m.winners(s), []);
   assert.match(m.noWinner(s), /האורח ניצח/);
 });
 
-test('עלה לעגלה אונליין: כל ערכת דמויות שלמה, והבחירה משנה רק שמות ואיורים', async () => {
+test('בעגלה אונליין: כל ערכת דמויות שלמה, והבחירה משנה רק שמות ואיורים', async () => {
   const art = { gdolim: await import('../public/lab/mefanim-art.js'), time: await import('../public/lab/mefanim-time.js'), builders: await import('../public/lab/mefanim-builders.js') };
   assert.deepEqual(m.options[0].values.map(v => v.v), Object.keys(m._.SETS));
   assert.deepEqual(Object.keys(art).sort(), Object.keys(m._.SETS).sort());
@@ -78,7 +78,7 @@ test('עלה לעגלה אונליין: כל ערכת דמויות שלמה, ו�
   assert.equal(m.view(old, 0).set, 'gdolim');
 });
 
-test('עלה לעגלה מול המחשב: גודל השולחן, בלי שעון לבד, והבחירה לא מודלפת', () => {
+test('בעגלה מול המחשב: גודל השולחן, בלי שעון לבד, והבחירה לא מודלפת', () => {
   const mk = (n, bots, seed = 3) => { const s = { seed, rn: 0 }; return Object.assign(s, m.init(Array.from({ length: n }, (_, i) => ({ name: 'ש' + i })), { bots }, rngOf(s))); };
   for (const [n, bots, seats, guest] of [[1, 0, 3, false], [1, 1, 3, false], [1, 5, 6, false], [2, 0, 3, true], [2, 1, 3, false], [3, 0, 3, false], [4, 5, 6, false], [6, 3, 6, false]]) {
     const s = mk(n, bots);
@@ -95,7 +95,7 @@ test('עלה לעגלה מול המחשב: גודל השולחן, בלי שעו�
   assert.ok(m.finished(s) && s.hands.every(h => !h.length));
   Object.assign(s, { score: [1, 30, 2] }); assert.deepEqual(m.winners(s), []); assert.match(m.noWinner(s), /רובי ניצח/);
 });
-test('עלה לעגלה מול המחשב: המחשב חזק משחקן אקראי', () => {
+test('בעגלה מול המחשב: המחשב חזק משחקן אקראי', () => {
   for (const seats of [3, 6]) {
     const N = 200; let human = 0;
     for (let g = 1; g <= N; g++) {
