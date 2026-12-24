@@ -75,7 +75,7 @@ export default function mount(root, ctx) {
     }
     if (!L.steps.length) return `${sum} מתוך ${lim}: ${T().all}, וכל אחד מקבל את המשא שלו.`;
     if (L.taker != null) return `המשא הקל ביותר היה של ${L.taker === me() ? 'כם' : d.names[L.taker]}. ${L.taker === me() ? 'לקחתם' : `${d.names[L.taker]} ${L.taker < d.humans ? 'לקח/ה' : 'לקח'}`} את ${off.map(i => great(L.cards[i]).load).join(' ואת ')}: ${L.gain[L.taker]} נקודות!`.replace('של כם', 'שלכם');
-    return inside.length ? `${list(L.cards.map((_, i) => i).filter(i => !off.includes(i) && L.cards[i] === Math.min(...inside)))} שווים בתחתית, ולכן אף אחד לא לקח את מי ${T().left}.` : `${T().allOut} אף אחד לא מקבל נקודות.`;
+    return inside.length ? `${list(L.cards.map((_, i) => i).filter(i => !off.includes(i) && L.cards[i] === Math.min(...inside)))} הניחו את המשא הקל ביותר, ולכן אף אחד לא לקח את מי ${T().left}.` : `${T().allOut} אף אחד לא מקבל נקודות.`;
   }
 
   function seat(i) {
@@ -99,7 +99,7 @@ export default function mount(root, ctx) {
 
   const rules = () => h('details', { class: 'panel', open: d.round === 1 && d.phase === 'pick' }, h('summary', {}, h('b', {}, 'איך משחקים')),
     h('p', {}, `לכולם אותם 7 קלפים, וכל קלף משחקים פעם אחת. בכל ${T().stop} כולם בוחרים בסתר וחושפים ביחד. אם הסכום לא עובר את המשקל המותר, כל אחד מקבל את הנקודות של הקלף שלו.`),
-    h('p', {}, `עמוס מדי? המשא הכבד ביותר ${T().out[0]}, ושוב, עד ${T().moves}. בעל המשא הקל ביותר שנשאר לוקח את כל מי ${T().left}. שווים בראש ${T().out[2]} יחד. שווים בתחתית לא לוקחים.`),
+    h('p', {}, `עמוס מדי? המשא הכבד ביותר ${T().out[0]}, ושוב, עד ${T().moves}. בעל המשא הקל ביותר שנשאר לוקח את כל מי ${T().left}. שווים בראש ${T().out[2]} יחד. אם יותר משחקן אחד הניח את המשא הקל ביותר, אף אחד לא לוקח.`),
     h('p', {}, 'המספר מתחת לכל שחקן הוא הקלפים שנשארו לו. אחרי 7 ' + T().stops + ' הסכום הגבוה מנצח.' + (!d.guest && d.names.length > d.humans ? ' שחקני המחשב בוחרים בלי לראות מה בחרתם.' : d.guest ? ' האורח משחק קלף אקראי. אם הוא מוביל בסוף, שניכם הפסדתם.' : '')),
     h('p', { class: 'muted', style: 'margin:0' }, T().note));
 
