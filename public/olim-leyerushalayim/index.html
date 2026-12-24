@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>עולים לירושלים — משחק ידע בתלת־מימד</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="scene"></div>
+
+<header id="hud">
+  <div class="title">🏔️ עולים לירושלים</div>
+  <div id="players"></div>
+  <div id="score">⭐ 0</div>
+</header>
+
+<div id="banner" class="hidden"></div>
+
+<section id="panel">
+  <div id="panel-head">
+    <span id="turn-label">בחרו נקודת מוצא</span>
+    <span id="distance"></span>
+  </div>
+  <div id="message">מאיפה יוצאים לדרך? כל דרך מלאה בצמתים, וכל צומת דורש תשובה נכונה כדי להתקדם. הראשון שמגיע לירושלים מנצח.</div>
+  <div id="choices"></div>
+  <div id="answers" class="hidden"></div>
+  <div id="panel-foot">
+    <button id="hint" class="small hidden">💡 רמז (מוחק 2 תשובות, ‎-5⭐)</button>
+    <button id="restart" class="small">↻ משחק חדש</button>
+    <a href="../online.html" class="small" style="text-decoration:none;border-radius:12px;padding:6px 12px;font-size:13px;background:#eee5cf;color:#5b4a12;font-weight:700">→ כל המשחקים במנאטינג</a>
+    <span id="hint-text">גררו כדי לסובב את המפה · גלגלת / צביטה לזום</span>
+  </div>
+</section>
+
+<div id="win" class="hidden">
+  <div id="win-card">
+    <div id="win-emoji">🏆</div>
+    <h1 id="win-title"></h1>
+    <p id="win-text"></p>
+    <button id="win-restart">לשחק שוב</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/questions.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
