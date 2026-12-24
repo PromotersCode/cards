@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
-test('בעגלה: 60 קלפים, איור לכל דמות, 12 תחנות כמו באונליין, ורמה אתגרית בכל תחנה', async () => {
+test('בעגלה: 60 קלפים, איור לכל דמות, ורמה אתגרית בכל תחנה', async () => {
   const { GREATS, STATIONS, COLORS } = await import('../print/mefanim/deck.mjs');
   const { scene, city } = await import('../public/lab/mefanim-art.js');
   const { VALUES, LIFTS } = await import('../print/omes/logic.mjs');
@@ -19,11 +19,12 @@ const begin = (n, seed = 7) => { const s = { seed, rn: 0 }; return Object.assign
 
 test('בעגלה אונליין: אותם חוקים, תחנות ועומסים כמו בקלפים המודפסים', async () => {
   const { resolve } = await import('../print/omes/logic.mjs'), { STATIONS } = await import('../print/mefanim/deck.mjs');
+  assert.deepEqual([m._.STATIONS.length, m._.HARD.length], [STATIONS.length, STATIONS.length]);
   m._.STATIONS.forEach((s, i) => assert.deepEqual([s[0], s[1], ...s.slice(2)], [STATIONS[i].name, STATIONS[i].land, ...[3, 4, 5, 6].map(n => STATIONS[i][n])]));
   m._.HARD.forEach((row, i) => assert.deepEqual(row, [3, 4, 5, 6].map(n => STATIONS[i].hard[n])));
   for (const n of [3, 4]) for (let x = 0; x < 7 ** n; x++) {
     const cards = Array.from({ length: n }, (_, i) => Math.floor(x / 7 ** i) % 7 + 1);
-    for (const st of [0, 5, 11]) {
+    for (const st of [0, 5, 11, 17]) {
       const a = m._.resolve(cards, m._.limitOf(st, n)), b = resolve(cards, m._.limitOf(st, n));
       assert.deepEqual([a.steps.flat(), a.taker, a.gain], [b.out, b.taker, b.gain]);
     }
@@ -70,7 +71,7 @@ test('בעגלה אונליין: כל ערכת דמויות שלמה, והבחי
     const people = art[set].GREATS || art[set].PEOPLE;
     assert.deepEqual(people.map(p => p.v), [1, 2, 3, 4, 5, 6, 7]);
     assert.ok(people.every(p => p.name && p.load && p.src));
-    assert.equal(new Set(places.map(p => p[0])).size, 12);
+    assert.equal(new Set(places.map(p => p[0])).size, 18);
     for (const svg of [...people.map(p => art[set].scene(p.v)), ...places.map(p => art[set].city(p[1]))]) assert.doesNotMatch(svg, /undefined|NaN/);
     const s = { seed: 5, rn: 0 }; Object.assign(s, m.init([{ name: 'א' }, { name: 'ב' }, { name: 'ג' }], { set }, rngOf(s)));
     const v = m.view(s, 0);
