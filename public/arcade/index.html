@@ -27,15 +27,22 @@ p{line-height:1.45;margin:12px 0}
 small{color:#aad7cf;line-height:1.5}
 [hidden]{display:none}
 @media(max-height:500px) and (orientation:landscape){body{width: min(100%,130vh);padding:4px}header,footer{display:none}nav button,section{padding:4px}}
+dialog{width:min(94vw,480px);max-height:92dvh;border:1px solid #669f96;border-radius:24px;background:#123741;color:#fff7db;padding:22px;text-align:right}dialog::backdrop{background:#041720bb}dialog button{display:block;width:100%;margin:8px 0}dialog .correct,#stop:not(:disabled){background:#ffcd66;color:#21383b}dialog .wrong{background:#8a3542}dialog button:disabled{opacity:1}#skip{background:transparent;text-decoration:underline}#stats{display:flex;align-items:center;justify-content:space-between;margin:10px 0;gap:4px;font-size:15px}#stats button{font-size:15px;padding:10px}button:disabled{opacity:.7}#summary{font-size:15px;margin:6px 0 12px;white-space:pre-line}article{padding:10px 14px}@media(max-width:400px){article{padding:6px 10px}article h2{font-size:18px;margin-bottom:4px}#summary{font-size:14px;margin:4px 0}#go{padding:8px}#stats button{padding:9px 6px}#stats{font-size:14px}}#route{display:flex;gap:4px;margin-top:12px}#route span{flex:1;text-align:center;font-size:14px;padding:6px 0;border-bottom:3px solid #36616a}#route .current{color:#ffcd66;border-color:#ffcd66}#route .done{border-color:#68d6b0}details{font-size:16px;margin-top:14px;line-height:1.6}summary{cursor:pointer;color:#ffcd66}@media(max-height:500px) and (orientation:landscape){body{width:110vh}#route{display:none}#stats{margin:2px}#stats button{padding:4px}}
 </style>
 <header><h1>ארקייד ארץ ישראל</h1><a href="/online.html">כל המשחקים ←</a></header>
 <nav><button id="road">סל הביכורים</button><button id="river">זרם הירדן</button></nav>
+<div id="route"></div>
 <section><span id="score"></span><span id="progress"></span><span id="best"></span><button id="pause">השהיה</button></section>
 <main>
 <canvas width="720" height="420" aria-label="זירת המשחק"></canvas>
-<aside><article><h2 aria-live="polite"></h2><button id="go">מתחילים</button></article></aside>
+<aside><article><h2 aria-live="polite"></h2><div id="summary"></div><button id="go">מתחילים</button></article></aside>
 </main>
+<div id="stats"><span id="combo"></span><button id="stop">שאלת דרך</button><button id="sound">צליל כבוי</button></div>
 <footer><button id="left" aria-label="שמאלה">◀</button><button id="jump">קפיצה ↑</button><button id="right" aria-label="ימינה">▶</button></footer>
-<p id="how"></p><small id="story"></small>
+<p id="how"></p><p style="font-size:16px">בכל תחנה המשחק עוצר לשאלה אחת. אפשר להקדים את העצירה בלחיצה על ״עצירה לשאלה״ או Q, ואפשר לדלג בלי קנס.</p><small id="story"></small>
+<details><summary>איך צוברים נקודות?</summary>כל פרי או שער שווים 10 נקודות. אחרי כל שלוש הצלחות רצופות המכפיל עולה עד פי 4. פספוס או התנגשות מאפסים את הרצף. פרי גבוה או מעבר מדויק במרכז השער מוסיפים 5 נקודות לפני ההכפלה. תשובה נכונה שווה 50 נקודות ומעניקה מגן מפגיעה אחת. בסיום המסלול תקבלו 20 נקודות לכל לב שנותר.</details>
+<dialog aria-labelledby="question"><small id="place"></small><h2 id="question" tabindex="-1"></h2><div id="answers"></div><p id="feedback" aria-live="polite"></p><small id="source"></small><button id="skip">דלגו והמשיכו</button></dialog>
+<script src="stops.js"></script>
 <script src="game.js"></script>
+<script src="journey.js"></script>
 </html>
