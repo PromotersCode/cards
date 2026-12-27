@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ארקייד ארץ ישראל</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;padding:14px;width:min(100%,850px);background:#102c37;color:#fff7db;font:18px Arial,sans-serif}
+header,nav,section,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+a{color:#a1e7da;font-size:16px}
+h1{font-size:clamp(20px,4vw,30px)}
+button{font:bold 18px Arial;color:inherit;background:#245260;cursor:pointer;padding:12px;border:0;border-radius:14px;touch-action:manipulation}
+nav button,footer button{flex:1}
+button[aria-pressed=true],#go{background:#ffcd66;color:#362817}
+button:active{transform:translateY(2px)}
+section{padding:10px 0;font-weight:bold;font-size:16px}
+#pause{font-size:15px;padding:9px}
+main{position:relative;overflow:hidden;border-radius:20px;background:#76cdd0}
+canvas{display:block;width:100%;touch-action:none}
+aside{position:absolute;inset:0;background:#09243540;display:grid;place-content:center;text-align:center}
+article{background:#102c37ed;padding:14px 26px;border-radius:18px;box-shadow:0 8px 24px #09243544}
+h2{margin:0 0 9px;font-size:22px}
+#go{width:100%}
+footer{direction:ltr;margin-top:10px}
+footer button{touch-action:none;user-select:none;background:#166961;font-size:22px}
+p{line-height:1.45;margin:12px 0}
+small{color:#aad7cf;line-height:1.5}
+[hidden]{display:none}
+@media(max-height:500px) and (orientation:landscape){body{width: min(100%,130vh);padding:4px}header,footer{display:none}nav button,section{padding:4px}}
+</style>
+<header><h1>ארקייד ארץ ישראל</h1><a href="/online.html">כל המשחקים ←</a></header>
+<nav><button id="road">סל הביכורים</button><button id="river">זרם הירדן</button></nav>
+<section><span id="score"></span><span id="progress"></span><span id="best"></span><button id="pause">השהיה</button></section>
+<main>
+<canvas width="720" height="420" aria-label="זירת המשחק"></canvas>
+<aside><article><h2 aria-live="polite"></h2><button id="go">מתחילים</button></article></aside>
+</main>
+<footer><button id="left" aria-label="שמאלה">◀</button><button id="jump">קפיצה ↑</button><button id="right" aria-label="ימינה">▶</button></footer>
+<p id="how"></p><small id="story"></small>
+<script src="game.js"></script>
+</html>
