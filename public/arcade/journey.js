@@ -34,7 +34,7 @@ function ask() {
   screen('quiz','','');
   $('aside').hidden=true;
   const [name,reference,pool]=route[stage];
-  const [question,answer,b,c,info]=pool[Math.floor(Math.random()*pool.length)];
+  const [question,answer,b,c,info,source=reference]=drawQuestion(pool,gameKey()+"-stop-"+stage);
   $('#place').textContent=name+' • 50 נקודות ומגן';
   $('#question').textContent=question;
   $('#feedback').textContent=$('#source').textContent='';
@@ -59,7 +59,7 @@ function ask() {
       if(!ok) btn.className='wrong';
       tone(ok?880:180);
       $('#feedback').textContent=(ok?'נכון! קיבלתם 50 נקודות ומגן. ':'התשובה הנכונה היא '+answer+'. ')+info;
-      $('#source').textContent=reference;
+      $('#source').textContent=source;
       $('#skip').textContent='חזרה למסלול';
       $('#skip').focus();
       hud();

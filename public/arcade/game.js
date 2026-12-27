@@ -3,21 +3,31 @@ const $ = selector => document.querySelector(selector);
 const canvas = $('canvas'), c = canvas.getContext('2d');
 const duration = 45;
 let animation, boat, state, time, points, lives, objects, next, x, y, vy, direction, target, flash, best, last;
-const recordKey = () => boat ? 'jordan-v2' : 'bikkurim-v2';
+const speedMenu = $('#speed');
+let speed = 1;
+const gameKey = () => boat ? 'jordan-v2' : 'bikkurim-v2';
+const recordKey = () => gameKey() + (speed===1 ? '' : '-'+speed);
+const secondsLeft = end => Math.ceil((end-time)/speed);
+speedMenu.onchange = () => {
+  speed = Number(speedMenu.value);
+  try { localStorage.setItem(gameKey()+'-speed',speedMenu.value); } catch {}
+  reset(boat);
+};
 
 function hud() {
   $('#combo').textContent = 'רצף '+streak+' • פי '+multiplier()+(shield?' 🛡️':'');
   $('#stop').disabled = state!=='play'||!!visited[stage];
-  const untilQuiz = Math.ceil(stage*15+8-time);
+  const untilQuiz = secondsLeft(stage*15+8);
   $('#stop').textContent = visited[stage] ? 'ידע '+correct+'/3'
     : untilQuiz<=3 ? 'שאלה בעוד '+untilQuiz+'…' : 'עצירה לשאלה';
   $('#score').textContent = '♥'.repeat(lives) + '  ' + points;
-  $('#progress').textContent = Math.ceil(duration-time) + ' שנ׳';
+  $('#progress').textContent = secondsLeft(duration) + ' שנ׳';
   $('#best').textContent = 'שיא ' + best;
 }
 function screen(mode, title, action) {
   cancelAnimationFrame(animation);
   state = mode;
+  speedMenu.disabled = mode!=='ready' && mode!=='over';
   direction = 0;
   target = null;
   $('aside').hidden = mode === 'play';
@@ -26,11 +36,19 @@ function screen(mode, title, action) {
   $('#pause').disabled = mode !== 'play';
   $('#summary').textContent=mode==='over'
     ? 'רצף שיא '+longest+' • תשובות נכונות '+correct+'/3'+'\nמסלול '+(points-correct*50-lives*20)+' • ידע '+correct*50+' • לבבות '+lives*20
-    : mode==='ready'?'שלוש תחנות • 45 שניות • שאלות לבחירה':'';
+    : mode==='ready'?'שלוש תחנות • '+secondsLeft(duration)+' שניות • שאלות לבחירה':'';
   hud();
 }
 function reset(water) {
-  boat = water;
+  if(boat!==water){
+    boat=water;
+    speed=1;
+    try {
+      const saved=localStorage.getItem(gameKey()+'-speed');
+      if([...speedMenu.options].some(option=>option.value===saved)) speed=Number(saved);
+    } catch {}
+  }
+  speedMenu.value=String(speed);
   journey();
   best = 0;
   try { best = Number(localStorage.getItem(recordKey())) || 0; } catch {}
@@ -180,7 +198,13 @@ function step(dt) {
 }
 function frame(now) {
   if (state !== 'play') return;
-  step(Math.max(0,Math.min(0.04,(now-last)/1000)));
+  // Keep collision and jump steps small even at turbo speed.
+  let remaining = Math.min(0.1,(now-last)/1000)*speed;
+  while(remaining>0 && state==='play'){
+    const dt=Math.min(remaining,1/90);
+    step(dt);
+    remaining-=dt;
+  }
   last = now;
   draw();
   if (state === "play") animation = requestAnimationFrame(frame);
@@ -388,7 +412,7 @@ function draw() {
     }
   }
   renderEffects();
-  const countdown=Math.ceil(stage*15+8-time);
+  const countdown=secondsLeft(stage*15+8);
   if(state==='play' && !visited[stage] && countdown<=3){
     box(275,52,170,29,'#ffcf69');
     c.fillStyle='#143441';
