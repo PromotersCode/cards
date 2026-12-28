@@ -2,6 +2,8 @@ import {h} from './common.js';
 const ids=['shelf','map','letter'];
 const labels={shelf:'ספר',map:'מפה',letter:'מכתב'};
 const CSS=`
+.manor3 .m3-compass{position:absolute;left:50%;top:16px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;z-index:3;direction:rtl;background:#22241be8;border:1px solid #e6cb866e;color:#ffe19a;border-radius:24px;padding:6px 11px;pointer-events:none;font-size:.78rem;box-shadow:0 4px 12px #0005}.manor3 .m3-compass[hidden]{display:none}.manor3 .m3-compass b{display:block;font-size:1.4rem;line-height:1;color:#ffd87d}.manor3 .m3-rescue{color:#e5ca87;font-size:.76rem}.manor3 .m3-reward{display:grid;gap:8px;margin-top:12px}.manor3 .m3-reward button{text-align:right;line-height:1.5}.manor3 .m3-reward small{display:block;font-weight:400;color:#dbd2bd}.manor3 .m3-reward .m3-primary small{color:#403522}@media(max-width:650px){.manor3 .m3-compass{top:65px;font-size:.68rem}}
+
 .manor3{--gold:#e6cb86;--ink:#f8efde;--muted:#c9c1ad;--surface:#1f211c;--line:#ffffff1e;color:var(--ink);background:#151712;overflow:hidden;border:1px solid #4b4637;border-radius:18px;box-shadow:0 13px 40px #0006;direction:rtl}
 .manor3 *{box-sizing:border-box}
 .manor3 .m3-banner{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px 18px;background:linear-gradient(115deg,#23291f,#332b20);border-bottom:1px solid #6b59463d}
@@ -61,38 +63,41 @@ const CSS=`
 `;
 function style(){if(!document.getElementById('manor3-style'))document.head.append(h('style',{id:'manor3-style'},CSS));}
 export default function createManor3(root,api){
- style();let state=null,world=null,selected=null,order=[],pin='',pending=false,localError='',fallback=null,loadingError=false;
+ style();let state=null,world=null,selected=null,order=[],pin='',pending=false,localError='',fallback=null,loadingError=false,clockOffset=0,autoBusy=false,lastAuto=0;
  const banner=h('header',{class:'m3-banner'}),stage=h('div',{class:'m3-stage'}),loc=h('div',{class:'m3-location','aria-live':'polite'}),prompt=h('div',{class:'m3-prompt'}),overlay=h('div',{class:'m3-overlay'}),footer=h('div',{class:'m3-footer'});
  const coarse=matchMedia('(pointer:coarse)').matches;
  const guide=h('div',{class:'m3-guide'},coarse?'גררו כדי להביט · געו ברצפה כדי ללכת':'WASD / חצים לתנועה',h('div',{},h('span',{},coarse?'אפשר גם להשתמש בידית התנועה':'גררו את המבט · לחצו על הרצפה')));
+ const arrow=h('b',{'aria-hidden':'true'},'↑'),compass=h('div',{class:'m3-compass',hidden:true},arrow,'עקבו אחר חצי הזהב');
+ const rescueStatus=h('span',{class:'m3-rescue','aria-live':'off'});
  const progress=h('progress',{max:1,value:0,'aria-label':'טעינת הווילה'}),loader=h('div',{class:'m3-loading'},h('h2',{},'פותחים את דלתות הווילה'),h('p',{},'טוענים את הבית, הרהיטים והתאורה שנוצרו ב-Blender.'),progress);
  const pad=h('div',{class:'m3-pad','aria-label':'ידית תנועה'},h('div',{class:'m3-pad-knob'}));
  const help=h('div',{class:'m3-help'},h('button',{type:'button',onclick:()=>{selected='help';world?.pause(true);drawPanel();}},'איך זזים?'));
- stage.append(loc,guide,h('div',{class:'m3-cross','aria-hidden':'true'}),prompt,pad,help,overlay,loader);
+ stage.append(loc,guide,compass,h('div',{class:'m3-cross','aria-hidden':'true'}),prompt,pad,help,overlay,loader);
  root.replaceChildren(h('div',{class:'manor3'},banner,stage,footer));
  function close(){selected=null;order=[];pin='';localError='';drawPanel();world?.pause(false);world?.focus();}
  function inspect(id){if(!state||state.data.over)return;selected=id;order=[];pin='';localError='';world?.pause(true);drawPanel();}
  async function send(a){
   if(pending||!state||state.data.over)return;
   pending=true;localError='';drawPanel();
-  try{await api.act(a);if(a.type==='answer'&&a.id==='map')order=[];if(a.type==='unlock')pin='';}
+  try{await api.act(a);if(a.type==='answer')order=[];if(a.type==='unlock')pin='';if(a.type==='rescue_reward'||a.type==='rescue_skip')close();}
   catch(e){localError=e?.message||'לא הצלחנו לעדכן את המסע. נסו שוב.';}
   finally{pending=false;drawPanel();}
  }
  function openClassic(){
   if(fallback||!state)return;
   loader.replaceChildren(h('h2',{},'טוענים את גרסת התמונות…'));
-  world?.dispose();
-  import('./manor.js?v=2').then(m=>{fallback=m.default(root,api);fallback.update(state);}).catch(()=>{loader.replaceChildren(h('p',{},'לא ניתן היה לטעון את המשחק. רעננו את הדף.'));});
+  world?.dispose();clearInterval(rescueTimer);
+  import('./manor.js?v=4').then(m=>{fallback=m.default(root,api);fallback.update(state);}).catch(()=>{loader.replaceChildren(h('p',{},'לא ניתן היה לטעון את המשחק. רעננו את הדף.'));});
  }
  const begin=async()=>{
   try{
-   const m=await import('./manor-world.js?v=3');
+   const m=await import('./manor-world.js?v=4');
    world=await m.createWorld(stage,{
     loading:v=>{progress.value=v;},
     move:to=>api.act({type:'move',to}),
     inspect,
     location:()=>drawHUD(),
+    direction:a=>{compass.hidden=a===null;if(a!==null)arrow.style.transform='rotate('+(-a*180/Math.PI)+'deg)';},
     prompt:t=>{if(prompt.textContent!==t)prompt.textContent=t;}
    });
    loader.remove();if(state)world.update(state);world.focus();
@@ -102,12 +107,36 @@ export default function createManor3(root,api){
   }
  };
  begin();
+ function serverNow(){return Date.now()+clockOffset;}
+ function rescueTick(){
+  if(!root.isConnected){clearInterval(rescueTimer);return;}
+  if(!state||fallback||!world||loadingError||document.hidden||state.data.over)return;
+  const d=state.data,r=d.rescue;if(!r)return;
+  if(d.mission?.arrived){rescueStatus.textContent='הגעתם ליעד';return;}
+  if(r.guiding){rescueStatus.textContent='חצי הכוונה פעילים';return;}
+  if(r.phase==='waiting')rescueStatus.textContent='שאלת דרך בעוד '+Math.max(0,Math.ceil((r.nextAt-serverNow())/1000))+' שנ׳';
+  else rescueStatus.textContent='שאלת דרך זמינה';
+  if(selected||pending||autoBusy||performance.now()-lastAuto<3000)return;
+  if(r.phase==='question'||r.phase==='reward'){inspect('rescue');return;}
+  if(r.phase==='waiting'&&serverNow()>=r.nextAt){
+   autoBusy=true;lastAuto=performance.now();inspect('rescue');
+   send({type:'rescue_open',mission:d.mission.id}).finally(()=>{autoBusy=false;if(state?.data.rescue?.phase==='waiting'&&!state?.data.feedback?.id){close();}});
+  }
+ }
+ const rescueTimer=setInterval(rescueTick,800);
+ function skipRescue(){
+  if(pending)return;
+  const r=state?.data.rescue,m=state?.data.mission;
+  if(!r||!m||!['question','reward'].includes(r.phase)){close();return;}
+  send({type:'rescue_skip',mission:m.id});
+ }
+
  function drawHUD(){
   if(!state||fallback)return;
   const d=state.data,m=d.mission;
   banner.replaceChildren(h('div',{},h('div',{class:'m3-kicker'},'הווילה של מנאטינג · מסע הסודות בתלת־ממד'),h('h1',{},d.over?'תיבת הסודות נפתחה!':m?.title||'מסע הסודות'),h('p',{},d.over?'המסע הושלם!':m?.clue||'')),h('div',{class:'m3-mission-count'},d.over?'✓ הושלם':m?.arrived?'✓ החדר נמצא':'משימה '+(d.solved+1)+' מתוך 4',h('progress',{class:'m3-progress',max:3,value:d.solved}),d.solved+' מתוך 3 רמזים'));
-  loc.replaceChildren(h('small',{},'אתם נמצאים'),h('strong',{},d.locationName||'מבואת הווילה'));
-  footer.replaceChildren(h('div',{class:'m3-journal'},'יומן המסע:',...ids.map(id=>h('span',{class:'m3-token'+(d.tasks[id].solved?' found':'')},labels[id],h('b',{},d.tasks[id].digit??'—')))),h('div',{class:'m3-count'},'חדרים שגיליתם '+d.discovered+'/3 · '+state.players.length+' חוקרים'));
+  loc.replaceChildren(h('small',{},['upperstudy','salon','landing'].includes(d.location)?'קומה א׳':d.location==='stairs'?'בין הקומות':'קומת הכניסה'),h('strong',{},d.locationName||'מבואת הווילה'));
+  footer.replaceChildren(h('div',{class:'m3-journal'},'יומן המסע:',...ids.map(id=>h('span',{class:'m3-token'+(d.tasks[id].solved?' found':'')},labels[id],h('b',{},d.tasks[id].digit??'—')))),h('div',{class:'m3-count'},'רמה: '+(d.difficultyName||'בינוני')+' · '+d.discovered+'/5 חדרים · '+state.players.length+' חוקרים',h('div',{},rescueStatus)));
  }
  function button(label,fn,primary=false,disabled=false){return h('button',{type:'button',class:primary?'m3-primary':'m3-secondary',disabled:pending||disabled,onclick:fn},label);}
  function drawPanel(){
@@ -118,7 +147,19 @@ export default function createManor3(root,api){
   let title='',body=null;
   if(d.over){title='פתחתם את תיבת הסודות!';body=h('div',{},h('div',{class:'m3-code'},'✦'),h('p',{},'כל שלוש החידות נמצאו ונפתרו. הצלחתם לחבר את הקוד ולפתוח את התיבה!'),h('p',{},'אפשר להתחיל שוב באמצעות כפתור המשחק החוזר מתחת לווילה.'));}
   else if(selected==='help'){
-   title='חקירת הווילה';body=h('div',{},h('p',{},coarse?'• געו ברצפה או בדלת כדי ללכת אליה. גררו את התמונה כדי לסובב את הראש. אפשר להשתמש בידית העגולה כדי ללכת לכל כיוון.':'• לחצו על הרצפה או על דלת כדי להתקדם. גררו בעכבר כדי להביט מסביב, או השתמשו ב-WASD לתנועה ובחצים לסיבוב.'),h('p',{},'• הדלתות נפתחות כשמתקרבים אליהן. אין מעבר דרך קירות או דלתות נעולות.'),h('p',{},'• התקרבו לחפץ ולחצו עליו כדי לגלות את החידה. המסע והחידות משותפים לשחקנים.'),h('div',{class:'m3-actions'},button('חזרה למסע',close,true),button('גרסת התמונות',openClassic)));
+   title='חקירת הווילה';body=h('div',{},h('p',{},coarse?'• געו ברצפה או בדלת כדי ללכת אליה. גררו את התמונה כדי לסובב את הראש. אפשר להשתמש בידית העגולה כדי ללכת לכל כיוון.':'• לחצו על הרצפה או על דלת כדי להתקדם. גררו בעכבר כדי להביט מסביב, או השתמשו ב-WASD לתנועה ובחצים לסיבוב.'),h('p',{},'• הדלתות נפתחות כשמתקרבים אליהן. אפשר לעלות במדרגות ולרדת בחזרה. אין מעבר דרך קירות או דלתות נעולות.'),h('p',{},'• התקרבו לחפץ ולחצו עליו כדי לגלות את החידה. המסע והחידות משותפים לשחקנים.'),h('p',{},'• אם לא מצאתם את החדר בזמן, שאלת דרך תופיע. תשובה נכונה מזכה בחצים או בקפיצה אל הכניסה.'),h('div',{class:'m3-actions'},button('חזרה למסע',close,true),button('גרסת התמונות',openClassic)));
+  }
+  else if(selected==='rescue'){
+   const r=d.rescue,m=d.mission;title='קפיצת הדרך';
+   if(m?.arrived){close();return;}
+   if(r?.phase==='reward'){
+    body=h('div',{},h('p',{},'מצוין! הרווחתם עזרה במסע. בחרו איך להמשיך:'),h('div',{class:'m3-reward'},
+      h('button',{class:'m3-primary',disabled:pending,onclick:()=>send({type:'rescue_reward',mission:m.id,reward:'jump'})},'✦ קפיצת הדרך',h('small',{},'הגיעו סמוך לכניסה לחדר, והמשיכו משם ברגל.')),
+      h('button',{class:'m3-secondary',disabled:pending,onclick:()=>send({type:'rescue_reward',mission:m.id,reward:'guide'})},'↑ חצי זהב',h('small',{},'המשיכו לחקור בעצמכם עם נתיב מסומן על הרצפה.'))));
+   }else if(r?.phase==='question'){
+    body=h('div',{},h('p',{},'עוד לא מצאתם את החדר? תשובה נכונה תעניק קפיצת דרך או מסלול מואר.'),h('p',{},r.question),
+      h('div',{class:'m3-choices'},r.options.map(opt=>button(opt,()=>send({type:'rescue_answer',mission:m.id,token:r.token,answer:opt})))),h('div',{class:'m3-actions'},button('אמשיך לחפש בעצמי',skipRescue)));
+   }else body=h('div',{},h('p',{},d.feedback?.id==='rescue'?d.feedback.text:pending?'מכינים שאלת דרך…':'אפשר להמשיך לחפש את החדר.'),!pending?button('המשך המסע',close,true):null);
   }
   else if(selected==='chest'){
    title='תיבת הסודות';
@@ -135,15 +176,15 @@ export default function createManor3(root,api){
    if(t.solved){body=h('div',{},h('p',{},'נמצאה ספרה! הספרה נשמרה ביומן של כל השחקנים.'),h('div',{class:'m3-code'},t.digit),button('המשך למשימה הבאה',close,true));}
    else if(!t.question||!d.mission?.arrived||d.mission.id!==selected){body=h('div',{},h('p',{},'עדיין לא הגיע הזמן לפתוח את החידה הזו. המשיכו לחפש את החדר הנדרש במשימה הנוכחית.'),button('המשך המסע',close,true));}
    else if(t.kind==='choice'){body=h('div',{},h('p',{},t.question),t.poem?h('div',{class:'m3-paper'},t.poem.map(line=>h('div',{},line))):null,h('div',{class:'m3-choices'},t.options.map(opt=>button(opt,()=>send({type:'answer',id:selected,answer:[opt]})))),h('div',{class:'m3-actions'},button('קבלת רמז',()=>send({type:'hint',id:selected}))));}
-   else{body=h('div',{},h('p',{},t.question),h('div',{class:'m3-order','aria-live':'polite'},order.length?order.map((x,i)=>h('span',{},(i+1)+'. '+x)):h('span',{class:'empty'},'בחרו תחנה ראשונה')),h('div',{class:'m3-choices'},t.options.map(opt=>button(opt,()=>{order.push(opt);drawPanel();},false,order.includes(opt)))),h('div',{class:'m3-actions'},button('בדיקת הסדר',()=>send({type:'answer',id:selected,answer:order.slice()}),true,order.length!==t.options.length),button('ביטול בחירה',()=>{order.pop();drawPanel();},false,!order.length),button('קבלת רמז',()=>send({type:'hint',id:selected}))));}
+   else{body=h('div',{},h('p',{},t.question),h('div',{class:'m3-order','aria-live':'polite'},order.length?order.map((x,i)=>h('span',{},(i+1)+'. '+x)):h('span',{class:'empty'},'בחרו את הפריט הראשון')),h('div',{class:'m3-choices'},t.options.map(opt=>button(opt,()=>{order.push(opt);drawPanel();},false,order.includes(opt)))),h('div',{class:'m3-actions'},button('בדיקת הסדר',()=>send({type:'answer',id:selected,answer:order.slice()}),true,order.length!==t.options.length),button('ביטול בחירה',()=>{order.pop();drawPanel();},false,!order.length),button('קבלת רמז',()=>send({type:'hint',id:selected}))));}
   }
-  overlay.replaceChildren(h('section',{class:'m3-panel',role:'dialog','aria-modal':'true','aria-label':title},h('div',{class:'m3-panelhead'},h('h2',{},title),!d.over?h('button',{class:'m3-close',type:'button','aria-label':'סגירה',onclick:close},'×'):null),body,
+  overlay.replaceChildren(h('section',{class:'m3-panel',role:'dialog','aria-modal':'true','aria-label':title},h('div',{class:'m3-panelhead'},h('h2',{},title),!d.over?h('button',{class:'m3-close',type:'button','aria-label':'סגירה',disabled:pending,onclick:selected==='rescue'?skipRescue:close},'×'):null),body,
     (localError||feedback)&&!d.over?h('div',{class:'m3-feedback '+(localError||feedback?.ok===false?'bad':feedback?.ok===true?'good':''),role:'status'},localError||feedback.text):null,
     pending?h('p',{role:'status'},'בודקים…'):null));
  }
  return {update:v=>{
-   state=v;if(fallback){fallback.update(v);return;}
-   drawHUD();world?.update(v);if(didFinish(v))world?.pause(true);drawPanel();
+   const old=state;state=v;if(Number.isFinite(v.now))clockOffset=v.now-Date.now();if(old?.data.mission?.id!==v.data.mission?.id&&selected==='rescue')close();if(fallback){fallback.update(v);return;}
+   drawHUD();world?.update(v);rescueTick();if(didFinish(v))world?.pause(true);drawPanel();
  }};
  function didFinish(v){return v.data.over;}
 }

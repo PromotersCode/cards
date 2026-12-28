@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { gunzipSync } from 'three/examples/jsm/libs/fflate.module.js';
-import { DOORS,TARGETS,SPAWN,zoneAt,walkable,slide,route,nearestWalkable,targetApproach } from './manor-nav.mjs';
+import { DOORS,PASSAGES,TARGETS,SPAWN,JUMP_NEAR,floorHeight,zoneAt,walkable,slide,route,nearestWalkable,targetApproach } from './manor-nav.mjs';
 const V=THREE.Vector3;
 const world=(x,y,z=0)=>new V(x,z,-y);
 const ease=(a,b,k)=>a+(b-a)*k;
@@ -66,6 +66,9 @@ export async function createWorld(host,callbacks){
   const mesh=new THREE.Mesh(new THREE.BoxGeometry(.22,2.35,1.23),hidden);
   mesh.position.copy(world(d.x,d.y,1.17));mesh.userData={kind:'door',item:d};interaction.add(mesh);hitboxes.push(mesh);
  }
+ for(const d of PASSAGES){
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(d.w,d.h,d.d),hidden);mesh.position.copy(world(d.x,d.y,d.z));mesh.userData={kind:'passage',item:d};interaction.add(mesh);hitboxes.push(mesh);
+ }
  for(const t of TARGETS){
   const mesh=new THREE.Mesh(new THREE.BoxGeometry(t.w,t.h,t.d),hidden);
   mesh.position.copy(world(t.x,t.y,t.z));mesh.userData={kind:'target',item:t};interaction.add(mesh);hitboxes.push(mesh);
@@ -75,8 +78,15 @@ export async function createWorld(host,callbacks){
  hintSprite.scale.set(.31,.31,1);hintSprite.visible=false;scene.add(hintSprite);
  const floorMark=new THREE.Mesh(new THREE.RingGeometry(.14,.18,32),new THREE.MeshBasicMaterial({color:0xf2d087,transparent:true,opacity:.75,side:THREE.DoubleSide,depthWrite:false}));
  floorMark.rotation.x=-Math.PI/2;floorMark.visible=false;scene.add(floorMark);
+ // Gold directional arrows are real world meshes hovering just above each floor/stair.
+ const arrowShape=new THREE.Shape();arrowShape.moveTo(-.12,-.32);arrowShape.lineTo(.12,-.32);arrowShape.lineTo(.12,.02);arrowShape.lineTo(.29,.02);arrowShape.lineTo(0,.38);arrowShape.lineTo(-.29,.02);arrowShape.lineTo(-.12,.02);arrowShape.closePath();
+ const arrowGeom=new THREE.ShapeGeometry(arrowShape);arrowGeom.rotateX(-Math.PI/2);
+ const arrowMat=new THREE.MeshBasicMaterial({color:0xffdc75,transparent:true,opacity:.86,side:THREE.DoubleSide,depthWrite:false});
+ const arrows=Array.from({length:7},()=>{const a=new THREE.Mesh(arrowGeom,arrowMat);a.visible=false;scene.add(a);return a;});
+ let guidePath=[],guideAt=0,guideStart=null,guideMission=null;
+
  async function load(zone){
-  const res=await fetch('/manor3d/'+zone+'.glb.gz?v=3');
+  const res=await fetch('/manor3d/'+(zone==='hall'?'hall-v4':zone)+'.glb.gz?v=4');
   if(!res.ok)throw new Error('טעינת חלק מהווילה נכשלה');
   let b=new Uint8Array(await res.arrayBuffer());
   if(b[0]===31&&b[1]===139)b=gunzipSync(b);
@@ -94,9 +104,9 @@ export async function createWorld(host,callbacks){
    };
    o.material=Array.isArray(old)?old.map(get):get(old);
   });
-  callbacks.loading(++loads/4);
+  callbacks.loading(++loads/5);
  }
- try{await Promise.all(['hall','library','maproom','study'].map(load));}
+ try{await Promise.all(['hall','library','maproom','study','upper'].map(load));}
  catch(e){renderer.dispose();canvas.remove();throw e;}
  scene.updateMatrixWorld(true);
  const resized=()=>{const w=host.clientWidth,h=host.clientHeight;if(w>0&&h>0){renderer.setSize(w,h,false);cam.aspect=w/h;cam.fov=Math.min(94,Math.max(64,THREE.MathUtils.radToDeg(2*Math.atan(Math.tan(THREE.MathUtils.degToRad(39))/cam.aspect))));cam.updateProjectionMatrix();}};
@@ -110,15 +120,18 @@ export async function createWorld(host,callbacks){
   if(!state||zoneAt(pos.x,pos.y)!==serverZone)return;
   try{const key=storageKey();if(key)sessionStorage.setItem(key,JSON.stringify({x:pos.x,y:pos.y,yaw:goalYaw,pitch:goalPitch,startedAt:state.data.startedAt}));}catch{}
  };
- const resetTo=z=>{
-  pos={...SPAWN[z]||SPAWN.hall1};yaw=goalYaw=pos.yaw||0;pitch=goalPitch=-.035;walking=[];onArrive=null;floorMark.visible=false;
+ const resetTo=(z,near=null)=>{
+  pos={...(near||SPAWN[z]||SPAWN.hall1)};yaw=goalYaw=pos.yaw||0;pitch=goalPitch=-.035;walking=[];onArrive=null;floorMark.visible=false;
  };
  function update(v){
   const old=state;state=v;serverZone=v.data.location||'hall1';
   if(firstUpdate||old?.data.startedAt!==v.data.startedAt){
    firstUpdate=false;resetTo(serverZone);
    try{const s=JSON.parse(sessionStorage.getItem(storageKey())||'null');if(s&&s.startedAt===v.data.startedAt&&walkable(s.x,s.y)&&zoneAt(s.x,s.y)===serverZone){pos={x:s.x,y:s.y};yaw=goalYaw=s.yaw||0;pitch=goalPitch=s.pitch||0;}}catch{}
+  }else if(v.data.rescue?.jumpSeq!==(old?.data.rescue?.jumpSeq||0)&&v.data.rescue?.jumpTarget){
+   resetTo(serverZone,JUMP_NEAR[v.data.rescue.jumpTarget]);save();show('קפיצת הדרך! הכניסה לחדר נמצאת ממש לידכם.',3600);
   }else if(!zonePending&&zoneAt(pos.x,pos.y)!==serverZone)resetTo(serverZone);
+  if(old?.data.mission?.id!==v.data.mission?.id||old?.data.rescue?.guiding!==v.data.rescue?.guiding){guideAt=0;guidePath=[];guideStart=null;}
   if(v.data.over){walking=[];onArrive=null;}
   callbacks.location(serverZone);
  }
@@ -128,7 +141,7 @@ export async function createWorld(host,callbacks){
   const start={x:pos.x,y:pos.y};
   const path=route(start,q);
   if(!path.length){if(Math.hypot(pos.x-q.x,pos.y-q.y)<.12){after?.();return true;}show('אין מעבר מכאן. חפשו את הדלת או מעבר פנוי.');return false;}
-  walking=path;onArrive=after;floorMark.position.copy(world(q.x,q.y,.063));floorMark.visible=true;return true;
+  walking=path;onArrive=after;floorMark.position.copy(world(q.x,q.y,floorHeight(q.x,q.y)+.085));floorMark.visible=true;return true;
  }
  function face(x,y){goalYaw=Math.atan2(-(x-pos.x),y-pos.y);goalPitch=-.035;}
  function doDoor(d){
@@ -138,6 +151,12 @@ export async function createWorld(host,callbacks){
   const inside=from===d.id;
   const dest={x:inside?d.sign*1.85:d.sign*3.45,y:d.y};
   navigate(dest,()=>{face(inside?0:d.sign*11,d.y);show(inside?'חזרתם למסדרון':'נכנסתם לחדר',1200);});
+ }
+ function doPassage(d){
+  const from=zoneAt(pos.x,pos.y);
+  if(from!==d.from&&from!==d.to){show('התקרבו אל הפתח');return;}
+  const q=from===d.from?d.entry:d.exit;
+  navigate(q,()=>show(d.id==='stairs'?'אפשר להמשיך לעלות במדרגות':'עברתם דרך הפתח',1300));
  }
  function doTarget(t){
   if(zoneAt(pos.x,pos.y)!==t.room||serverZone!==t.room){show('כדי לבדוק את החפץ צריך להיכנס לחדר');return;}
@@ -152,6 +171,7 @@ export async function createWorld(host,callbacks){
   const ob=ray.intersectObjects(hitboxes,false).filter(hit=>{
    const item=hit.object.userData.item;
    if(hit.object.userData.kind==='target')return item.room===zoneAt(pos.x,pos.y);
+   if(hit.object.userData.kind==='passage')return [item.from,item.to].includes(zoneAt(pos.x,pos.y));
    return true;
   });
   const solid=ray.intersectObjects(rayMeshes.filter(o=>models[o.userData.manorZone].visible),false)[0];
@@ -165,8 +185,9 @@ export async function createWorld(host,callbacks){
   const pick=getHits(nx,ny);
   if(pick.kind==='door'){doDoor(pick.item);return;}
   if(pick.kind==='target'){doTarget(pick.item);return;}
+  if(pick.kind==='passage'){doPassage(pick.item);return;}
   // Ground itself is the navigation surface, not a list of room buttons.
-  if(pick.solid&&pick.solid.point.y<.24){
+  if(pick.solid&&Math.abs(pick.solid.point.y-floorHeight(pick.solid.point.x,-pick.solid.point.z))<.24){
    const p=pick.solid.point,goal=nearestWalkable(p.x,-p.z,.45);if(goal)navigate(goal);else show('המקום הזה חסום');
   }else if(pick.solid){show('לחצו על הרצפה כדי להתקדם, או גררו כדי להסתכל מסביב.',1800);}
  }
@@ -195,7 +216,7 @@ export async function createWorld(host,callbacks){
   const k=e.key.toLowerCase();
   if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','q','e',' ','enter'].includes(k)||['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE'].includes(e.code)){
    e.preventDefault();
-   if(k===' '||k==='enter'){const hit=getHits(0,0);if(hit.kind==='door')doDoor(hit.item);if(hit.kind==='target')doTarget(hit.item);return;}
+   if(k===' '||k==='enter'){const hit=getHits(0,0);if(hit.kind==='door')doDoor(hit.item);if(hit.kind==='target')doTarget(hit.item);if(hit.kind==='passage')doPassage(hit.item);return;}
    const kk={KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',KeyQ:'q',KeyE:'e'}[e.code]||k;
    keys.add(kk);stopPath();
   }
@@ -249,13 +270,14 @@ export async function createWorld(host,callbacks){
   }
   yaw=wrap(yaw+wrap(goalYaw-yaw)*Math.min(1,dt*13));pitch=ease(pitch,goalPitch,Math.min(1,dt*12));
   const head=THREE.MathUtils.clamp(Math.sin(walkTime*10)*.018,-.018,.018);
-  cam.position.copy(world(pos.x,pos.y,1.67+(walking.length||keys.size||Math.hypot(touchMove.x,touchMove.y)>.1?head:0)));
+  cam.position.copy(world(pos.x,pos.y,floorHeight(pos.x,pos.y)+1.67+(walking.length||keys.size||Math.hypot(touchMove.x,touchMove.y)>.1?head:0)));
   cam.rotation.set(pitch,yaw,0,'YXZ');cam.updateMatrixWorld();
   // Rooms behind opaque walls need not be drawn. Keep the corridor and the current
   // room, plus any open doorway, live in the same world coordinate system.
   const currentRoom=roomOf(zoneAt(pos.x,pos.y));
   for(const k of ['library','maproom','study'])models[k].visible=currentRoom===k||Math.abs(doorsOpen.get(k)||0)>.035||DOORS.some(d=>d.id===k&&Math.abs(pos.y-d.y)<1.65&&Math.abs(pos.x-d.x)<2.2);
-  const target=TARGETS.find(t=>t.id===state?.data.mission?.id&&serverZone===t.room);
+  models.upper.visible=currentRoom==='hall'||pos.y>5.5;
+ const target=TARGETS.find(t=>t.id===state?.data.mission?.id&&serverZone===t.room&&state?.data.mission?.room===t.room);
   hintSprite.visible=!!target&&!state?.data.over;
   if(target){
    hintSprite.position.copy(world(target.x,target.y,target.z+((target.id==='letter'||target.id==='chest') ? .15 : 0)));
@@ -269,9 +291,27 @@ export async function createWorld(host,callbacks){
    const pick=getHits(0,0);let msg='';
    if(pick.kind==='door'&&Math.hypot(pos.x-pick.item.x,pos.y-pick.item.y)<5)msg=pick.item.active?'לחצו על הדלת כדי לעבור':'דלת נעולה';
    else if(pick.kind==='target')msg=pick.item.label+' · לחצו כדי לבדוק';
+   else if(pick.kind==='passage')msg=pick.item.id==='stairs'||pick.item.id==='landing'?'לחצו על המדרגות כדי להתקדם':'לחצו כדי לעבור בפתח';
    else if(walking.length)msg='הולכים…';
    callbacks.prompt(msg);
   }
+  // Recompute a collision-safe route as the player moves. The arrow trail follows
+  // actual waypoints and climbs the same staircase rather than pointing through walls.
+  const guiding=state?.data.rescue?.guiding&&!state?.data.over&&state?.data.mission?.room;
+  if(guiding){
+   if(!guideStart||now-guideAt>650&&Math.hypot(pos.x-guideStart.x,pos.y-guideStart.y)>.42||guideMission!==guiding){
+    guideAt=now;guideStart={x:pos.x,y:pos.y};guideMission=guiding;guidePath=route(guideStart,SPAWN[guiding]||SPAWN.hall1);
+   }
+   const path=[{x:pos.x,y:pos.y},...guidePath];let segment=0,offset=.8;
+   for(const arrow of arrows){
+    while(segment<path.length-1){const a=path[segment],b=path[segment+1],len=Math.hypot(b.x-a.x,b.y-a.y);if(offset<=len)break;offset-=len;segment++;}
+    if(segment>=path.length-1){arrow.visible=false;continue;}
+    const a=path[segment],b=path[segment+1],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),t=offset/Math.max(.001,len),x=a.x+dx*t,y=a.y+dy*t;
+    arrow.visible=true;arrow.position.copy(world(x,y,floorHeight(x,y)+.20));arrow.rotation.y=Math.atan2(-dx,dy);offset+=1.40;
+   }
+   if(guidePath.length){const p=guidePath[0],a=wrap(Math.atan2(-(p.x-pos.x),p.y-pos.y)-yaw);callbacks.direction?.(a);}
+   else callbacks.direction?.(null);
+  }else{for(const a of arrows)a.visible=false;callbacks.direction?.(null);guideStart=null;}
   if(now-saveAt>900){saveAt=now;save();}
   renderer.render(scene,cam);
  }
@@ -282,5 +322,5 @@ export async function createWorld(host,callbacks){
  }
  raf=requestAnimationFrame(tick);
  return {update,pause(v){paused=v;keys.clear();touchMove={x:0,y:0};stopPath();},dispose,focus(){canvas.focus({preventScroll:true});},
-  inspectNearest(){const h=getHits(0,0);if(h.kind==='target')doTarget(h.item);else if(h.kind==='door')doDoor(h.item);else show('הביטו בדלת או בחפץ שאותו תרצו לבדוק');}};
+  inspectNearest(){const h=getHits(0,0);if(h.kind==='target')doTarget(h.item);else if(h.kind==='door')doDoor(h.item);else if(h.kind==='passage')doPassage(h.item);else show('הביטו בדלת או בחפץ שאותו תרצו לבדוק');}};
 }

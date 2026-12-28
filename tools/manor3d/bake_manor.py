@@ -43,6 +43,13 @@ if zone in ('library','maproom'):
 # Bridge threshold between the corridor slab and neighboring room floor.
 active=[('library',-1,-7.35),('maproom',1,-7.35),('study',-1,0)]
 if zone=='hall':
+ # Open the original sealed stair pavilion, leaving a real stone portal.
+ wall=bpy.data.objects['North wall'];mat=wall.data.materials[0];erase(wall)
+ for ob in list(scene.objects):
+  if ob.name.startswith(('Stair pavilion closed doors','Portal brass handle')):erase(ob)
+ for sign in [-1,1]:add_box('Portal masonry',(sign*1.90,11.0,1.875),(1.4,.22,3.75),mat)
+ add_box('Portal lintel',(0,11.0,3.36),(2.4,.22,.78),mat)
+ add_box('Portal threshold',(0,11.18,-.08),(2.25,.55,.16),material_like('Honed sandstone'))
  for name,sign,y in active:
   add_box('Stone floor between rooms',(sign*2.72,y,-.01),(.58,1.21,.08),material_like('Honed sandstone'))
   knob=add_box('Door inside handle '+name,(sign*2.59,y-.40,1.10),(.13,.07,.075),material_like('Aged brass'))

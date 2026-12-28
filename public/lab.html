@@ -43,7 +43,7 @@ function landing() {
   meta.options.forEach(o => (opts[o.id] = o.default));
   app.replaceChildren(h('div', { class: 'panel' },
     h('h1', {}, meta.name), h('p', { class: 'muted' }, meta.tagline),
-    meta.id === 'manor' ? h('img', { src: '/manor/hall1.webp?v=2', alt: 'המסדרון בכניסה לווילה', width: 1200, height: 750, style: 'width:100%;height:auto;max-height:420px;object-fit:cover;border-radius:14px;display:block;margin:12px 0' }) : null,
+    meta.id === 'manor' ? h('img', { src: '/manor/stairs.webp?v=4', alt: 'גרם המדרגות הגדול של הווילה', width: 1200, height: 750, style: 'width:100%;height:auto;max-height:420px;object-fit:cover;border-radius:14px;display:block;margin:12px 0' }) : null,
     h('p', {}, h('span', { class: 'tag' }, `${meta.min}–${meta.max} שחקנים`), ' ', meta.price ? h('span', { class: 'tag' }, `${mani(meta.price)} למשחק, משלם מי שפותח`) : h('span', { class: 'tag' }, 'חינם')),
     h('div', { class: 'row' }, h('label', {}, 'השם שלכם', name)),
     h('h2', {}, 'פותחים שולחן חדש'),
@@ -87,7 +87,7 @@ function lobby(v) {
 
 async function ensureGame(v) {
   if (inst) return;
-  mod = await import(v.id === 'manor' ? (q.get('mode') === 'classic' ? '/lab/manor.js?v=2' : '/lab/manor3d.js?v=3') : `/lab/${v.id}.js`);
+  mod = await import(v.id === 'manor' ? (q.get('mode') === 'classic' ? '/lab/manor.js?v=4' : '/lab/manor3d.js?v=4') : `/lab/${v.id}.js`);
   app.replaceChildren(h('div', { id: 'stage' }), h('div', { id: 'foot' }));
   inst = mod.default(document.getElementById('stage'), {
     act: async action => { try { const d = await call('POST', `/api/lab/${code}/act`, { action }); if (!d.same) apply(d); return d; } catch (e) { say(e.message); throw e; } },
