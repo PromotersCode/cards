@@ -32,3 +32,25 @@ label { display: grid; gap: 4px; font-weight: 600; }
 .tag { background: var(--panel2); border: 1px solid var(--line); border-radius: 99px; padding: 1px 10px; font-size: .85rem; }
 canvas.lab { width: 100%; height: auto; display: block; border-radius: 14px; background: #08111f; touch-action: none; }
 select { max-width: 100%; }
+
+/* Character identity for every shared Lab game; portrait sheet is original artwork. */
+.avatar-pick{margin:18px 0}
+.avatar-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.avatar-portrait{display:inline-block;flex:none;width:48px;height:48px;border-radius:12px;background-color:#caba9e;background-image:url('/lab/characters.webp?v=5');background-size:400% 200%;background-repeat:no-repeat;box-shadow:0 2px 6px #0004}
+.avatar-card{display:flex!important;flex-direction:column;align-items:center;gap:7px;min-width:0;padding:7px!important;border-radius:14px!important;border:2px solid #53677e!important;background:#1e3147!important;color:#f8fafc!important;transition:border .15s,transform .15s;text-align:center;line-height:1.2}
+.avatar-card .avatar-portrait{width:100%;height:auto;aspect-ratio:1;border-radius:8px}
+.avatar-card span:last-child{font-size:clamp(.75rem,1.5vw,.95rem);min-height:2.1em;display:grid;place-items:center}
+.avatar-card.chosen{border-color:#f4d27c!important;background:#51482b!important;box-shadow:0 0 0 2px #f4d27c55}
+.avatar-card:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.avatar-rules{margin:12px 0;color:#c7d4e5;line-height:1.6}
+.avatar-rules summary{cursor:pointer;font-weight:700}
+.avatar-roster{display:flex;align-items:center;gap:8px;overflow-x:auto;padding:8px 0 10px;margin-bottom:3px}
+.avatar-person{display:flex;flex:none;align-items:center;gap:7px;background:#1d2c40;border:1px solid #3b4e65;border-radius:12px;padding:6px 9px;color:#f7f7f7}
+.avatar-person.you{border-color:#eac372}
+.avatar-person .avatar-portrait{width:39px;height:39px;border-radius:8px}
+.avatar-person b,.avatar-person small{display:block;white-space:nowrap}
+.avatar-person small{font-size:.72rem;color:#b4c3d6}
+.avatar-points{font-variant-numeric:tabular-nums;color:#f6d782;white-space:nowrap;font-size:.91rem}
+.avatar-score-head{color:#f6d782;font-size:.82rem;white-space:nowrap}
+@media(max-width:520px){.avatar-grid{gap:6px}.avatar-card{padding:4px!important}.avatar-card span:last-child{font-size:.7rem}.avatar-person{padding:5px}.avatar-person .avatar-portrait{width:34px;height:34px}.avatar-roster{gap:5px}}
+.avatar-grid{max-width:780px}

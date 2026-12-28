@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const G=require('../lib/lab/manor'),{rngOf}=require('../lib/lab/rng'),{banks,rescue}=require('../lib/lab/manor-questions');
 const init=(difficulty='normal',n=2,seed=10)=>G.init(Array.from({length:n},(_,i)=>({name:'P'+i})),{difficulty},rngOf({seed,rn:0}));
-const act=(s,i,a)=>G.act(s,i,a),move=(s,i,to)=>act(s,i,{type:'move',to}),solve=(s,i,id)=>act(s,i,{type:'answer',id,answer:s.tasks[id].answer});
+const act=(s,i,a)=>G.act(s,i,a),move=(s,i,to)=>act(s,i,{type:'move',to}),solve=(s,i,id)=>{const t=s.tasks[id];while(!t.solved){const q=t.questions?t.questions[t.index]:t;act(s,i,{type:'answer',id,questionId:id+':'+(t.index||0),answer:q.answer});}};
 const help=(s,i,type,extra={})=>act(s,i,{type:'rescue_'+type,mission:G.view(s,i).mission.id,...extra});
 const expire=(s,i)=>s.rescues[i].nextAt=Date.now()-1;
 test('three separate real difficulty banks; options and solution lengths validated; no answer leak',()=>{
@@ -13,12 +13,12 @@ test('three separate real difficulty banks; options and solution lengths validat
    const s=init(tier,2,i),v=G.view(s,0);
    assert.equal(v.difficulty,tier);assert.equal(v.rescue.wait,times[tier]);assert.equal(v.location,'hall1');assert.equal(v.mission.id,'map');
    assert.equal(new Set(Object.values(s.tasks).map(t=>t.digit)).size,3);
-   assert.ok(banks[tier].map.some(q=>q.question===s.tasks.map.question));
+   assert.ok(s.tasks.map.questions.every(q=>banks[tier].map.some(b=>b.question===q.question)));assert.equal(new Set(s.tasks.map.questions.map(q=>q.question)).size,3);assert.equal(v.questionsTotal,9);
    for(const t of Object.values(v.tasks)){assert.equal(t.question,undefined);assert.equal(t.answer,undefined);assert.equal(t.options,undefined);}
    move(s,0,'maproom');const t=G.view(s,0).tasks.map;assert.ok(t.question);assert.ok(t.options);assert.equal(t.answer,undefined);assert.equal(G.view(s,1).tasks.map.question,undefined);seen.add(t.question);
   }
  }
- assert.equal(seen.size,9);
+ assert.ok(seen.size>=15);
 });
 test('new layout requires real stairs, landing and the correct arch for letter',()=>{
  const s=init('hard',2);assert.throws(()=>move(s,0,'landing'));assert.throws(()=>solve(s,0,'map'));
@@ -49,7 +49,25 @@ test('dismissal cooldown and shared mission invalidation of old offers',()=>{
  move(s,1,'maproom');solve(s,1,'map');assert.equal(G.view(s,0).rescue.phase,'waiting');assert.throws(()=>act(s,0,{type:'rescue_answer',mission:'map',token:old,answer:'anything'}));
 });
 test('old active tables still use the ground-floor archive and preserve digits',()=>{
- const s=init();delete s.layout;delete s.rescues;delete s.difficulty;delete s.positions;delete s.visited;
+ const s=init();for(const [id,t] of Object.entries(s.tasks))s.tasks[id]={...t.questions[0],digit:t.digit,solved:false,attempts:0};delete s.roomNames;delete s.scores;delete s.correctCounts;delete s.layout;delete s.rescues;delete s.difficulty;delete s.positions;delete s.visited;
  s.tasks.map.solved=true;s.tasks.shelf.solved=true;s.solved=2;assert.equal(G.view(s,0).mission.room,'study');
  move(s,0,'hall2');move(s,0,'study');solve(s,0,'letter');assert.equal(G.view(s,0).solved,3);
+});
+
+test('three questions per room; individual points, no duplicate awards, stale tokens and aliases',()=>{
+ const s=init('normal',2,1),v=G.view(s,0);
+ assert.equal(v.questionsTotal,9);assert.equal(v.tasks.map.total,3);
+ const labels=new Set(Array.from({length:30},(_,i)=>init('normal',2,i+1).roomNames.maproom));assert.ok(labels.size>1);
+ move(s,0,'maproom');move(s,1,'maproom');assert.equal(G.view(s,0).locationName,s.roomNames.maproom);assert.ok(G.view(s,0).mission.title.includes(s.roomNames.maproom));
+ assert.deepEqual(s.scores,[20,20]);
+ const first=G.view(s,0).tasks.map,answer=s.tasks.map.questions[0].answer;
+ act(s,0,{type:'answer',id:'map',questionId:first.questionId,answer});
+ assert.equal(G.view(s,0).mission.id,'map');assert.equal(G.view(s,1).tasks.map.completed,1);assert.equal(G.view(s,1).tasks.map.digit,null);
+ assert.deepEqual(s.scores,[170,20]);
+ assert.throws(()=>act(s,1,{type:'answer',id:'map',questionId:first.questionId,answer}));assert.deepEqual(s.scores,[170,20]);
+ const q=s.tasks.map.questions[1];const wrong=q.kind==='order'?q.answer.slice().reverse():[q.options.find(x=>x!==q.answer[0])];
+ act(s,1,{type:'answer',id:'map',questionId:'map:1',answer:wrong});assert.equal(s.scores[1],10);
+ solve(s,1,'map');assert.deepEqual(s.correctCounts,[1,2]);assert.equal(G.view(s,0).questionsAnswered,3);
+ const before=s.scores[0];move(s,0,'hall1');move(s,0,'maproom');assert.equal(s.scores[0],before);
+ assert.equal(G.view(s,1).tasks.map.solved,true);assert.equal(G.view(s,1).tasks.shelf.question,undefined);
 });

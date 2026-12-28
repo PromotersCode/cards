@@ -104,7 +104,7 @@ export default function createManor(root,api){
   function taskPanel(d){
     const scene=SCENES[d.location];
     const back=()=>h('button',{class:'m-primary',disabled:pending,onclick:()=>exit(d)},'יציאה למסדרון');
-    if(d.over)return h('div',{class:'m-celebrate',role:'status'},h('h2',{},'🏆 פתחתם את תיבת הסודות!'),h('p',{},'חקרתם את הווילה, פתרתם את שלוש החידות ואספתם את הקוד. מצאתם את המפתח הראשון לווילה.'));
+    if(d.over)return h('div',{class:'m-celebrate',role:'status'},h('h2',{},'🏆 פתחתם את תיבת הסודות!'),h('p',{},'חקרתם את הווילה, פתרתם את כל שאלות החדרים ואספתם את הקוד. מצאתם את המפתח הראשון לווילה.'));
     if(!selected){
       if(d.location.startsWith('hall')||['stairs','landing'].includes(d.location))return h('div',{},h('h2',{},d.locationName),h('p',{class:'m-roomcopy'},scene.desc),h('p',{},'בחרו דלת בתמונה כדי לגלות מה נמצא מאחוריה. חפשו את החדר המבוקש. אם תתעכבו, שאלת דרך תוכל לעזור לכם.'));
       return h('div',{},h('h2',{},d.locationName),h('p',{class:'m-roomcopy'},scene.desc),
@@ -119,7 +119,7 @@ export default function createManor(root,api){
       return h('div',{},h('h2',{},'שאלת הדרך'),h('p',{},pending?'מכינים שאלה…':d.feedback?.id==='rescue'?d.feedback.text:'אפשר להמשיך לחפש.'),!pending?h('button',{class:'m-primary',onclick:()=>{selected=null;draw();}},'המשך המסע'):null);
     }
     if(selected==='chest'){
-      if(d.location!=='library'||d.mission.id!=='chest')return h('div',{},h('h2',{},'תיבת הסודות'),h('p',{},'התיבה נעולה. זכרו היכן היא נמצאת — יהיה עליכם לחזור אליה אחרי שלוש החידות.'),back());
+      if(d.location!=='library'||d.mission.id!=='chest')return h('div',{},h('h2',{},'תיבת הסודות'),h('p',{},'התיבה נעולה. זכרו היכן היא נמצאת — יהיה עליכם לחזור אליה לאחר פתרון כל שאלות החדרים.'),back());
       const form=h('form',{class:'m-actions',onsubmit:e=>{e.preventDefault();if(pin.length===3)send({type:'unlock',code:pin});}});
       const inp=h('input',{class:'m-pin',type:'text',inputmode:'numeric',maxlength:'3',autocomplete:'off',pattern:'[0-9]{3}',value:pin,'aria-label':'קוד בן שלוש ספרות',placeholder:'___'});
       const btn=h('button',{class:'m-primary',type:'submit',disabled:pending||pin.length!==3},'פתחו את התיבה');
@@ -131,15 +131,15 @@ export default function createManor(root,api){
     if(t.solved)return h('div',{},h('h2',{},t.title+' ✓'),h('div',{class:'m-celebrate'},h('p',{},'נמצאה ספרה!'),h('h2',{},t.digit)),h('p',{class:'m-note'},'הספרה שמורה ביומן של כל חברי הקבוצה. המשימה החדשה מופיעה בראש המסך.'),h('div',{class:'m-actions'},back()));
     if(!d.mission.arrived||d.mission.id!==selected||!t.question||!t.options)return h('div',{},h('h2',{},t.title),h('p',{},'החפץ הזה עדיין לא חושף חידה. השלימו את המשימה הנוכחית.'),back());
     const which=selected;
-    const hint=h('button',{class:'m-secondary',disabled:pending,onclick:()=>send({type:'hint',id:which})},'קבלת רמז');
-    if(t.kind==='choice')return h('div',{},h('h2',{},t.title),h('p',{},t.question),
+    const hint=h('button',{class:'m-secondary',disabled:pending,onclick:()=>send({type:'hint',id:which,questionId:t.questionId})},'קבלת רמז');
+    if(t.kind==='choice')return h('div',{},h('h2',{},t.title+(t.total>1?' · שאלה '+(t.completed+1)+' מתוך '+t.total:'')),h('p',{},t.question),
       t.poem?h('div',{class:'m-paper'},t.poem.map(line=>h('div',{},line))):null,
-      h('div',{class:'m-choice'},t.options.map(opt=>h('button',{disabled:pending,onclick:()=>send({type:'answer',id:which,answer:[opt]})},opt))),
+      h('div',{class:'m-choice'},t.options.map(opt=>h('button',{disabled:pending,onclick:()=>send({type:'answer',id:which,questionId:t.questionId,answer:[opt]})},opt))),
       h('div',{class:'m-actions'},hint));
-    return h('div',{},h('h2',{},t.title),h('p',{},t.question),
+    return h('div',{},h('h2',{},t.title+(t.total>1?' · שאלה '+(t.completed+1)+' מתוך '+t.total:'')),h('p',{},t.question),
       h('div',{class:'m-order','aria-label':'הסדר שבחרתם','aria-live':'polite'},order.length?order.map((x,i)=>h('span',{},(i+1)+'. '+x)):h('span',{class:'empty'},'בחרו את הפריט הראשון')),
       h('div',{class:'m-choice'},t.options.map(opt=>h('button',{disabled:pending||order.includes(opt),onclick:()=>{order.push(opt);draw();}},opt))),
-      h('div',{class:'m-actions'},h('button',{class:'m-primary',disabled:pending||order.length!==t.options.length,onclick:()=>send({type:'answer',id:which,answer:order.slice()})},'בדיקת הסדר'),h('button',{class:'m-secondary',disabled:pending||!order.length,onclick:()=>{order.pop();draw();}},'ביטול בחירה אחרונה'),hint));
+      h('div',{class:'m-actions'},h('button',{class:'m-primary',disabled:pending||order.length!==t.options.length,onclick:()=>send({type:'answer',id:which,questionId:t.questionId,answer:order.slice()})},'בדיקת הסדר'),h('button',{class:'m-secondary',disabled:pending||!order.length,onclick:()=>{order.pop();draw();}},'ביטול בחירה אחרונה'),hint));
   }
   function draw(){
     if(!state?.data)return;
@@ -155,7 +155,7 @@ export default function createManor(root,api){
     const puzzle=h('section',{class:'m-puzzle',tabindex:'-1','aria-label':'פעולה או חידה בחדר'},taskPanel(d),
       (feedback||localError||notice)&&!d.over?h('div',{class:'m-feedback '+(localError||feedback?.ok===false?'bad':feedback?.ok===true?'good':''),role:'status'},localError||notice||feedback.text):null,
       pending?h('p',{class:'m-note',role:'status'},'מעדכנים את המסע…'):null);
-    const main=h('div',{class:'manor'},h('div',{class:'m-head'},h('div',{},h('p',{class:'m-eyebrow'},'הווילה של מנאטינג'),h('h1',{},'מסע הסודות')),h('div',{class:'m-progress'},h('label',{},`${d.solved} מתוך 3 רמזים`),h('progress',{max:3,value:d.solved,'aria-label':'רמזים שנפתרו'}))),
+    const main=h('div',{class:'manor'},h('div',{class:'m-head'},h('div',{},h('p',{class:'m-eyebrow'},'הווילה של מנאטינג'),h('h1',{},'מסע הסודות')),h('div',{class:'m-progress'},h('label',{},`${d.questionsAnswered??d.solved}/${d.questionsTotal??3} שאלות · ${d.solved}/3 ספרות`),h('progress',{max:d.questionsTotal??3,value:d.questionsAnswered??d.solved,'aria-label':'רמזים שנפתרו'}))),
       mission?h('div',{class:'m-mission','aria-live':'polite'},h('div',{},h('p',{class:'m-status'+(mission.arrived?' arrived':'')},mission.arrived?'✓ הגעתם לחדר הנכון':`משימה ${d.solved+1} מתוך 4`),h('h2',{},mission.title),h('p',{},mission.clue),d.rescue?.guiding?h('p',{class:'m-rescue'},'עקבו אחרי המעבר המוזהב'):null)):null,
       h('div',{class:'m-location'},h('strong',{},'אתם נמצאים: '+d.locationName),h('span',{},`${d.discovered}/5 חדרים · רמה: ${d.difficultyName||'בינוני'}`)),image,nav,h('div',{class:'m-lower'},puzzle,journal));
     root.replaceChildren(main);
@@ -167,7 +167,7 @@ export default function createManor(root,api){
     if(r.phase==='waiting'&&Date.now()+clockOffset>=r.nextAt&&performance.now()-lastAuto>3000){lastAuto=performance.now();jump('rescue');send({type:'rescue_open',mission:d.mission.id});}
   },900);
   return {update:v=>{
-    const prev=state?.data;
+    const prev=state?.data;if(selected&&prev?.tasks[selected]?.questionId!==v.data?.tasks[selected]?.questionId){order=[];localError='';}
     if(prev?.location!==v.data?.location){selected=null;order=[];pin='';localError='';notice='';}
     if(prev?.mission?.id!==v.data?.mission?.id&&selected!==prev?.mission?.id){order=[];pin='';}
     if(prev?.mission?.id!==v.data?.mission?.id&&selected==='rescue')selected=null;

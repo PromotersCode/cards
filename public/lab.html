@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#0f1b2d">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/lab/lab.css">
+<link rel="stylesheet" href="/lab/lab.css?v=5">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <title>משחקי המעבדה | מנאטינג</title>
 <script src="/reactions.js"></script>
@@ -33,6 +33,29 @@ const say = t => { const e = document.getElementById('err'); if (e) e.textConten
 const savedName = () => { try { return localStorage.getItem('lab:name') || ''; } catch { return ''; } };
 const saveName = n => { try { localStorage.setItem('lab:name', n); } catch {} };
 
+const CHARACTERS=[
+ ['cartographer','שרטט המפות'],['explorer','חוקרת המסעות'],['scholar','החכם'],['archivist','שומרת הארכיון'],
+ ['inventor','הממציא'],['naturalist','חוקרת הטבע'],['storyteller','מספר הסיפורים'],['detective','הבלשית']
+];
+let character=null;
+function portrait(id){const n=Math.max(0,CHARACTERS.findIndex(c=>c[0]===id));return h('span',{class:'avatar-portrait',style:'background-position:'+(n%4*100/3)+'% '+(n<4?0:100)+'%','aria-hidden':'true'});}
+const characterName=id=>CHARACTERS.find(c=>c[0]===id)?.[1]||'חוקר';
+function picker(){
+ character=null;
+ const grid=h('div',{class:'avatar-grid',role:'group','aria-label':'בחירת דמות למשחק'});
+ const cards=CHARACTERS.map(([id,label])=>h('button',{type:'button',class:'avatar-card','aria-pressed':'false',onclick:()=>{
+  character=id;cards.forEach((b,i)=>{b.classList.toggle('chosen',CHARACTERS[i][0]===id);b.setAttribute('aria-pressed',String(CHARACTERS[i][0]===id));});say('');
+ }},portrait(id),h('span',{},label)));
+ grid.append(...cards);
+ return h('section',{class:'avatar-pick'},h('h2',{},'בחרו את הדמות שלכם'),grid);
+}
+function chosen(){if(!character){document.querySelector('.avatar-pick')?.scrollIntoView({behavior:'smooth',block:'center'});throw new Error('בחרו דמות לפני הכניסה למשחק.');}return character;}
+function roster(v){
+ const scores=v.id==='manor'?v.data?.scores:null,counts=v.data?.correctCounts;
+ const list=scores?v.players.slice().sort((a,b)=>scores[b.idx]-scores[a.idx]):v.players;
+ return h('div',{class:'avatar-roster'},scores?h('strong',{class:'avatar-score-head'},'ניקוד אישי'):null,list.map(p=>h('div',{class:'avatar-person'+(p.idx===v.me.idx?' you':'')},portrait(p.avatar),h('span',{},h('b',{},p.name),h('small',{},characterName(p.avatar))),scores?h('strong',{class:'avatar-points',title:counts?.[p.idx]+' תשובות נכונות'},scores[p.idx]+' נק׳'):null)));
+}
+
 // ── דף נחיתה: פתיחת שולחן או הצטרפות ──
 function landing() {
   document.title = `${meta.name} | ${meta.family === 'lab' ? 'משחקי המעבדה' : 'מנאטינג'}`;
@@ -46,21 +69,23 @@ function landing() {
     meta.id === 'manor' ? h('img', { src: '/manor/stairs.webp?v=4', alt: 'גרם המדרגות הגדול של הווילה', width: 1200, height: 750, style: 'width:100%;height:auto;max-height:420px;object-fit:cover;border-radius:14px;display:block;margin:12px 0' }) : null,
     h('p', {}, h('span', { class: 'tag' }, `${meta.min}–${meta.max} שחקנים`), ' ', meta.price ? h('span', { class: 'tag' }, `${mani(meta.price)} למשחק, משלם מי שפותח`) : h('span', { class: 'tag' }, 'חינם')),
     h('div', { class: 'row' }, h('label', {}, 'השם שלכם', name)),
+    picker(),
+    meta.id==='manor'?h('details',{class:'avatar-rules'},h('summary',{},'איך צוברים ניקוד?'),h('p',{},'תשובה נכונה: 100 / 150 / 200 לפי הרמה. גילוי חדר: +20 פעם אחת. סיום חדר תוך דקה: +50, תוך שתי דקות: +25. טעות: −10, חצים: −20, קפיצת דרך: −40. פתיחת התיבה: +100. הניקוד אינו יורד מתחת לאפס. השאלות משותפות והניקוד אישי.')):null,
     h('h2', {}, 'פותחים שולחן חדש'),
     h('div', { class: 'row' }, optEls, h('button', { onclick: async () => {
-      try { saveName(name.value); const r = await call('POST', `/api/lab/new/${gid}`, { name: name.value, opts }); code = r.code; localStorage.setItem(credKey(code), r.pid + '.' + r.secret); history.replaceState(null, '', `?g=${gid}&c=${code}`); start(); } catch (e) { say(e.message); }
+      try { saveName(name.value); const r = await call('POST', `/api/lab/new/${gid}`, { name: name.value, opts, avatar:chosen() }); code = r.code; localStorage.setItem(credKey(code), r.pid + '.' + r.secret); history.replaceState(null, '', `?g=${gid}&c=${code}`); start(); } catch (e) { say(e.message); }
     } }, 'פתיחת שולחן')),
     // משחק שאפשר לשחק גם לבד (min 1): פותחים שולחן ומתחילים מיד מול המחשב
     meta.min === 1 ? h('div', { class: 'row', style: 'margin-top:10px' }, h('button', { id: 'solo', onclick: async () => {
       try {
         const nm = name.value.trim() || 'שחקן'; if (name.value.trim()) saveName(nm);
-        const r = await call('POST', `/api/lab/new/${gid}`, { name: nm, opts }); code = r.code; localStorage.setItem(credKey(code), r.pid + '.' + r.secret); history.replaceState(null, '', `?g=${gid}&c=${code}`);
+        const r = await call('POST', `/api/lab/new/${gid}`, { name: nm, opts, avatar:chosen() }); code = r.code; localStorage.setItem(credKey(code), r.pid + '.' + r.secret); history.replaceState(null, '', `?g=${gid}&c=${code}`);
         await call('POST', `/api/lab/${code}/start`, { opts }); start();
       } catch (e) { say(e.message); }
     } }, meta.id === 'manor' ? '🗝️ לשחק לבד' : '🤖 לשחק לבד מול המחשב')) : null,
     h('h2', { style: 'margin-top:18px' }, 'או מצטרפים לשולחן קיים'),
     h('div', { class: 'row' }, codeIn, h('button', { class: 'sec', onclick: async () => {
-      try { saveName(name.value); const c = codeIn.value.toUpperCase().trim(); const r = await call('POST', `/api/lab/${c}/join`, { name: name.value }); code = c; localStorage.setItem(credKey(code), r.pid + '.' + r.secret); history.replaceState(null, '', `?g=${gid}&c=${code}`); start(); } catch (e) { say(e.message); }
+      try { saveName(name.value); const c = codeIn.value.toUpperCase().trim(); const r = await call('POST', `/api/lab/${c}/join`, { name: name.value, avatar:chosen() }); code = c; localStorage.setItem(credKey(code), r.pid + '.' + r.secret); history.replaceState(null, '', `?g=${gid}&c=${code}`); start(); } catch (e) { say(e.message); }
     } }, 'הצטרפות')),
     h('p', { class: 'err', id: 'err' })));
 }
@@ -78,7 +103,7 @@ function lobby(v) {
       h('button', { class: 'sec', onclick: async e => { try { await navigator.clipboard.writeText(share); e.target.textContent = '✓ הועתק'; } catch { } } }, 'העתקה'),
       h('a', { class: 'btn sec', target: '_blank', href: 'https://wa.me/?text=' + encodeURIComponent(`בואו לשחק ${v.name}: ${share}`) }, 'וואטסאפ')),
     h('h2', { style: 'margin-top:14px' }, `שחקנים (${v.players.length}/${v.max})`),
-    v.players.map(p => h('div', { class: 'pl' + (p.idx === v.me.idx ? ' me' : '') }, playerDot(p), h('b', {}, p.name), p.isHost ? h('span', { class: 'tag' }, 'פותח/ת השולחן') : null)),
+    v.players.map(p => h('div', { class: 'pl' + (p.idx === v.me.idx ? ' me' : '') }, portrait(p.avatar), h('b', {}, p.name),h('small',{class:'muted'},characterName(p.avatar)), p.isHost ? h('span', { class: 'tag' }, 'פותח/ת השולחן') : null)),
     v.me.isHost ? h('div', {}, h('div', { class: 'row', style: 'margin:10px 0' }, v.options.map(o => h('label', {}, o.label, h('select', { onchange: e => (sel[o.id] = e.target.value) }, o.values.map(x => h('option', { value: x.v, selected: String(x.v) === String(v.opts[o.id]) }, x.label)))))),
       h('button', { id: 'go', disabled: v.players.length < v.min, onclick: async () => { try { await call('POST', `/api/lab/${v.code}/start`, { opts: sel }); poll(true); } catch (e) { say(e.message); } } }, v.players.length < v.min ? `מחכים לעוד ${v.min - v.players.length} שחקנים` : v.players.length === 1 ? (v.id === 'manor' ? 'נכנסים לווילה' : 'מתחילים לבד מול המחשב') : 'מתחילים!'))
       : h('p', { class: 'muted' }, 'מחכים שמי שפתח את השולחן יתחיל…'),
@@ -87,8 +112,8 @@ function lobby(v) {
 
 async function ensureGame(v) {
   if (inst) return;
-  mod = await import(v.id === 'manor' ? (q.get('mode') === 'classic' ? '/lab/manor.js?v=4' : '/lab/manor3d.js?v=4') : `/lab/${v.id}.js`);
-  app.replaceChildren(h('div', { id: 'stage' }), h('div', { id: 'foot' }));
+  mod = await import(v.id === 'manor' ? (q.get('mode') === 'classic' ? '/lab/manor.js?v=5' : '/lab/manor3d.js?v=5') : `/lab/${v.id}.js`);
+  app.replaceChildren(h('div',{id:'identity'}),h('div', { id: 'stage' }), h('div', { id: 'foot' }));
   inst = mod.default(document.getElementById('stage'), {
     act: async action => { try { const d = await call('POST', `/api/lab/${code}/act`, { action }); if (!d.same) apply(d); return d; } catch (e) { say(e.message); throw e; } },
     flash: t => { const b = h('div', { class: 'toast' }, t); document.body.append(b); setTimeout(() => b.remove(), 2200); },
@@ -108,7 +133,7 @@ async function apply(v) {
   if (lastStatus === 'lobby' || lastStatus === 'finished' && v.status === 'playing') inst = null;
   lastStatus = v.status;
   await ensureGame(v);
-  inst.update(v); footer(v);
+  inst.update(v); document.getElementById('identity')?.replaceChildren(roster(v)); footer(v);
 }
 async function poll(force) {
   if (busy || !code || !creds()) return;
@@ -121,8 +146,8 @@ async function start() {
   if (!code || !creds()) {
     if (code) { // יש קוד בקישור אבל עוד לא הצטרפנו: מבקשים שם
       const name = h('input', { placeholder: 'השם שלכם', maxlength: 16, value: savedName() });
-      app.replaceChildren(h('div', { class: 'panel' }, h('h1', {}, meta.name), h('p', {}, `מצטרפים לשולחן ${code}`), h('div', { class: 'row' }, name,
-        h('button', { onclick: async () => { try { saveName(name.value); const r = await call('POST', `/api/lab/${code}/join`, { name: name.value }); localStorage.setItem(credKey(code), r.pid + '.' + r.secret); start(); } catch (e) { say(e.message); } } }, 'הצטרפות')), h('p', { class: 'err', id: 'err' })));
+      app.replaceChildren(h('div', { class: 'panel' }, h('h1', {}, meta.name), h('p', {}, `מצטרפים לשולחן ${code}`), name,picker(), h('div', { class: 'row' },
+        h('button', { onclick: async () => { try { saveName(name.value); const r = await call('POST', `/api/lab/${code}/join`, { name: name.value, avatar:chosen() }); localStorage.setItem(credKey(code), r.pid + '.' + r.secret); start(); } catch (e) { say(e.message); } } }, 'הצטרפות')), h('p', { class: 'err', id: 'err' })));
       return;
     }
     return landing();

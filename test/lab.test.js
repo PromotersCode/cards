@@ -353,3 +353,16 @@ test('bluff: timeouts finish the game for every table size', () => {
     assert.deepStrictEqual(st.score, Array(n).fill(20), 'nobody guessed, so each liar survived 10 questions twice');
   }
 });
+test('shared lab identities are selected at creation and join, with safe fallback for older clients',async()=>{
+ const engine=require('../lib/lab/engine');
+ const host=await engine.create('lab-manor',{name:'Test host',avatar:'explorer',opts:{difficulty:'hard'}});
+ const guest=await engine.join(host.code,{name:'Test guest',avatar:'inventor'});
+ const legacy=await engine.join(host.code,{name:'Test legacy',avatar:'invalid'});
+ const v=await engine.view(host.code,host,0);
+ assert.deepStrictEqual(v.players.map(p=>p.avatar),['explorer','inventor','scholar']);
+ await engine.start(host.code,host,{});
+ const v2=await engine.view(host.code,guest,0);
+ assert.strictEqual(v2.players[1].avatar,'inventor');
+ assert.strictEqual(v2.data.questionsTotal,9);
+ assert.deepStrictEqual(v2.data.scores,[0,0,0]);
+});
