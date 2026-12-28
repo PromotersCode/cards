@@ -1,0 +1,10 @@
+{
+  "name": "menating-manor-3d-build",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild manor-world-source.mjs --bundle --minify --format=esm --target=es2020 --legal-comments=linked --outfile=../../public/lab/manor-world.js"
+  },
+  "dependencies": {"three": "0.170.0", "esbuild": "0.24.2"},
+  "devDependencies": {"@gltf-transform/cli":"4.1.0"}
+}
