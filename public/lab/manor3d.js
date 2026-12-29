@@ -2,6 +2,15 @@ import {h} from './common.js';
 const ids=d=>d.codeOrder||['shelf','map','letter'];
 const labels={shelf:'ספר',map:'מפה',letter:'מכתב',stars:'טלסקופ',relic:'כד',mechanism:'גלגלים',words:'לשון',culture:'תרבות'};
 const CSS=`
+.manor3 .m3-light-toggle{position:absolute;right:14px;top:78px;z-index:3;background:#181b16dc;color:#ffe9b5;border:1px solid #e4cb886b;border-radius:8px;padding:7px 11px;font-size:.77rem;min-height:36px}
+.manor3 .m3-light-toggle[hidden],.manor3 .m3-object-view[hidden]{display:none}
+.manor3 .m3-object-view{position:absolute;inset:0;z-index:4;pointer-events:none;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:26px;direction:rtl;color:#fff0d0;text-align:center;background:linear-gradient(0deg,#141710df,transparent 30%)}
+.manor3 .m3-object-view strong{position:absolute;top:22px;font-size:clamp(1.1rem,3vw,1.6rem);color:#ffdf9b;text-shadow:0 2px 9px #000}
+.manor3 .m3-object-view span{font-size:.86rem;margin-bottom:10px;color:#f0ead7}
+.manor3 .m3-object-view button{pointer-events:auto;background:#e6cb86;color:#242114;border:0;font-weight:700;border-radius:8px;padding:10px 15px;min-height:44px}
+.manor3 .m3-object-open .m3-location,.manor3 .m3-object-open .m3-guide,.manor3 .m3-object-open .m3-cross,.manor3 .m3-object-open .m3-prompt,.manor3 .m3-object-open .m3-pad,.manor3 .m3-object-open .m3-help,.manor3 .m3-object-open .m3-light-toggle,.manor3 .m3-object-open .m3-compass{visibility:hidden}
+@media(max-width:650px){.manor3 .m3-light-toggle{right:9px;top:79px;font-size:.69rem;padding:5px 8px}.manor3 .m3-object-view{padding:16px}.manor3 .m3-object-view span{font-size:.75rem}}
+
 .manor3 .m3-compass{position:absolute;left:50%;top:16px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;z-index:3;direction:rtl;background:#22241be8;border:1px solid #e6cb866e;color:#ffe19a;border-radius:24px;padding:6px 11px;pointer-events:none;font-size:.78rem;box-shadow:0 4px 12px #0005}.manor3 .m3-compass[hidden]{display:none}.manor3 .m3-compass b{display:block;font-size:1.4rem;line-height:1;color:#ffd87d}.manor3 .m3-rescue{color:#e5ca87;font-size:.76rem}.manor3 .m3-reward{display:grid;gap:8px;margin-top:12px}.manor3 .m3-reward button{text-align:right;line-height:1.5}.manor3 .m3-reward small{display:block;font-weight:400;color:#dbd2bd}.manor3 .m3-reward .m3-primary small{color:#403522}@media(max-width:650px){.manor3 .m3-compass{top:65px;font-size:.68rem}}
 
 .manor3{--gold:#e6cb86;--ink:#f8efde;--muted:#c9c1ad;--surface:#1f211c;--line:#ffffff1e;color:var(--ink);background:#151712;overflow:hidden;border:1px solid #4b4637;border-radius:18px;box-shadow:0 13px 40px #0006;direction:rtl}
@@ -72,7 +81,8 @@ export default function createManor3(root,api){
  const progress=h('progress',{max:1,value:0,'aria-label':'טעינת הווילה'}),loader=h('div',{class:'m3-loading'},h('h2',{},'פותחים את דלתות הווילה'),h('p',{},'טוענים את הבית, הרהיטים והתאורה שנוצרו ב-Blender.'),progress);
  const pad=h('div',{class:'m3-pad','aria-label':'ידית תנועה'},h('div',{class:'m3-pad-knob'}));
  const help=h('div',{class:'m3-help'},h('button',{type:'button',onclick:()=>{selected='help';world?.pause(true);drawPanel();}},'איך זזים?'));
- stage.append(loc,guide,compass,h('div',{class:'m3-cross','aria-hidden':'true'}),prompt,pad,help,overlay,loader);
+ const lightToggle=h('button',{class:'m3-light-toggle',type:'button',hidden:true,'aria-pressed':'false','aria-label':'החלפת תאורת יום וערב'},'☀ תאורת יום');
+ stage.append(loc,guide,lightToggle,compass,h('div',{class:'m3-cross','aria-hidden':'true'}),prompt,pad,help,overlay,loader);
  root.replaceChildren(h('div',{class:'manor3'},banner,stage,footer));
  function close(){selected=null;order=[];pin='';localError='';drawPanel();world?.pause(false);world?.focus();}
  async function inspect(id,spot,pos){if(!state||state.data.over||pending)return;
@@ -93,7 +103,7 @@ export default function createManor3(root,api){
  }
  const begin=async()=>{
   try{
-   const m=await import(state.data.layout>=7?'./manor-world-v8.js?v=8':state.data.layout>=6?'./manor-world-v7.js?v=7':state.data.layout>=5?'./manor-world-v6.js?v=6':'./manor-world.js?v=4');
+   const m=await import(state.data.layout>=7?'./manor-world-v9.js?v=9':state.data.layout>=6?'./manor-world-v7.js?v=7':state.data.layout>=5?'./manor-world-v6.js?v=6':'./manor-world.js?v=4');
    world=await m.createWorld(stage,{
     loading:v=>{progress.value=v;},
     move:to=>api.act({type:'move',to}),
@@ -102,7 +112,7 @@ export default function createManor3(root,api){
     direction:a=>{compass.hidden=a===null;if(a!==null)arrow.style.transform='rotate('+(-a*180/Math.PI)+'deg)';},
     prompt:t=>{if(prompt.textContent!==t)prompt.textContent=t;}
    });
-   loader.remove();if(state)world.update(state);world.focus();
+   loader.remove();lightToggle.hidden=state.data.layout<7;if(state)world.update(state);world.focus();
   }catch(e){
    loadingError=true;console.error('Manor 3D load failed',e);
    loader.replaceChildren(h('h2',{},'לא ניתן להפעיל תלת־ממד במכשיר הזה'),h('p',{},'ייתכן שהדפדפן אינו תומך ב-WebGL או שהטעינה נכשלה. אפשר להמשיך באותה החידה בתצוגת התמונות.'),h('button',{type:'button',onclick:openClassic},'מעבר לגרסת התמונות'),h('button',{type:'button',class:'m3-secondary',onclick:()=>location.reload()},'ניסיון חוזר'));
@@ -149,7 +159,7 @@ export default function createManor3(root,api){
   let title='',body=null;
   if(d.over){title='פתחתם את תיבת הסודות!';body=h('div',{},h('div',{class:'m3-code'},'✦'),h('p',{},'כל שאלות חדרי המשימה נפתרו. הצלחתם לחבר את הקוד ולפתוח את התיבה!'),h('p',{},'אפשר להתחיל שוב באמצעות כפתור המשחק החוזר מתחת לווילה.'));}
   else if(selected==='help'){
-   title='חקירת הווילה';body=h('div',{},h('p',{},coarse?'• געו ברצפה או בדלת כדי ללכת אליה. גררו את התמונה כדי לסובב את הראש. אפשר להשתמש בידית העגולה כדי ללכת לכל כיוון.':'• לחצו על הרצפה או על דלת כדי להתקדם. גררו בעכבר כדי להביט מסביב, או השתמשו ב-WASD לתנועה ובחצים לסיבוב.'),h('p',{},'• הדלתות נפתחות כשמתקרבים אליהן. אפשר לעלות במדרגות ולרדת בחזרה. אין מעבר דרך קירות או דלתות נעולות.'),h('p',{},'• התקרבו לחפץ ולחצו עליו כדי לגלות את החידה. בכל חדר שלוש שאלות. בכל חדר חפשו את העיגולים הצהובים. בכל משחק מיקומם משתנה. לאחר פתרון רמז, העיגול שלו נעלם. ההתקדמות משותפת; הניקוד אישי.'),h('p',{},'• אם לא מצאתם את החדר בזמן, שאלת דרך תופיע. תשובה נכונה מזכה בחצים או בקפיצה אל הכניסה.'),h('div',{class:'m3-actions'},button('חזרה למסע',close,true),button('גרסת התמונות',openClassic)));
+   title='חקירת הווילה';body=h('div',{},h('p',{},coarse?'• געו ברצפה או בדלת כדי ללכת אליה. גררו את התמונה כדי לסובב את הראש. אפשר להשתמש בידית העגולה כדי ללכת לכל כיוון.':'• לחצו על הרצפה או על דלת כדי להתקדם. גררו בעכבר כדי להביט מסביב, או השתמשו ב-WASD לתנועה ובחצים לסיבוב.'),h('p',{},'• הדלתות נפתחות כשמתקרבים אליהן. אפשר לעלות במדרגות ולרדת בחזרה. אין מעבר דרך קירות או דלתות נעולות.'),h('p',{},'• התקרבו לחפץ ולחצו עליו כדי לגלות את החידה. בכל חדר שלוש שאלות. בכל חדר חפשו את העיגולים הצהובים. בכל משחק מיקומם משתנה. לאחר פתרון רמז, העיגול שלו נעלם. ההתקדמות משותפת; הניקוד אישי.'),...(d.layout>=7?[h('p',{},'• לחצו גם על חפצים רגילים: מגירות נפתחות, גלובוס מסתובב, מנורות נדלקות וחפצי עתיקות ניתנים לבחינה מקרוב. העיגולים הצהובים נשארים הרמזים האמיתיים. החליפו תאורת יום וערב בכפתור התאורה.')]:[]),h('p',{},'• אם לא מצאתם את החדר בזמן, שאלת דרך תופיע. תשובה נכונה מזכה בחצים או בקפיצה אל הכניסה.'),h('div',{class:'m3-actions'},button('חזרה למסע',close,true),button('גרסת התמונות',openClassic)));
   }
   else if(selected==='rescue'){
    const r=d.rescue,m=d.mission;title='קפיצת הדרך';
