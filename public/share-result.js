@@ -2,8 +2,9 @@
 window.ShareResult = (() => {
   const amount = (n, unit) => (n === 1 ? (unit === 'קלפים' ? 'קלף אחד' : 'נקודה אחת') : `${n} ${unit}`);
   const medal = i => ['👑', '🥈', '🥉'][i] || '▫️';
+  // extra: שורה על מה שהיה במשחק, אחרי הטבלה (לא חובה)
   // players: [{name, score, me}] ; game: שם המשחק ; unit: נקודות / קלפים
-  function text({ game, icon = '🎲', players, unit = 'נקודות', url }) {
+  function text({ game, icon = '🎲', players, unit = 'נקודות', url, extra }) {
     const sorted = [...players].sort((a, b) => b.score - a.score);
     const top = sorted[0]?.score, myIdx = sorted.findIndex(p => p.me), me = sorted[myIdx];
     const tie = sorted.filter(p => p.score === top).length > 1;
@@ -13,7 +14,7 @@ window.ShareResult = (() => {
     else if (myIdx === 1) open = `🥈 איזה משחק! הגעתי למקום השני ב${game} עם ${amount(me.score, unit)}!`;
     else open = `🎉 איזה כיף היה! שיחקנו ${game} ${icon} ו${sorted[0].name} ניצח/ה.`;
     const table = sorted.slice(0, 5).map((p, i) => `${medal(i)} ${p.name}${p.me ? ' (אני)' : ''}: ${p.score}`).join('\n');
-    return `${open}\n\n${table}\n\n👈 גם אתם רוצים? פותחים שולחן, שולחים קוד לחברים, וכל אחד משחק מהטלפון שלו:\n${url}\n\n🃏 עוד משחקים, קלפים ומתנות באתר מנאטינג:\n${location.origin}/`;
+    return `${open}\n\n${table}${extra ? `\n\n${extra}` : ''}\n\n👈 גם אתם רוצים? פותחים שולחן, שולחים קוד לחברים, וכל אחד משחק מהטלפון שלו:\n${url}\n\n🃏 עוד משחקים, קלפים ומתנות באתר מנאטינג:\n${location.origin}/`;
   }
   async function share(t) {
     try { if (navigator.share) { await navigator.share({ text: t }); return 'shared'; } } catch (e) { if (e && e.name === 'AbortError') return 'cancelled'; }

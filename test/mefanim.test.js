@@ -61,6 +61,23 @@ test('בעגלה אונליין: כל גודל שולחן מסתיים אחרי 
     if (n > 2) assert.ok(m.winners(s).length);
   }
 });
+test('בעגלה אונליין: סיכום המשחק מופיע רק בסוף, ומתאים לניקוד', () => {
+  for (const n of [1, 2, 4, 6]) {
+    const s = begin(n, 11 + n), r = rngOf(s);
+    while (!s.over) {
+      for (let i = 0; i < n; i++) m.act(s, i, { type: 'pick', v: s.hands[i][0], round: s.round }, r);
+      if (s.over) break;
+      assert.equal(m.view(s, 0).summary, null, 'באמצע המשחק ההיסטוריה לא נשלחת'); assert.equal(m.view(s, 0).winners, null);
+      for (let i = 0; i < n; i++) m.act(s, i, { type: 'next', round: s.round }, r);
+    }
+    const { rows, titles, decided } = m.view(s, 0).summary;
+    assert.equal(rows.length, 7);
+    assert.deepEqual(s.names.map((_, i) => rows.reduce((t, x) => t + x.gain[i], 0)), s.score);
+    for (const t of titles) assert.ok(t.who.length >= 1 && t.who.length <= 2 && !/undefined|NaN/.test(t.text));
+    const top = Math.max(...s.score);
+    if (s.score.filter(x => x === top).length === 1) assert.equal(s.score[decided.who], top); else assert.equal(decided, null);
+  }
+});
 test('בעגלה אונליין: תיקו נשבר לפי מספר הקלפים, והאורח יכול להביס את שניכם', () => {
   const s = begin(2);
   Object.assign(s, { score: [10, 10, 5], cards: [2, 3, 1] }); assert.deepEqual(m.winners(s), [1]);
