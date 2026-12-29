@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const G=require('../lib/lab/manor'),{rngOf}=require('../lib/lab/rng'),{banks,rescue}=require('../lib/lab/manor-questions');
-const init=(difficulty='normal',n=2,seed=10)=>G.init(Array.from({length:n},(_,i)=>({name:'P'+i})),{difficulty},rngOf({seed,rn:0}));
+const init=(difficulty='normal',n=2,seed=10)=>{const s=G.init(Array.from({length:n},(_,i)=>({name:'P'+i})),{difficulty},rngOf({seed,rn:0}));s.layout=5;s.revision=6;delete s.tasks.words;delete s.tasks.culture;s.positions=Array(n).fill('hall1');s.visited=Array.from({length:n},()=>[]);s.scores=Array(n).fill(0);return s;};
 const act=(s,i,a)=>G.act(s,i,a),move=(s,i,to)=>act(s,i,{type:'move',to}),solve=(s,i,id)=>{const t=s.tasks[id];while(!t.solved){const q=t.questions?t.questions[t.index]:t;act(s,i,{type:'answer',id,questionId:id+':'+(t.index||0),answer:q.answer});}};
 const help=(s,i,type,extra={})=>act(s,i,{type:'rescue_'+type,mission:G.view(s,i).mission.id,...extra});
 const expire=(s,i)=>s.rescues[i].nextAt=Date.now()-1;
