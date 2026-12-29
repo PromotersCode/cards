@@ -13,7 +13,7 @@ const plans=[
  [['workshop','1/1/2/4'],['observatory','2/1/4/2'],['landing2','2/2/4/3','corridor','מסדרון'],['relicroom','2/3/4/4'],['stairs2','4/2/5/3','corridor','מדרגות מטה']]
 ];
 const toolsList=[['map','▧','מפה'],['journal','▤','יומן'],['rank','♜','ניקוד'],['light','☀','תאורה'],['settings','⚙','הגדרות'],['fullscreen','⛶','מסך מלא']];
-const panels=new Set(['map','journal','rank','settings','help']);
+const panels=new Set(['tool-map','tool-journal','tool-rank','tool-settings','tool-help']);
 function style(){if(!document.getElementById('manor3-style'))document.head.append(h('link',{id:'manor3-style',rel:'stylesheet',href:'/lab/manor-ui-v10.css?v=10'}));}
 export default function createManor3(root,api){
  style();let state=null,world=null,selected=null,order=[],pin='',pending=false,localError='',fallback=null,loadingError=false,clockOffset=0,autoBusy=false,lastAuto=0,worldStarted=false,mapFloor=0,known={},visitKey='',oldOverflow=null;
@@ -32,7 +32,7 @@ export default function createManor3(root,api){
  root.replaceChildren(shell);
  const meIdx=()=>state?.me?.idx??0;
  const full=()=>document.fullscreenElement===shell||shell.classList.contains('m3-immersive');
- function syncTools(){for(const [id,b] of Object.entries(toolButtons)){b.setAttribute('aria-pressed',String(id==='light'?lightToggle.getAttribute('aria-pressed')==='true':id==='fullscreen'?full():id===selected));}
+ function syncTools(){for(const [id,b] of Object.entries(toolButtons)){b.setAttribute('aria-pressed',String(id==='light'?lightToggle.getAttribute('aria-pressed')==='true':id==='fullscreen'?full():'tool-'+id===selected));}
   toolButtons.light.disabled=!world||state?.data.layout<7||loadingError;
   const busyPanel=!!(selected&&!panels.has(selected))||pending||!!state?.data.over;
   toolButtons.map.disabled=!state||state.data.layout<7||busyPanel;
@@ -41,12 +41,12 @@ export default function createManor3(root,api){
   const night=lightToggle.getAttribute('aria-pressed')==='true';toolButtons.light.firstChild.textContent=night?'☾':'☀';toolButtons.light.setAttribute('aria-label',night?'תאורת ערב — החלפה ליום':'תאורת יום — החלפה לערב');
   toolButtons.fullscreen.lastChild.textContent=full()?'צמצום':'מסך מלא';toolButtons.fullscreen.setAttribute('aria-label',full()?'יציאה ממסך מלא':'מסך מלא');
  }
- function openTool(id){if(!state||state.data.over||pending||selected&&!panels.has(selected))return;if(selected===id){close();return;}if(id==='map')mapFloor=floorOf(state.data.location);selected=id;localError='';world?.pause(true);drawPanel();overlay.querySelector('.m3-close')?.focus({preventScroll:true});}
- function toggleLight(){if(!world||state?.data.layout<7||pending)return;lightToggle.click();syncTools();if(selected==='settings')drawPanel();else if(!selected&&!stage.classList.contains('m3-object-open'))world.focus();}
+ function openTool(id){if(!state||state.data.over||pending||selected&&!panels.has(selected))return;if(selected==='tool-'+id){close();return;}if(id==='map')mapFloor=floorOf(state.data.location);selected='tool-'+id;localError='';world?.pause(true);drawPanel();overlay.querySelector('.m3-close')?.focus({preventScroll:true});}
+ function toggleLight(){if(!world||state?.data.layout<7||pending)return;lightToggle.click();syncTools();if(selected==='tool-settings')drawPanel();else if(!selected&&!stage.classList.contains('m3-object-open'))world.focus();}
  function leaveImmersive(){shell.classList.remove('m3-immersive');if(oldOverflow!==null){document.body.style.overflow=oldOverflow;oldOverflow=null;}}
  async function toggleFullscreen(){if(full()){leaveImmersive();if(document.fullscreenElement===shell)await document.exitFullscreen().catch(()=>{});}
   else{try{if(!shell.requestFullscreen)throw Error();await shell.requestFullscreen();}catch{oldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';shell.classList.add('m3-immersive');}}
-  syncTools();if(selected==='settings')drawPanel();else if(!selected&&!stage.classList.contains('m3-object-open'))world?.focus();}
+  syncTools();if(selected==='tool-settings')drawPanel();else if(!selected&&!stage.classList.contains('m3-object-open'))world?.focus();}
  const onFull=()=>syncTools();document.addEventListener('fullscreenchange',onFull);
  const onKey=e=>{if(e.key==='Escape'&&!pending&&selected&&panels.has(selected)){e.preventDefault();close();}else if(e.key==='Escape'&&!selected&&!stage.classList.contains('m3-object-open')&&shell.classList.contains('m3-immersive'))toggleFullscreen();};window.addEventListener('keydown',onKey);
  function cleanup(){if(document.fullscreenElement===shell)document.exitFullscreen().catch(()=>{});clearInterval(rescueTimer);document.removeEventListener('fullscreenchange',onFull);window.removeEventListener('keydown',onKey);leaveImmersive();}
@@ -143,11 +143,11 @@ export default function createManor3(root,api){
   const feedback=d.feedback?.id===selected?d.feedback:null;
   let title='',body=null;
   if(d.over){title='פתחתם את תיבת הסודות!';body=h('div',{},h('div',{class:'m3-code'},'✦'),h('p',{},'כל שאלות חדרי המשימה נפתרו. הצלחתם לחבר את הקוד ולפתוח את התיבה!'),h('p',{},'אפשר להתחיל שוב באמצעות כפתור המשחק החוזר מתחת לווילה.'),rankBody(d),full()?button('יציאה ממסך מלא',toggleFullscreen,true):null);}
-  else if(selected==='map'){title='מפת הווילה';body=mapBody(d);}
-  else if(selected==='journal'){title='יומן המסע';body=journalBody(d);}
-  else if(selected==='rank'){title='לוח הניקוד';body=rankBody(d);}
-  else if(selected==='settings'){title='הגדרות';body=settingsBody(d);}
-  else if(selected==='help'){
+  else if(selected==='tool-map'){title='מפת הווילה';body=mapBody(d);}
+  else if(selected==='tool-journal'){title='יומן המסע';body=journalBody(d);}
+  else if(selected==='tool-rank'){title='לוח הניקוד';body=rankBody(d);}
+  else if(selected==='tool-settings'){title='הגדרות';body=settingsBody(d);}
+  else if(selected==='tool-help'){
    title='חקירת הווילה';body=h('div',{},h('p',{},coarse?'• געו ברצפה או בדלת כדי ללכת אליה. גררו את התמונה כדי לסובב את הראש. אפשר להשתמש בידית העגולה כדי ללכת לכל כיוון.':'• לחצו על הרצפה או על דלת כדי להתקדם. גררו בעכבר כדי להביט מסביב, או השתמשו ב-WASD לתנועה ובחצים לסיבוב.'),h('p',{},'• הדלתות נפתחות כשמתקרבים אליהן. אפשר לעלות במדרגות ולרדת בחזרה. אין מעבר דרך קירות או דלתות נעולות.'),h('p',{},'• התקרבו לחפץ ולחצו עליו כדי לגלות את החידה. בכל חדר שלוש שאלות. בכל חדר חפשו את העיגולים הצהובים. בכל משחק מיקומם משתנה. לאחר פתרון רמז, העיגול שלו נעלם. ההתקדמות משותפת; הניקוד אישי.'),...(d.layout>=7?[h('p',{},'• לחצו גם על חפצים רגילים: מגירות נפתחות, גלובוס מסתובב, מנורות נדלקות וחפצי עתיקות ניתנים לבחינה מקרוב. העיגולים הצהובים נשארים הרמזים האמיתיים. החליפו תאורת יום וערב בכפתור התאורה.')]:[]),h('p',{},'• אם לא מצאתם את החדר בזמן, שאלת דרך תופיע. תשובה נכונה מזכה בחצים או בקפיצה אל הכניסה.'),h('div',{class:'m3-actions'},button('חזרה למסע',close,true),button('גרסת התמונות',openClassic)));
   }
   else if(selected==='rescue'){
