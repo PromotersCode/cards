@@ -78,6 +78,24 @@ test('בעגלה אונליין: סיכום המשחק מופיע רק בסוף,
     if (s.score.filter(x => x === top).length === 1) assert.equal(s.score[decided.who], top); else assert.equal(decided, null);
   }
 });
+test('בעגלה אונליין: תחנות מיוחדות', () => {
+  const R = m._.resolve;
+  assert.deepEqual(R([5, 3, 1], 6, 'double').gain, [0, 6, 12]);
+  // גשר צר: השווים יורדים גם כשיש מקום, ואז שוקלים כרגיל
+  assert.deepEqual([R([4, 4, 2], 20, 'narrow').steps, R([4, 4, 2], 20, 'narrow').gain], [[[0, 1]], [0, 0, 10]]);
+  assert.deepEqual([R([4, 4, 7, 2], 8, 'narrow').steps, R([4, 4, 7, 2], 8, 'narrow').gain], [[[0, 1], [2]], [0, 0, 0, 17]]);
+  assert.deepEqual(R([3, 3, 3], 20, 'narrow').gain, [0, 0, 0]);
+  // הפוכה: הכבד יורד כרגיל, והכבד ביותר שנשאר לוקח
+  assert.deepEqual([R([1, 4, 7], 11, 'flip').steps, R([1, 4, 7], 11, 'flip').gain], [[[2]], [1, 11, 0]]);
+  assert.deepEqual(R([7, 3, 3], 10, 'flip').gain, [0, 3, 3]);
+  assert.equal(m.options.find(o => o.id === 'special').default, 'off'); assert.ok(!begin(3).special);
+  for (let seed = 1; seed < 40; seed++) {
+    const s = { seed, rn: 0 }, r = rngOf(s); Object.assign(s, m.init([{ name: 'א' }], { special: 'on', bots: 3 }, r));
+    assert.equal(s.special.length, 7); assert.equal(s.special[0], null);
+    assert.deepEqual(s.special.filter(Boolean).sort(), [...m._.KINDS].sort());
+    assert.ok(!JSON.stringify(m.view(s, 0)).includes('flip'), 'לא מגלים מראש אילו תחנות מיוחדות מחכות');
+  }
+});
 test('בעגלה אונליין: תיקו נשבר לפי מספר הקלפים, והאורח יכול להביס את שניכם', () => {
   const s = begin(2);
   Object.assign(s, { score: [10, 10, 5], cards: [2, 3, 1] }); assert.deepEqual(m.winners(s), [1]);

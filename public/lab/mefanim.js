@@ -11,9 +11,17 @@ const SETS = {
   time: { people: time.PEOPLE, scene: time.scene, city: time.city, holds: 'המעלית נושאת עד ', on: 'במעלית', who: 'מי ייכנס למעלית?', stuck: 'ביפ! עומס יתר!', go: 'עולים!', all: 'כולם עלו', out: ['יוצא', 'יוצאת', 'יוצאים'], allOut: 'כולם יצאו!', left: 'שיצא', put: 'מכניסים', moves: 'שהמעלית עולה', stop: 'קומה', stops: 'קומות', next: 'לקומה הבאה', icon: '🛗', ride: 'lift', the: 'המעלית', note: 'המספר הוא משקל המשא בלבד. הדמויות מצוירות מהדמיון.' },
 };
 
+// תחנות מיוחדות: שם לכל סוג נסיעה, והחוק במשפט אחד
+const KINDS = {
+  double: { icon: '⚡', cart: 'ירידה תלולה', train: 'מסילה מהירה', lift: 'מעלית מהירה', rule: () => 'כל הנקודות כאן כפולות.' },
+  narrow: { icon: '🌉', cart: 'גשר צר', train: 'גשר צר', lift: 'דלת צרה', rule: t => `מי ששיחקו אותו מספר ${t.out[2]} יחד, עוד לפני ששוקלים.` },
+  flip: { icon: '🙃', cart: 'דרך הפוכה', train: 'מסילה הפוכה', lift: 'קומה הפוכה', rule: t => `את מי ${t.left} לוקח דווקא המשא הכבד ביותר שנשאר, ולא הקל.` },
+};
 // תגובות אישיות ברגע שהמשא של השחקן יורד, או כשהוא לוקח הכול
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const OFF = [(l, t) => `${l}: כבד מדי הפעם`, (l, t) => `${t.the} נאנחת בהקלה`, l => `מישהו אחר ישמח לקבל את ${l}`, (l, t) => `${t.the} אמרה את דברה`];
+const OFF_SAME = [() => 'עוד מישהו שיחק אותו מספר, ואין מקום לשניכם', () => 'שניים אותו דבר? לא כאן!'];
+const TOOK_FLIP = ['הפעם הכבד לוקח הכול!', 'עולם הפוך, וזה עבד!'];
 const TOOK = ['המשא הקל ניצח!', 'קטן, אבל לוקח הכול!', 'סבלנות משתלמת!', 'מי שמוותר, מרוויח!'];
 
 const CSS = `
@@ -53,6 +61,7 @@ const CSS = `
 .mf-st svg { display: block; width: 100%; height: 100%; min-height: 84px; }
 .mf-st > div:last-child { padding: 8px 14px; } .mf-st b { font: 700 1.9rem/1.1 Fredoka, Rubik, sans-serif; color: var(--warn); }
 .mf-hard { background: #8f2d27; border-color: #8f2d27; color: #fff; font-weight: 600; }
+.mf-kind { margin-top: 6px; padding: 6px 10px; border-radius: 10px; background: #ffc85724; border: 1px solid var(--warn); font-size: .92rem; line-height: 1.35; } .mf-st .mf-kind b { display: block; font: 700 1rem/1.3 Rubik, sans-serif; }
 .mf-seats { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
 .mf-seat { padding: 8px 6px; text-align: center; overflow-wrap: anywhere; display: grid; gap: 4px; justify-items: center; align-content: start; }
 .mf-slot { width: 88px; aspect-ratio: 63 / 88; }
@@ -78,7 +87,7 @@ const GUEST = '#7d8590', SEATS = ['#d9534f', '#2f7dc1', '#2f9e55', '#e0a100', '#
 export default function mount(root, ctx) {
   if (!document.getElementById('mf-css')) document.head.append(h('style', { id: 'mf-css' }, CSS));
   let v = null, d = null, painted = null, key = '', sel = null, sending = false, step = 0, anim = null, fresh = false, seen = false;
-  const RX = () => window.Reactions;
+  const RX = () => window.Reactions, kind = () => d.station.kind, special = k => `${KINDS[k].icon} ${KINDS[k][T().ride]}`, ends = () => d.last.ends || [];
   const wrap = h('div', { class: 'mf' }), clock = h('span', { class: 'tag' });
   root.replaceChildren(wrap);
   const me = () => v.me.idx, color = i => v.players[i]?.color || (d.guest ? GUEST : SEATS[i]), T = () => SETS[d.set] || SETS.gdolim, great = n => T().people[n - 1];
@@ -111,12 +120,13 @@ export default function mount(root, ctx) {
     const L = d.last, off = gone(), inside = L.cards.filter((_, i) => !off.includes(i)), sum = inside.reduce((a, b) => a + b, 0), lim = d.station.limit;
     const total = `${step ? 'נשארו' : T().on} ${sum}, מותר ${lim}.`;
     if (!done()) {
+      if (!step && kind() === 'narrow' && L.steps.length && new Set(L.cards).size < L.cards.length) return `${total} אבל יש מספרים זהים!`;
       if (!step) return sum > lim ? `${total} ${T().stuck}` : `${total} ${T().go}`;
-      return `${L.steps[step - 1].map(i => `${great(L.cards[i]).load} (${nm(i)})`).join(' ו')} ${T().out[L.steps[step - 1].length > 1 ? 2 : form(great(L.cards[L.steps[step - 1][0]]))]}. ${total}${sum > lim ? ' עדיין כבד!' : ''}`;
+      return `${L.steps[step - 1].map(i => `${great(L.cards[i]).load} (${nm(i)})`).join(' ו')} ${T().out[L.steps[step - 1].length > 1 ? 2 : form(great(L.cards[L.steps[step - 1][0]]))]}. ${total}${sum > lim ? kind() === 'narrow' && step === 1 ? ' כבד מדי!' : ' עדיין כבד!' : ''}`;
     }
-    if (!L.steps.length) return `${sum} מתוך ${lim}: ${T().all}, וכל אחד מקבל את המשא שלו.`;
-    if (L.taker != null) return `המשא הקל ביותר היה של ${L.taker === me() ? 'כם' : d.names[L.taker]}. ${L.taker === me() ? 'לקחתם' : `${d.names[L.taker]} ${L.taker < d.humans ? 'לקח/ה' : 'לקח'}`} את ${off.map(i => great(L.cards[i]).load).join(' ואת ')}: ${L.gain[L.taker]} נקודות!`.replace('של כם', 'שלכם');
-    return inside.length ? `${list(L.cards.map((_, i) => i).filter(i => !off.includes(i) && L.cards[i] === Math.min(...inside)))} הניחו את המשא הקל ביותר, ולכן אף אחד לא לקח את מי ${T().left}.` : `${T().allOut} אף אחד לא מקבל נקודות.`;
+    if (!L.steps.length) return `${sum} מתוך ${lim}: ${T().all}, וכל אחד מקבל את המשא שלו${kind() === 'double' ? ', כפול 2' : ''}.`;
+    if (L.taker != null) return `המשא ${kind() === 'flip' ? 'הכבד' : 'הקל'} ביותר${kind() ? ' שנשאר' : ''} היה של ${L.taker === me() ? 'כם' : d.names[L.taker]}. ${L.taker === me() ? 'לקחתם' : `${d.names[L.taker]} ${L.taker < d.humans ? 'לקח/ה' : 'לקח'}`} את ${[...new Set(off.map(i => L.cards[i]))].map(c => great(c).load + (off.filter(i => L.cards[i] === c).length > 1 ? ` (×${off.filter(i => L.cards[i] === c).length})` : '')).join(' ואת ')}: ${L.gain[L.taker]} נקודות${kind() === 'double' ? ' (כפול 2)' : ''}!`.replace('של כם', 'שלכם');
+    return inside.length ? `${list(ends())} הניחו את המשא ${kind() === 'flip' ? 'הכבד' : 'הקל'} ביותר, ולכן אף אחד לא לקח את מי ${T().left}.` : `${T().allOut} אף אחד לא מקבל נקודות.`;
   }
 
   // העגלה עם מי שעליה, ומד המשקל. האנימציות רצות רק כשהשלב התחלף, ולא בכל ציור מחדש
@@ -136,11 +146,12 @@ export default function mount(root, ctx) {
     const R = RX(), L = d.last, i = me(), mine = i >= 0 ? great(L.cards[i]) : null, el = wrap.querySelector('.mf-ride');
     if (!R) return;
     if (step < 0) return R.play('click');
+    const flip = kind() === 'flip', same = kind() === 'narrow' && step === 1 && L.cards.filter(c => i >= 0 && c === L.cards[i]).length > 1;
     if (!step) return R.play(L.steps.length ? 'beeps' : 'chime');
-    if (!done()) return L.steps[step - 1].includes(i) ? R.bad(el, pick(OFF)(mine.load, T())) : R.play('boing');
+    if (!done()) return L.steps[step - 1].includes(i) ? R.bad(el, pick(same ? OFF_SAME : OFF)(mine.load, T())) : R.play('boing');
     if (d.over && d.winners.includes(i)) return R.win(`${d.score[i]} נקודות, מקום ראשון!`);
-    if (L.taker === i) return R.good(el, `${pick(TOOK)} <b>+${L.gain[i]}</b>`);
-    if (L.steps.length && L.taker == null && L.gain[i] && L.gain[i] === Math.min(...L.gain.filter(Boolean))) return R.bad(el, 'עוד מישהו הניח משא קל כמו שלכם, ואף אחד לא לקח');
+    if (L.taker === i) return R.good(el, `${pick(flip ? TOOK_FLIP : TOOK)} <b>+${L.gain[i]}</b>`);
+    if (L.steps.length && L.taker == null && ends().includes(i)) return R.bad(el, `עוד מישהו הניח משא ${flip ? 'כבד' : 'קל'} כמו שלכם, ואף אחד לא לקח`);
     if (mine && L.gain[i] >= 5) return R.good(el, `${mine.load} הגיע עד הסוף! <b>+${L.gain[i]}</b>`.replace('הגיע', mine.many ? 'הגיעו' : mine.f ? 'הגיעה' : 'הגיע'));
     R.play('whoosh');
   }
@@ -159,7 +170,7 @@ export default function mount(root, ctx) {
       S.titles.length ? h('div', { class: 'mf-titles' }, S.titles.map(t => h('div', {}, h('b', {}, `${t.icon} ${t.title}: ${t.who.map(i => d.names[i]).join(' ו')}`), h('small', {}, t.text)))) : null,
       h('div', { class: 'mf-sum' }, h('table', {},
         h('thead', {}, h('tr', {}, h('th', {}, T().stop), d.names.map(n => h('th', {}, n)))),
-        h('tbody', {}, S.rows.map(r => h('tr', {}, h('th', {}, r.name, h('small', { class: 'muted', style: 'display:block;font-weight:400' }, `עד ${r.limit}`)),
+        h('tbody', {}, S.rows.map(r => h('tr', {}, h('th', {}, r.name, r.kind ? h('span', { title: special(r.kind), 'aria-label': special(r.kind) }, ' ' + KINDS[r.kind].icon) : null, h('small', { class: 'muted', style: 'display:block;font-weight:400' }, `עד ${r.limit}`)),
           r.cards.map((c, i) => h('td', { class: (r.gain[i] ? '' : 'zero') + (r.out.includes(i) ? ' off' : '') + (r.taker === i ? ' took' : ''), title: great(c).name }, h('b', { style: `--c:${color(i)}` }, String(c)), h('small', { dir: 'ltr' }, r.gain[i] ? `+${r.gain[i]}` : '0')))))),
         h('tfoot', {}, h('tr', {}, h('th', {}, 'סה״כ'), d.score.map(x => h('td', {}, String(x))))))),
       h('p', { class: 'muted', style: 'margin:8px 0 0;font-size:.88rem' }, `קלף צבוע הביא נקודות. קו על המספר: לא הגיע עד הסוף. רקע צהוב: לקח את המשא של האחרים.`));
@@ -188,6 +199,8 @@ export default function mount(root, ctx) {
   const rules = () => h('details', { class: 'panel', open: d.round === 1 && d.phase === 'pick' }, h('summary', {}, h('b', {}, 'איך משחקים')),
     h('p', {}, `לכולם אותם 7 קלפים, וכל קלף משחקים פעם אחת. בכל ${T().stop} כולם בוחרים בסתר וחושפים ביחד. אם הסכום לא עובר את המשקל המותר, כל אחד מקבל את הנקודות של הקלף שלו.`),
     h('p', {}, `עמוס מדי? המשא הכבד ביותר ${T().out[0]}, ושוב, עד ${T().moves}. בעל המשא הקל ביותר שנשאר לוקח את כל מי ${T().left}. שווים בראש ${T().out[2]} יחד. אם יותר משחקן אחד הניח את המשא הקל ביותר, אף אחד לא לוקח.`),
+    d.special ? h('div', {}, h('p', { style: 'margin-bottom:0' }, h('b', {}, `${T().stops} מיוחדות: `), 'במשחק הזה יש 3, אחת מכל סוג, ומגלים אותן רק כשמגיעים.'),
+      h('ul', { style: 'margin:4px 0;padding-inline-start:20px' }, Object.keys(KINDS).map(k => h('li', {}, h('b', {}, special(k) + ': '), KINDS[k].rule(T()))))) : null,
     d.hard ? h('p', {}, h('b', {}, 'רמה אתגרית: '), 'אותם חוקים, אבל יש פחות מקום, וקשה יותר להעביר משא כבד.') : null,
     h('p', {}, (d.open ? 'המספרים מתחת לכל שחקן הם הקלפים שנשארו לו.' : 'הקלפים שנשארו לאחרים לא מוצגים, ומי שזוכר מה כבר שיחקו מרוויח.') + ' אחרי 7 ' + T().stops + ' הסכום הגבוה מנצח.' + (!d.guest && d.names.length > d.humans ? ' שחקני המחשב בוחרים בלי לראות מה בחרתם.' : d.guest ? ' האורח משחק קלף אקראי. אם הוא מוביל בסוף, שניכם הפסדתם.' : '')),
     h('p', { class: 'muted', style: 'margin:0' }, T().note));
@@ -209,7 +222,8 @@ export default function mount(root, ctx) {
     wrap.replaceChildren(...[
       h('div', { class: 'row' }, h('span', { class: 'tag' }, `${T().stop} ${d.round} מתוך ${d.rounds}`), d.hard ? h('span', { class: 'tag mf-hard' }, '🔥 רמה אתגרית') : null, d.over || !d.deadlineAt ? null : clock,
         RX() ? h('button', { class: 'sec', style: 'margin-inline-start:auto;padding:4px 12px', 'aria-label': RX().soundOn() ? 'השתקת צלילים' : 'הפעלת צלילים', onclick: () => { RX().setSound(!RX().soundOn()); paint(); } }, RX().soundOn() ? '🔊' : '🔇') : null),
-      h('div', { class: 'panel mf-st' }, h('div', { style: 'height:100%', html: T().city(d.station.land) }), h('div', {}, h('h2', { style: 'margin:0' }, d.station.name), h('div', {}, T().holds, h('b', {}, String(d.station.limit))))),
+      h('div', { class: 'panel mf-st' }, h('div', { style: 'height:100%', html: T().city(d.station.land) }), h('div', {}, h('h2', { style: 'margin:0' }, d.station.name), h('div', {}, T().holds, h('b', {}, String(d.station.limit))),
+        kind() ? h('div', { class: 'mf-kind' }, h('b', {}, special(kind())), KINDS[kind()].rule(T())) : null)),
       h('div', { class: 'panel' }, d.phase === 'show' ? ride() : null, h('p', { class: 'mf-say', 'aria-live': 'polite' }, say()),
         done() && !d.over ? h('button', { disabled: sending || d.ready[mine], onclick: () => act({ type: 'next' }) }, d.ready[mine] ? `ממתינים לשאר (${d.ready.filter(Boolean).length} מתוך ${d.humans})` : T().next) : null,
         done() && d.over && window.ShareResult ? shareBox() : null),
