@@ -32,7 +32,6 @@ const CSS = `
 .mf-say { font-size: 1.1rem; font-weight: 600; min-height: 3.2em; margin: 0; }
 .mf-hand { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; max-width: 760px; }
 .mf-hand .mf-card { border: 0; } .mf-hand .mf-card.sel { outline: 4px solid var(--warn); transform: translateY(-4px); }
-.mf-left { font-size: .8rem; letter-spacing: .12em; }
 .mf-go { position: sticky; bottom: 8px; z-index: 5; justify-content: center; width: 100%; max-width: 760px; }
 @media (max-width: 480px) { .mf-seats { grid-template-columns: repeat(3, 1fr); } .mf-slot { width: 74px; } .mf-hand { grid-template-columns: repeat(4, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .mf-card { transition: none; } }
@@ -86,7 +85,7 @@ export default function mount(root, ctx) {
     // הניקוד מתעדכן רק כשההנפשה מסתיימת
     const score = d.score[i] - (L && !done() ? L.gain[i] : 0);
     return h('div', { class: 'panel mf-seat' + (i === me() ? ' me' : '') }, h('b', {}, d.names[i]), h('div', {}, `${score} נק׳`, done() ? h('b', { style: `color:var(--${L.gain[i] ? 'ok' : 'soft'})` }, ` (+${L.gain[i]})`) : null),
-      h('div', { class: 'mf-slot' }, slot), h('div', { class: 'muted mf-left', title: 'הקלפים שנשארו ביד' }, d.hands[i].length ? d.hands[i].join(' ') : 'אין קלפים'));
+      h('div', { class: 'mf-slot' }, slot));
   }
 
   function hand() {
@@ -102,7 +101,7 @@ export default function mount(root, ctx) {
     h('p', {}, `לכולם אותם 7 קלפים, וכל קלף משחקים פעם אחת. בכל ${T().stop} כולם בוחרים בסתר וחושפים ביחד. אם הסכום לא עובר את המשקל המותר, כל אחד מקבל את הנקודות של הקלף שלו.`),
     h('p', {}, `עמוס מדי? המשא הכבד ביותר ${T().out[0]}, ושוב, עד ${T().moves}. בעל המשא הקל ביותר שנשאר לוקח את כל מי ${T().left}. שווים בראש ${T().out[2]} יחד. אם יותר משחקן אחד הניח את המשא הקל ביותר, אף אחד לא לוקח.`),
     d.hard ? h('p', {}, h('b', {}, 'רמה אתגרית: '), 'אותם חוקים, אבל יש פחות מקום, וקשה יותר להעביר משא כבד.') : null,
-    h('p', {}, 'המספר מתחת לכל שחקן הוא הקלפים שנשארו לו. אחרי 7 ' + T().stops + ' הסכום הגבוה מנצח.' + (!d.guest && d.names.length > d.humans ? ' שחקני המחשב בוחרים בלי לראות מה בחרתם.' : d.guest ? ' האורח משחק קלף אקראי. אם הוא מוביל בסוף, שניכם הפסדתם.' : '')),
+    h('p', {}, 'הקלפים שנשארו לאחרים לא מוצגים, ומי שזוכר מה כבר שיחקו מרוויח. אחרי 7 ' + T().stops + ' הסכום הגבוה מנצח.' + (!d.guest && d.names.length > d.humans ? ' שחקני המחשב בוחרים בלי לראות מה בחרתם.' : d.guest ? ' האורח משחק קלף אקראי. אם הוא מוביל בסוף, שניכם הפסדתם.' : '')),
     h('p', { class: 'muted', style: 'margin:0' }, T().note));
 
   function shareBox() {
