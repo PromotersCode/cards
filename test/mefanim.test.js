@@ -38,6 +38,9 @@ test('בעגלה אונליין: הבחירה סודית, ומהלכים לא ח
   assert.ok(m.view(s, 0).hands[0].includes(7), 'הקלף שנבחר לא נעלם מהיד לפני החשיפה');
   assert.deepEqual(v.hands.map(h => h.length), [0, 7, 0], 'כל שחקן מקבל רק את הקלפים שלו');
   assert.ok(m.view(s, -1).hands.every(h => !h.length), 'צופה לא מקבל קלפים של אף אחד');
+  assert.equal(m.options.find(o => o.id === 'left').default, 'hide');
+  const o = m.init([{ name: 'א' }, { name: 'ב' }, { name: 'ג' }], { left: 'show' }, r);
+  assert.deepEqual(m.view(o, 1).hands.map(h => h.length), [7, 7, 7], 'כשבחרו להציג, כולם רואים מה נשאר');
   assert.equal(m.view(s, 0).myPick, 7);
   assert.throws(() => m.act(s, 0, { type: 'pick', v: 6, round: 1 }, r), /כבר בחרתם/);
   assert.throws(() => m.act(s, 1, { type: 'pick', v: 8, round: 1 }, r), /אין לכם/);
