@@ -363,6 +363,6 @@ test('shared lab identities are selected at creation and join, with safe fallbac
  await engine.start(host.code,host,{});
  const v2=await engine.view(host.code,guest,0);
  assert.strictEqual(v2.players[1].avatar,'inventor');
- assert.strictEqual(v2.data.questionsTotal,9);
+ assert.strictEqual(v2.data.questionsTotal,18);
  assert.deepStrictEqual(v2.data.scores,[0,0,0]);
 });

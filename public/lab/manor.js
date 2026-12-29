@@ -1,8 +1,14 @@
 import { h } from './common.js';
 
-const ids=['shelf','map','letter'];
-const labels={shelf:'ספר',map:'מפה',letter:'מכתב'};
+const ids=d=>d.codeOrder||['shelf','map','letter'];
+const labels={shelf:'ספר',map:'מפה',letter:'מכתב',stars:'טלסקופ',relic:'כד',mechanism:'גלגלים'};
 const SCENES={
+  stairs2:{image:'stairs2.webp',desc:'גרם מדרגות נוסף עולה אל האגף החדש, עם מעקה פליז ושטיח כחול.',returnTo:'landing',spots:[{to:'landing2',x:50,y:35,label:'עלייה לקומה השלישית',icon:'↑'}]},
+  landing2:{image:'landing2.webp',desc:'גלריה מוארת ושלוש כניסות. חפשו את החדר המתאים למשימה.',returnTo:'stairs2',spots:[{to:'observatory',x:10,y:55,label:'כניסה שמאלית',icon:'↖'},{to:'relicroom',x:90,y:55,label:'כניסה ימנית',icon:'↗'},{to:'workshop',x:50,y:48,label:'הכניסה ממול',icon:'↑'}]},
+  observatory:{image:'observatory.webp',desc:'חדר אסטרונומיה, טלסקופ פליז ומפת כוכבים.',returnTo:'landing2',spots:[{id:'stars',x:51,y:46,label:'טלסקופ הפליז',icon:'✦'}]},
+  relicroom:{image:'relicroom.webp',desc:'אולם מלא מוצגים וכלי חרס, ובמרכז אמפורה על כן אבן.',returnTo:'landing2',spots:[{id:'relic',x:50,y:49,label:'האמפורה העתיקה',icon:'✦'}]},
+  workshop:{image:'workshop.webp',desc:'בית מלאכה עם שולחן עבודה ומנגנון גלגלי שיניים.',returnTo:'landing2',spots:[{id:'mechanism',x:50,y:52,label:'מנגנון גלגלי השיניים',icon:'✦'}]},
+
   hall1:{image:'hall1.webp',desc:'מסדרון הכניסה. שתי דלתות משני הצדדים והמשך המסדרון לפניכם.',spots:[
     {to:'library',x:11.57,y:56.19,label:'דלת שמאלית',icon:'↖'},{to:'maproom',x:88.43,y:56.19,label:'דלת ימנית',icon:'↗'},{to:'hall2',x:50,y:53.51,label:'המשך המסדרון',icon:'↑'}]},
   hall2:{image:'hall2.webp',desc:'המסדרון הפנימי. התבוננו בדלתות ובפרטים שמסביב.',spots:[
@@ -12,7 +18,7 @@ const SCENES={
   maproom:{image:'maproom.webp',desc:'מפה גדולה של ארץ ישראל, גלובוס ואטלסים מפוזרים בחדר.',returnTo:'hall1',spots:[
     {id:'map',x:58.13,y:45.78,label:'המפה העתיקה',icon:'✦'}]},
   stairs:{image:'stairs.webp',desc:'גרם המדרגות הגדול עולה לגלריה העליונה.',returnTo:'hall2',spots:[{to:'landing',x:50,y:35,label:'עלייה לגלריה',icon:'↑'}]},
-  landing:{image:'landing.webp',desc:'גלריית הקומה העליונה, עם כניסה מקושתת לכל אחד משני החדרים.',returnTo:'stairs',spots:[{to:'upperstudy',x:13,y:55,label:'כניסה שמאלית',icon:'↖'},{to:'salon',x:87,y:55,label:'כניסה ימנית',icon:'↗'}]},
+  landing:{image:'landing.webp',desc:'גלריית הקומה העליונה, עם כניסה מקושתת לכל אחד משני החדרים.',returnTo:'stairs',spots:[{to:'upperstudy',x:13,y:55,label:'כניסה שמאלית',icon:'↖'},{to:'salon',x:87,y:55,label:'כניסה ימנית',icon:'↗'},{to:'stairs2',x:50,y:44,label:'המדרגות לקומה השלישית',icon:'↑'}]},
   upperstudy:{image:'upperstudy.webp',desc:'חדר המכתבים, ובו שולחן כתיבה וארונות מגירות.',returnTo:'landing',spots:[{id:'letter',x:53,y:58,label:'המכתב החתום',icon:'✦'}]},
   salon:{image:'salon.webp',desc:'טרקלין אורחים מרוהט. חפשו את החדר האחר בגלריה.',returnTo:'landing',spots:[]},
   study:{image:'studyroom.webp',desc:'חדר עבודה שקט, ובו ארון מגירות, ניירות ומכתבים.',returnTo:'hall2',spots:[
@@ -55,7 +61,7 @@ const CSS = `
 .manor .m-token{text-align:center;border:1px solid #65583d;border-radius:10px;background:#1d1c18;padding:7px 4px;color:var(--m-muted);font-size:.83rem}
 .manor .m-token strong{display:block;font-variant-numeric:tabular-nums;font-size:1.8rem;color:var(--m-accent);line-height:1.15;margin-bottom:3px}
 .manor .m-token.found{border-color:#9ac8a2;background:#243c2e}.manor .m-token.found strong{color:#a8e4ba}
-.manor .m-note{font-size:.92rem;color:var(--m-muted);margin:12px 0 0}.manor .m-pin{font-size:1.4rem!important;letter-spacing:.4em;direction:ltr;text-align:center;width:140px;background:#161612!important;color:#f9d991!important;border:1px solid #958356!important;padding:8px;min-height:44px}
+.manor .m-note{font-size:.92rem;color:var(--m-muted);margin:12px 0 0}.manor .m-pin{font-size:1.4rem!important;letter-spacing:.4em;direction:ltr;text-align:center;width:min(220px,100%);max-width:100%;background:#161612!important;color:#f9d991!important;border:1px solid #958356!important;padding:8px;min-height:44px}
 .manor .m-celebrate{border:1px solid #e6c778;border-radius:14px;background:linear-gradient(130deg,#334c36,#302b1e);padding:20px;color:#fff1d5}
 .manor .m-celebrate h2{color:#f5d784;font-size:1.55rem}
 @media(max-width:700px){.manor{border-radius:12px}.manor .m-head{padding:12px}.manor .m-progress{min-width:110px}.manor .m-lower{grid-template-columns:1fr;padding:10px}.manor .m-puzzle,.manor .m-journal{padding:12px}.manor .m-spot{width:38px;height:38px;min-height:38px}.manor .m-spot span{display:none}.manor .m-tabs{padding:9px 10px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.manor .m-tabs button{min-width:0}.manor .m-choice{gap:7px}.manor .m-choice button{padding:8px 6px}.manor .m-head{gap:7px}.manor .m-sub{font-size:.85rem}}
@@ -106,7 +112,7 @@ export default function createManor(root,api){
     const back=()=>h('button',{class:'m-primary',disabled:pending,onclick:()=>exit(d)},'יציאה למסדרון');
     if(d.over)return h('div',{class:'m-celebrate',role:'status'},h('h2',{},'🏆 פתחתם את תיבת הסודות!'),h('p',{},'חקרתם את הווילה, פתרתם את כל שאלות החדרים ואספתם את הקוד. מצאתם את המפתח הראשון לווילה.'));
     if(!selected){
-      if(d.location.startsWith('hall')||['stairs','landing'].includes(d.location))return h('div',{},h('h2',{},d.locationName),h('p',{class:'m-roomcopy'},scene.desc),h('p',{},'בחרו דלת בתמונה כדי לגלות מה נמצא מאחוריה. חפשו את החדר המבוקש. אם תתעכבו, שאלת דרך תוכל לעזור לכם.'));
+      if(d.location.startsWith('hall')||['stairs','landing','stairs2','landing2'].includes(d.location))return h('div',{},h('h2',{},d.locationName),h('p',{class:'m-roomcopy'},scene.desc),h('p',{},'בחרו דלת בתמונה כדי לגלות מה נמצא מאחוריה. חפשו את החדר המבוקש. אם תתעכבו, שאלת דרך תוכל לעזור לכם.'));
       return h('div',{},h('h2',{},d.locationName),h('p',{class:'m-roomcopy'},scene.desc),
         d.mission.arrived?h('p',{class:'m-status arrived'},'מצאתם את החדר הנכון! חפשו את החפץ המסומן בתמונה ולחצו עליו.'):h('p',{},'המשימה הנוכחית מחכה בחדר אחר. חזרו למסדרון והמשיכו לחפש.'),
         h('div',{class:'m-actions'},back()));
@@ -120,12 +126,12 @@ export default function createManor(root,api){
     }
     if(selected==='chest'){
       if(d.location!=='library'||d.mission.id!=='chest')return h('div',{},h('h2',{},'תיבת הסודות'),h('p',{},'התיבה נעולה. זכרו היכן היא נמצאת — יהיה עליכם לחזור אליה לאחר פתרון כל שאלות החדרים.'),back());
-      const form=h('form',{class:'m-actions',onsubmit:e=>{e.preventDefault();if(pin.length===3)send({type:'unlock',code:pin});}});
-      const inp=h('input',{class:'m-pin',type:'text',inputmode:'numeric',maxlength:'3',autocomplete:'off',pattern:'[0-9]{3}',value:pin,'aria-label':'קוד בן שלוש ספרות',placeholder:'___'});
-      const btn=h('button',{class:'m-primary',type:'submit',disabled:pending||pin.length!==3},'פתחו את התיבה');
-      inp.addEventListener('input',()=>{pin=inp.value.replace(/[^0-9]/g,'').slice(0,3);inp.value=pin;btn.disabled=pending||pin.length!==3;});
+      const form=h('form',{class:'m-actions',onsubmit:e=>{e.preventDefault();if(pin.length===ids(d).length)send({type:'unlock',code:pin});}});
+      const inp=h('input',{class:'m-pin',type:'text',inputmode:'numeric',maxlength:ids(d).length,autocomplete:'off',pattern:'[0-9]{'+ids(d).length+'}',value:pin,'aria-label':'קוד התיבה',placeholder:'_'.repeat(ids(d).length)});
+      const btn=h('button',{class:'m-primary',type:'submit',disabled:pending||pin.length!==ids(d).length},'פתחו את התיבה');
+      inp.addEventListener('input',()=>{pin=inp.value.replace(/[^0-9]/g,'').slice(0,ids(d).length);inp.value=pin;btn.disabled=pending||pin.length!==ids(d).length;});
       form.append(inp,btn);
-      return h('div',{},h('h2',{},'תיבת הסודות'),h('p',{},'חברו את ספרת הספר, ספרת המפה ולבסוף ספרת המכתב. הקלידו את הקוד לפי הסדר הזה.'),form);
+      return h('div',{},h('h2',{},'תיבת הסודות'),h('p',{},'הקלידו את הספרות לפי הסדר ביומן: '+ids(d).map(id=>labels[id]).join(' ← ')+'.'),form);
     }
     const t=d.tasks[selected];if(!t)return h('p',{},'בחרו חפץ בחדר.');
     if(t.solved)return h('div',{},h('h2',{},t.title+' ✓'),h('div',{class:'m-celebrate'},h('p',{},'נמצאה ספרה!'),h('h2',{},t.digit)),h('p',{class:'m-note'},'הספרה שמורה ביומן של כל חברי הקבוצה. המשימה החדשה מופיעה בראש המסך.'),h('div',{class:'m-actions'},back()));
@@ -147,17 +153,17 @@ export default function createManor(root,api){
     const done=o=>o.id==='chest'?d.over:!!d.tasks[o.id]?.solved;
     const spotList=scene.spots.filter(o=>!o.to||d.exits.includes(o.to));
     const buttons=spotList.map(o=>h('button',{type:'button',disabled:pending||d.over,class:'m-spot'+(selected===o.id&&o.id?' active':'')+(done(o)?' done':'')+(o.locked?' locked':'')+(d.rescue?.guiding&&o.to===d.rescue.guideNext?' guided':''),style:`left:${o.x}%;top:${o.y}%`,'aria-label':o.label+(done(o)?', נפתר':''),onclick:()=>clickSpot(o)},done(o)?'✓':o.icon,h('span',{},o.label)));
-    const image=h('div',{class:'m-scene'},h('img',{src:'/manor/'+scene.image+'?v=4',width:1120,height:700,alt:d.locationName+': '+scene.desc,decoding:'async',draggable:'false'}),buttons);
+    const image=h('div',{class:'m-scene'},h('img',{src:'/manor/'+(d.layout>=5&&d.location==='landing'?'landing-v6.webp':scene.image)+'?v=6',width:1120,height:700,alt:d.locationName+': '+scene.desc,decoding:'async',draggable:'false'}),buttons);
     const nav=h('div',{class:'m-tabs',role:'group','aria-label':'פעולות במיקום הנוכחי'},
       ...spotList.map(o=>h('button',{type:'button',disabled:pending||d.over,class:(selected===o.id&&o.id?'active ':'')+(done(o)?'done ':'')+(o.locked?'locked':'')+(d.rescue?.guiding&&o.to===d.rescue.guideNext?' guided':''),onclick:()=>clickSpot(o)},(done(o)?'✓ ':o.icon+' ')+o.label)),
       scene.returnTo||d.location==='hall2'?h('button',{class:'exit'+(d.rescue?.guiding&&d.rescue.guideNext===(scene.returnTo||'hall1')?' guided':''),disabled:pending||d.over,onclick:()=>exit(d)},scene.returnTo?'↩ יציאה למסדרון':'↓ חזרה למבואה'):null);
-    const journal=h('aside',{class:'m-journal'},h('h2',{},'יומן המסע'),h('p',{class:'m-note'},'הספרות שאספתם יחד:'),h('div',{class:'m-tokens'},ids.map(id=>h('div',{class:'m-token'+(d.tasks[id].solved?' found':'')},h('strong',{},d.tasks[id].digit??'—'),labels[id]))),h('p',{class:'m-note'},`חדרים שגיליתם: ${d.discovered} מתוך 5`),h('p',{class:'m-note'},`חוקרים בשולחן: ${state.players.length}`),h('p',{class:'m-note'},state.players.map(p=>p.name).join(' · ')));
+    const journal=h('aside',{class:'m-journal'},h('h2',{},'יומן המסע'),h('p',{class:'m-note'},'הספרות שאספתם יחד:'),h('div',{class:'m-tokens'},ids(d).map(id=>h('div',{class:'m-token'+(d.tasks[id].solved?' found':'')},h('strong',{},d.tasks[id].digit??'—'),labels[id]))),h('p',{class:'m-note'},`חדרים שגיליתם: ${d.discovered} מתוך ${d.discoveredTotal||5}`),h('p',{class:'m-note'},`חוקרים בשולחן: ${state.players.length}`),h('p',{class:'m-note'},state.players.map(p=>p.name).join(' · ')));
     const puzzle=h('section',{class:'m-puzzle',tabindex:'-1','aria-label':'פעולה או חידה בחדר'},taskPanel(d),
       (feedback||localError||notice)&&!d.over?h('div',{class:'m-feedback '+(localError||feedback?.ok===false?'bad':feedback?.ok===true?'good':''),role:'status'},localError||notice||feedback.text):null,
       pending?h('p',{class:'m-note',role:'status'},'מעדכנים את המסע…'):null);
-    const main=h('div',{class:'manor'},h('div',{class:'m-head'},h('div',{},h('p',{class:'m-eyebrow'},'הווילה של מנאטינג'),h('h1',{},'מסע הסודות')),h('div',{class:'m-progress'},h('label',{},`${d.questionsAnswered??d.solved}/${d.questionsTotal??3} שאלות · ${d.solved}/3 ספרות`),h('progress',{max:d.questionsTotal??3,value:d.questionsAnswered??d.solved,'aria-label':'רמזים שנפתרו'}))),
-      mission?h('div',{class:'m-mission','aria-live':'polite'},h('div',{},h('p',{class:'m-status'+(mission.arrived?' arrived':'')},mission.arrived?'✓ הגעתם לחדר הנכון':`משימה ${d.solved+1} מתוך 4`),h('h2',{},mission.title),h('p',{},mission.clue),d.rescue?.guiding?h('p',{class:'m-rescue'},'עקבו אחרי המעבר המוזהב'):null)):null,
-      h('div',{class:'m-location'},h('strong',{},'אתם נמצאים: '+d.locationName),h('span',{},`${d.discovered}/5 חדרים · רמה: ${d.difficultyName||'בינוני'}`)),image,nav,h('div',{class:'m-lower'},puzzle,journal));
+    const main=h('div',{class:'manor'},h('div',{class:'m-head'},h('div',{},h('p',{class:'m-eyebrow'},'הווילה של מנאטינג'),h('h1',{},'מסע הסודות')),h('div',{class:'m-progress'},h('label',{},`${d.questionsAnswered??d.solved}/${d.questionsTotal??3} שאלות · ${d.solved}/${ids(d).length} ספרות`),h('progress',{max:d.questionsTotal??3,value:d.questionsAnswered??d.solved,'aria-label':'רמזים שנפתרו'}))),
+      mission?h('div',{class:'m-mission','aria-live':'polite'},h('div',{},h('p',{class:'m-status'+(mission.arrived?' arrived':'')},mission.arrived?'✓ הגעתם לחדר הנכון':`משימה ${d.solved+1} מתוך ${ids(d).length+1}`),h('h2',{},mission.title),h('p',{},mission.clue),d.rescue?.guiding?h('p',{class:'m-rescue'},'עקבו אחרי המעבר המוזהב'):null)):null,
+      h('div',{class:'m-location'},h('strong',{},'אתם נמצאים: '+d.locationName),h('span',{},`${d.discovered}/${d.discoveredTotal||5} חדרים · רמה: ${d.difficultyName||'בינוני'}`)),image,nav,h('div',{class:'m-lower'},puzzle,journal));
     root.replaceChildren(main);
   }
   const timer=setInterval(()=>{

@@ -29,3 +29,11 @@ gzip -9 -n -c /tmp/upper.optimized.glb > ../../public/manor3d/upper.glb.gz
 - Three tier-specific server-side question banks in `lib/lab/manor-questions.js`. The host selects `difficulty`; per-player assistance unlocks after 45/75/105 seconds of the current mission when outside its target room. Server validates the bonus answer; reward is either collision-safe client route arrows or relocation to the adjacent hallway/landing. The reward never solves a task or exposes its answer.
 - Existing started tables retain their original archive challenge in the ground-floor study. The new game places the letter upstairs. Classic rendered fallback supports all locations and the rescue mechanism.
 - Test with `node --test test/manor.test.js test/manor-nav.test.mjs`.
+
+### V6 (three storeys)
+Third-level room models are original editable Blender geometry, not image backgrounds.
+- Generate the original upper wing with `build_upper_villa.py`, then run `open_upper.py -- upper.blend Upper_V6.blend` to replace its north window with a real passage.
+- Run `blender -b --python build_third.py -- Third_V6.blend` to create the new staircase, landing, observatory, antiquities gallery and workshop.
+- Bake both files with `bake_manor.py` (zones `upper6` and `third6`), meshopt with glTF-Transform and gzip the resulting GLBs. Publish as `public/manor3d/upper-v6.glb.gz` and `third-v6.glb.gz`.
+- `combine_upper_third.py -- Upper_V6.blend Third_V6.blend Upper_Connected_V6.blend landing-connected.png` creates the continuous editable model and joined landing render. `render_v6.py` makes the image fallback scenes.
+- Bundle `manor-world-v6-source.mjs` with esbuild (ESM, minified) as `public/lab/manor-world-v6.js`. The collision map `manor-nav-v6.mjs` matches the geometry at 0m, 3.2m and 6.4m. V4 bundle remains available for previous active tables.
