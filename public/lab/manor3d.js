@@ -16,7 +16,7 @@ const CSS=`
 .manor3 .m3-canvas{display:block;position:absolute;inset:0;width:100%;height:100%;outline:none;cursor:crosshair;touch-action:none;z-index:0}
 .manor3 .m3-location{position:absolute;left:14px;top:14px;right:auto;border:1px solid #e8d7ad4d;background:#161711dc;padding:8px 13px;border-radius:6px;color:#fff0d0;direction:rtl;font-size:.85rem;line-height:1.3;pointer-events:none;z-index:2;box-shadow:0 3px 18px #0003}
 .manor3 .m3-location strong{font-weight:700;display:block;color:#f8e0a8}
-.manor3 .m3-location small{color:#cfc5b0;font-size:.69rem}
+.manor3 .m3-location small{color:#cfc5b0;font-size:.69rem}.manor3 .m3-location .m3-clue-count{display:block;color:#ffe08d;font-weight:700;margin-top:4px;max-width:180px}
 .manor3 .m3-guide{position:absolute;right:14px;top:14px;color:white;background:#1b201bd9;border:1px solid #fffffe2c;border-radius:6px;padding:8px 12px;direction:rtl;font-size:.76rem;line-height:1.25;z-index:2;pointer-events:none}
 .manor3 .m3-guide span{color:#e6cd97}
 .manor3 .m3-cross{position:absolute;top:50%;left:50%;width:6px;height:6px;transform:translate(-50%,-50%);border-radius:50%;border:1px solid #fff9;box-shadow:0 0 2px #000;pointer-events:none;z-index:1}
@@ -76,12 +76,12 @@ export default function createManor3(root,api){
  root.replaceChildren(h('div',{class:'manor3'},banner,stage,footer));
  function close(){selected=null;order=[];pin='';localError='';drawPanel();world?.pause(false);world?.focus();}
  async function inspect(id,spot,pos){if(!state||state.data.over||pending)return;
-  if(state.data.layout>=6&&spot&&id!=='chest'){const m=state.data.mission;pending=true;try{await api.act({type:'inspect',id,spot,questionId:m.questionId,x:pos.x,y:pos.y});if(state.data.mission?.spot!==spot)return;}catch(e){prompt.textContent=e?.message||'לא ניתן לפתוח את החידה';return;}finally{pending=false;}}
+  if(state.data.layout>=6&&spot&&id!=='chest'){const m=state.data.mission;pending=true;try{await api.act({type:'inspect',id,spot,questionId:m.questionId,x:pos.x,y:pos.y});if(state.data.layout>=7?!state.data.tasks[id]?.question||state.data.tasks[id].questionId!==m.questionId:state.data.mission?.spot!==spot)return;}catch(e){prompt.textContent=e?.message||'לא ניתן לפתוח את החידה';return;}finally{pending=false;}}
   selected=id;order=[];pin='';localError='';world?.pause(true);drawPanel();}
  async function send(a){
   if(pending||!state||state.data.over)return;
   pending=true;localError='';drawPanel();
-  try{await api.act(a);if(a.type==='answer'){order=[];if(state.data.layout>=6&&state.data.mission?.id===a.id&&state.data.mission?.questionId!==a.questionId){close();prompt.textContent='נכון! חפשו עכשיו את '+state.data.mission.spotLabel;}}if(a.type==='unlock')pin='';if(a.type==='rescue_reward'||a.type==='rescue_skip')close();}
+  try{await api.act(a);if(a.type==='answer'){order=[];if(state.data.layout>=6&&state.data.mission?.id===a.id&&state.data.mission?.questionId!==a.questionId){close();prompt.textContent=state.data.layout>=7?'נכון! נשארו '+state.data.roomClues?.remaining+' רמזים בחדר.':'נכון! חפשו עכשיו את '+state.data.mission.spotLabel;}}if(a.type==='unlock')pin='';if(a.type==='rescue_reward'||a.type==='rescue_skip')close();}
   catch(e){localError=e?.message||'לא הצלחנו לעדכן את המסע. נסו שוב.';}
   finally{pending=false;drawPanel();}
  }
@@ -89,11 +89,11 @@ export default function createManor3(root,api){
   if(fallback||!state)return;
   loader.replaceChildren(h('h2',{},'טוענים את גרסת התמונות…'));
   world?.dispose();clearInterval(rescueTimer);
-  import('./manor.js?v=7').then(m=>{fallback=m.default(root,api);fallback.update(state);}).catch(()=>{loader.replaceChildren(h('p',{},'לא ניתן היה לטעון את המשחק. רעננו את הדף.'));});
+  import('./manor.js?v=8').then(m=>{fallback=m.default(root,api);fallback.update(state);}).catch(()=>{loader.replaceChildren(h('p',{},'לא ניתן היה לטעון את המשחק. רעננו את הדף.'));});
  }
  const begin=async()=>{
   try{
-   const m=await import(state.data.layout>=6?'./manor-world-v7.js?v=7':state.data.layout>=5?'./manor-world-v6.js?v=6':'./manor-world.js?v=4');
+   const m=await import(state.data.layout>=7?'./manor-world-v8.js?v=8':state.data.layout>=6?'./manor-world-v7.js?v=7':state.data.layout>=5?'./manor-world-v6.js?v=6':'./manor-world.js?v=4');
    world=await m.createWorld(stage,{
     loading:v=>{progress.value=v;},
     move:to=>api.act({type:'move',to}),
@@ -134,9 +134,10 @@ export default function createManor3(root,api){
 
  function drawHUD(){
   if(!state||fallback)return;
-  const d=state.data,m=d.mission;
-  banner.replaceChildren(h('div',{},h('div',{class:'m3-kicker'},'הווילה של מנאטינג · מסע הסודות בתלת־ממד'),h('h1',{},d.over?'תיבת הסודות נפתחה!':m?.title||'מסע הסודות'),h('p',{},d.over?'המסע הושלם!':m?.clue||'')),h('div',{class:'m3-mission-count'},d.over?'✓ הושלם':m?.arrived?'✓ החדר נמצא':'משימה '+(d.solved+1)+' מתוך '+(ids(d).length+1),h('progress',{class:'m3-progress',max:d.questionsTotal??3,value:d.questionsAnswered??d.solved}),(d.questionsAnswered??d.solved)+'/'+(d.questionsTotal??3)+' שאלות · '+d.solved+'/'+ids(d).length+' ספרות'));
-  loc.replaceChildren(h('small',{},['observatory','relicroom','workshop','landing2'].includes(d.location)?'קומה שלישית':['upperstudy','salon','landing'].includes(d.location)?'קומה שנייה':d.location==='stairs2'?'בין שנייה לשלישית':d.location==='stairs'?'בין הקומות':'קומת הכניסה'),h('strong',{},d.locationName||'מבואת הווילה'));
+  const d=state.data,m=d.mission,c=d.roomClues;
+  const clueCount=c?(c.remaining===0?'כל הרמזים בחדר נפתרו':c.remaining===1?'נותר רמז אחד בחדר':'נותרו '+c.remaining+' רמזים בחדר'):'';
+  banner.replaceChildren(h('div',{},h('div',{class:'m3-kicker'},'הווילה של מנאטינג · מסע הסודות בתלת־ממד'),h('h1',{},d.over?'תיבת הסודות נפתחה!':m?.title||'מסע הסודות'),h('p',{},d.over?'המסע הושלם!':d.layout>=7&&m?.arrived&&m.id!=='chest'?clueCount:m?.clue||'')),h('div',{class:'m3-mission-count'},d.over?'✓ הושלם':m?.arrived?'✓ החדר נמצא':'משימה '+(d.solved+1)+' מתוך '+(ids(d).length+1),h('progress',{class:'m3-progress',max:d.questionsTotal??3,value:d.questionsAnswered??d.solved}),(d.questionsAnswered??d.solved)+'/'+(d.questionsTotal??3)+' שאלות · '+d.solved+'/'+ids(d).length+' ספרות'));
+  loc.replaceChildren(h('small',{},['observatory','relicroom','workshop','landing2'].includes(d.location)?'קומה שלישית':['upperstudy','salon','landing'].includes(d.location)?'קומה שנייה':d.location==='stairs2'?'בין שנייה לשלישית':d.location==='stairs'?'בין הקומות':'קומת הכניסה'),h('strong',{},d.locationName||'מבואת הווילה'),...(c&&!c.active?[h('small',{class:'m3-clue-count'},'● '+clueCount+(c.remaining?' · טרם נפתחו':''))]:[]));
   footer.replaceChildren(h('div',{class:'m3-journal'},'יומן המסע:',...ids(d).map(id=>h('span',{class:'m3-token'+(d.tasks[id].solved?' found':'')},labels[id],h('b',{},d.tasks[id].digit??'—')))),h('div',{class:'m3-count'},'רמה: '+(d.difficultyName||'בינוני')+' · '+d.discovered+'/'+(d.discoveredTotal||5)+' חדרים · '+state.players.length+' חוקרים',h('div',{},rescueStatus)));
  }
  function button(label,fn,primary=false,disabled=false){return h('button',{type:'button',class:primary?'m3-primary':'m3-secondary',disabled:pending||disabled,onclick:fn},label);}
@@ -148,7 +149,7 @@ export default function createManor3(root,api){
   let title='',body=null;
   if(d.over){title='פתחתם את תיבת הסודות!';body=h('div',{},h('div',{class:'m3-code'},'✦'),h('p',{},'כל שאלות חדרי המשימה נפתרו. הצלחתם לחבר את הקוד ולפתוח את התיבה!'),h('p',{},'אפשר להתחיל שוב באמצעות כפתור המשחק החוזר מתחת לווילה.'));}
   else if(selected==='help'){
-   title='חקירת הווילה';body=h('div',{},h('p',{},coarse?'• געו ברצפה או בדלת כדי ללכת אליה. גררו את התמונה כדי לסובב את הראש. אפשר להשתמש בידית העגולה כדי ללכת לכל כיוון.':'• לחצו על הרצפה או על דלת כדי להתקדם. גררו בעכבר כדי להביט מסביב, או השתמשו ב-WASD לתנועה ובחצים לסיבוב.'),h('p',{},'• הדלתות נפתחות כשמתקרבים אליהן. אפשר לעלות במדרגות ולרדת בחזרה. אין מעבר דרך קירות או דלתות נעולות.'),h('p',{},'• התקרבו לחפץ ולחצו עליו כדי לגלות את החידה. בכל חדר שלוש שאלות. בגרסה החדשה כל שאלה מחכה בחפץ אחר בחדר. ההתקדמות משותפת; הניקוד אישי.'),h('p',{},'• אם לא מצאתם את החדר בזמן, שאלת דרך תופיע. תשובה נכונה מזכה בחצים או בקפיצה אל הכניסה.'),h('div',{class:'m3-actions'},button('חזרה למסע',close,true),button('גרסת התמונות',openClassic)));
+   title='חקירת הווילה';body=h('div',{},h('p',{},coarse?'• געו ברצפה או בדלת כדי ללכת אליה. גררו את התמונה כדי לסובב את הראש. אפשר להשתמש בידית העגולה כדי ללכת לכל כיוון.':'• לחצו על הרצפה או על דלת כדי להתקדם. גררו בעכבר כדי להביט מסביב, או השתמשו ב-WASD לתנועה ובחצים לסיבוב.'),h('p',{},'• הדלתות נפתחות כשמתקרבים אליהן. אפשר לעלות במדרגות ולרדת בחזרה. אין מעבר דרך קירות או דלתות נעולות.'),h('p',{},'• התקרבו לחפץ ולחצו עליו כדי לגלות את החידה. בכל חדר שלוש שאלות. בכל חדר חפשו את העיגולים הצהובים. בכל משחק מיקומם משתנה. לאחר פתרון רמז, העיגול שלו נעלם. ההתקדמות משותפת; הניקוד אישי.'),h('p',{},'• אם לא מצאתם את החדר בזמן, שאלת דרך תופיע. תשובה נכונה מזכה בחצים או בקפיצה אל הכניסה.'),h('div',{class:'m3-actions'},button('חזרה למסע',close,true),button('גרסת התמונות',openClassic)));
   }
   else if(selected==='rescue'){
    const r=d.rescue,m=d.mission;title='קפיצת הדרך';

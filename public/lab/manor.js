@@ -37,7 +37,12 @@ const STATIONS=[
   "d": 1.35,
   "h": 1.55,
   "reach": 1.25,
-  "model": null
+  "model": null,
+  "mark": [
+   -13.63,
+   -7.8,
+   2.0
+  ]
  },
  {
   "id": "shelf",
@@ -51,7 +56,12 @@ const STATIONS=[
   "d": 0.78,
   "h": 1.65,
   "reach": 1.15,
-  "model": "book"
+  "model": "book",
+  "mark": [
+   -10.9,
+   -9.9,
+   1.54
+  ]
  },
  {
   "id": "shelf",
@@ -65,7 +75,12 @@ const STATIONS=[
   "d": 0.78,
   "h": 1.65,
   "reach": 1.15,
-  "model": "seal"
+  "model": "seal",
+  "mark": [
+   -4.2,
+   -5.15,
+   1.54
+  ]
  },
  {
   "id": "map",
@@ -79,7 +94,12 @@ const STATIONS=[
   "d": 3.54,
   "h": 2.2,
   "reach": 1.25,
-  "model": null
+  "model": null,
+  "mark": [
+   14.2,
+   -7.35,
+   2.08
+  ]
  },
  {
   "id": "map",
@@ -93,7 +113,12 @@ const STATIONS=[
   "d": 0.78,
   "h": 1.65,
   "reach": 1.15,
-  "model": "compass"
+  "model": "compass",
+  "mark": [
+   4.3,
+   -5.65,
+   1.54
+  ]
  },
  {
   "id": "map",
@@ -107,7 +132,12 @@ const STATIONS=[
   "d": 0.78,
   "h": 1.65,
   "reach": 1.15,
-  "model": "book"
+  "model": "book",
+  "mark": [
+   6.7,
+   -9.78,
+   1.54
+  ]
  },
  {
   "id": "words",
@@ -121,7 +151,12 @@ const STATIONS=[
   "d": 0.44,
   "h": 0.22,
   "reach": 1.25,
-  "model": null
+  "model": null,
+  "mark": [
+   -9.22,
+   -0.55,
+   1.19
+  ]
  },
  {
   "id": "words",
@@ -135,7 +170,12 @@ const STATIONS=[
   "d": 0.78,
   "h": 1.65,
   "reach": 1.15,
-  "model": "quill"
+  "model": "quill",
+  "mark": [
+   -4.4,
+   -2.55,
+   1.54
+  ]
  },
  {
   "id": "words",
@@ -149,7 +189,12 @@ const STATIONS=[
   "d": 0.78,
   "h": 1.65,
   "reach": 1.15,
-  "model": "tablet"
+  "model": "tablet",
+  "mark": [
+   -12.9,
+   2.35,
+   1.54
+  ]
  },
  {
   "id": "letter",
@@ -163,7 +208,12 @@ const STATIONS=[
   "d": 0.58,
   "h": 0.24,
   "reach": 1.25,
-  "model": null
+  "model": null,
+  "mark": [
+   -10.02,
+   22,
+   4.4
+  ]
  },
  {
   "id": "letter",
@@ -177,7 +227,12 @@ const STATIONS=[
   "d": 0.78,
   "h": 1.65,
   "reach": 1.15,
-  "model": "scroll"
+  "model": "scroll",
+  "mark": [
+   -6.1,
+   24.25,
+   4.74
+  ]
  },
  {
   "id": "letter",
@@ -191,7 +246,12 @@ const STATIONS=[
   "d": 0.78,
   "h": 1.65,
   "reach": 1.15,
-  "model": "seal"
+  "model": "seal",
+  "mark": [
+   -7.3,
+   19.5,
+   4.74
+  ]
  },
  {
   "id": "culture",
@@ -205,7 +265,12 @@ const STATIONS=[
   "d": 2.1,
   "h": 0.8,
   "reach": 1.25,
-  "model": null
+  "model": null,
+  "mark": [
+   8.96,
+   21.95,
+   4.2
+  ]
  },
  {
   "id": "culture",
@@ -219,7 +284,12 @@ const STATIONS=[
   "d": 0.78,
   "h": 1.65,
   "reach": 1.15,
-  "model": "vase"
+  "model": "vase",
+  "mark": [
+   6.4,
+   24.3,
+   4.74
+  ]
  },
  {
   "id": "culture",
@@ -233,7 +303,12 @@ const STATIONS=[
   "d": 0.78,
   "h": 1.65,
   "reach": 1.15,
-  "model": "clock"
+  "model": "clock",
+  "mark": [
+   10.3,
+   19.6,
+   4.74
+  ]
  },
  {
   "id": "stars",
@@ -247,7 +322,12 @@ const STATIONS=[
   "d": 1.6,
   "h": 1.92,
   "reach": 1.25,
-  "model": null
+  "model": null,
+  "mark": [
+   -10.25,
+   36.8,
+   8.78
+  ]
  },
  {
   "id": "stars",
@@ -261,7 +341,12 @@ const STATIONS=[
   "d": 0.78,
   "h": 1.65,
   "reach": 1.15,
-  "model": "orb"
+  "model": "orb",
+  "mark": [
+   -6.4,
+   39.3,
+   7.94
+  ]
  },
  {
   "id": "stars",
@@ -275,7 +360,12 @@ const STATIONS=[
   "d": 0.78,
   "h": 1.65,
   "reach": 1.15,
-  "model": "tablet"
+  "model": "tablet",
+  "mark": [
+   -7.6,
+   34.0,
+   7.94
+  ]
  },
  {
   "id": "relic",
@@ -289,7 +379,12 @@ const STATIONS=[
   "d": 1.35,
   "h": 1.95,
   "reach": 1.25,
-  "model": null
+  "model": null,
+  "mark": [
+   10.1,
+   36.8,
+   8.48
+  ]
  },
  {
   "id": "relic",
@@ -303,7 +398,12 @@ const STATIONS=[
   "d": 0.78,
   "h": 1.65,
   "reach": 1.15,
-  "model": "vase"
+  "model": "vase",
+  "mark": [
+   6.4,
+   39.3,
+   7.94
+  ]
  },
  {
   "id": "relic",
@@ -317,7 +417,12 @@ const STATIONS=[
   "d": 0.78,
   "h": 1.65,
   "reach": 1.15,
-  "model": "tablet"
+  "model": "tablet",
+  "mark": [
+   7.6,
+   34.0,
+   7.94
+  ]
  },
  {
   "id": "mechanism",
@@ -331,7 +436,12 @@ const STATIONS=[
   "d": 0.8,
   "h": 1.08,
   "reach": 1.25,
-  "model": null
+  "model": null,
+  "mark": [
+   0,
+   46.02,
+   8.48
+  ]
  },
  {
   "id": "mechanism",
@@ -345,7 +455,12 @@ const STATIONS=[
   "d": 0.78,
   "h": 1.65,
   "reach": 1.15,
-  "model": "clock"
+  "model": "clock",
+  "mark": [
+   -2.65,
+   42.15,
+   7.94
+  ]
  },
  {
   "id": "mechanism",
@@ -359,10 +474,473 @@ const STATIONS=[
   "d": 0.78,
   "h": 1.65,
   "reach": 1.15,
-  "model": "compass"
+  "model": "compass",
+  "mark": [
+   2.65,
+   44.2,
+   7.94
+  ]
+ },
+ {
+  "id": "shelf",
+  "room": "library",
+  "spot": "shelf4",
+  "label": "ספר על שולחן הכתיבה",
+  "x": -10.16,
+  "y": -7.75,
+  "z": 1.03,
+  "w": 0.5,
+  "d": 0.36,
+  "h": 0.25,
+  "reach": 1.35,
+  "model": null,
+  "mark": [
+   -10.16,
+   -7.75,
+   1.19
+  ]
+ },
+ {
+  "id": "shelf",
+  "room": "library",
+  "spot": "shelf5",
+  "label": "גלובוס דקורטיבי",
+  "x": -6.65,
+  "y": -4.26,
+  "z": 1.19,
+  "w": 0.48,
+  "d": 0.5,
+  "h": 0.5,
+  "reach": 1.35,
+  "model": null,
+  "mark": [
+   -6.65,
+   -4.26,
+   1.51
+  ]
+ },
+ {
+  "id": "shelf",
+  "room": "library",
+  "spot": "shelf6",
+  "label": "הכורסה ליד האח",
+  "x": -12.56,
+  "y": -5.7,
+  "z": 0.84,
+  "w": 1.1,
+  "d": 1.15,
+  "h": 0.95,
+  "reach": 1.35,
+  "model": null,
+  "mark": [
+   -12.56,
+   -5.7,
+   1.43
+  ]
+ },
+ {
+  "id": "map",
+  "room": "maproom",
+  "spot": "map4",
+  "label": "אטלס פתוח",
+  "x": 9.46,
+  "y": -7.6,
+  "z": 1.03,
+  "w": 0.9,
+  "d": 0.6,
+  "h": 0.25,
+  "reach": 1.45,
+  "model": null,
+  "mark": [
+   9.46,
+   -7.6,
+   1.19
+  ]
+ },
+ {
+  "id": "map",
+  "room": "maproom",
+  "spot": "map5",
+  "label": "הגלובוס",
+  "x": 13.15,
+  "y": -5.2,
+  "z": 1.44,
+  "w": 0.88,
+  "d": 0.88,
+  "h": 0.85,
+  "reach": 1.35,
+  "model": null,
+  "mark": [
+   13.15,
+   -5.2,
+   1.98
+  ]
+ },
+ {
+  "id": "map",
+  "room": "maproom",
+  "spot": "map6",
+  "label": "אדן החלון",
+  "x": 10.3,
+  "y": -10.64,
+  "z": 1.0,
+  "w": 1.8,
+  "d": 0.25,
+  "h": 0.35,
+  "reach": 1.35,
+  "model": null,
+  "mark": [
+   10.3,
+   -10.37,
+   1.12
+  ]
+ },
+ {
+  "id": "words",
+  "room": "study",
+  "spot": "words4",
+  "label": "מגירת מסמכים",
+  "x": -14.12,
+  "y": -2.47,
+  "z": 1.27,
+  "w": 0.25,
+  "d": 1.3,
+  "h": 0.7,
+  "reach": 1.35,
+  "model": null,
+  "mark": [
+   -13.95,
+   -2.47,
+   1.32
+  ]
+ },
+ {
+  "id": "words",
+  "room": "study",
+  "spot": "words5",
+  "label": "צרור המכתבים על המזנון",
+  "x": -6.28,
+  "y": 3.0,
+  "z": 1.48,
+  "w": 0.65,
+  "d": 0.45,
+  "h": 0.2,
+  "reach": 1.35,
+  "model": null,
+  "mark": [
+   -6.28,
+   2.9,
+   1.66
+  ]
+ },
+ {
+  "id": "words",
+  "room": "study",
+  "spot": "words6",
+  "label": "מכתב ממוסגר",
+  "x": -9.6,
+  "y": 3.25,
+  "z": 2.2,
+  "w": 0.68,
+  "d": 0.2,
+  "h": 0.85,
+  "reach": 1.35,
+  "model": null,
+  "mark": [
+   -9.6,
+   3.09,
+   2.2
+  ]
+ },
+ {
+  "id": "letter",
+  "room": "upperstudy",
+  "spot": "letter4",
+  "label": "ארון המגירות הדרומי",
+  "x": -12.04,
+  "y": 20.1,
+  "z": 4.5,
+  "w": 0.22,
+  "d": 1.5,
+  "h": 1.8,
+  "reach": 1.35,
+  "model": null,
+  "mark": [
+   -11.86,
+   20.1,
+   4.5
+  ]
+ },
+ {
+  "id": "letter",
+  "room": "upperstudy",
+  "spot": "letter5",
+  "label": "ארון המגירות הצפוני",
+  "x": -12.04,
+  "y": 23.8,
+  "z": 4.5,
+  "w": 0.22,
+  "d": 1.5,
+  "h": 1.8,
+  "reach": 1.35,
+  "model": null,
+  "mark": [
+   -11.86,
+   23.8,
+   4.5
+  ]
+ },
+ {
+  "id": "letter",
+  "room": "upperstudy",
+  "spot": "letter6",
+  "label": "מסגרת החלון",
+  "x": -10.75,
+  "y": 25.46,
+  "z": 4.28,
+  "w": 1.2,
+  "d": 0.25,
+  "h": 0.3,
+  "reach": 1.35,
+  "model": null,
+  "mark": [
+   -10.75,
+   25.24,
+   4.45
+  ]
+ },
+ {
+  "id": "culture",
+  "room": "salon",
+  "spot": "culture4",
+  "label": "כרית הספה",
+  "x": 11.75,
+  "y": 22.7,
+  "z": 3.76,
+  "w": 1.0,
+  "d": 0.91,
+  "h": 0.4,
+  "reach": 1.45,
+  "model": null,
+  "mark": [
+   11.52,
+   22.7,
+   4.02
+  ]
+ },
+ {
+  "id": "culture",
+  "room": "salon",
+  "spot": "culture5",
+  "label": "אדן החלון המזרחי",
+  "x": 10.75,
+  "y": 25.46,
+  "z": 4.28,
+  "w": 1.3,
+  "d": 0.25,
+  "h": 0.3,
+  "reach": 1.35,
+  "model": null,
+  "mark": [
+   10.75,
+   25.24,
+   4.45
+  ]
+ },
+ {
+  "id": "culture",
+  "room": "salon",
+  "spot": "culture6",
+  "label": "אדן החלון המערבי",
+  "x": 7.0,
+  "y": 25.46,
+  "z": 4.28,
+  "w": 1.3,
+  "d": 0.25,
+  "h": 0.3,
+  "reach": 1.35,
+  "model": null,
+  "mark": [
+   7.0,
+   25.24,
+   4.45
+  ]
+ },
+ {
+  "id": "stars",
+  "room": "observatory",
+  "spot": "stars4",
+  "label": "דגם מערכת השמש",
+  "x": -11.65,
+  "y": 34.08,
+  "z": 8.01,
+  "w": 0.9,
+  "d": 0.64,
+  "h": 0.9,
+  "reach": 1.45,
+  "model": null,
+  "mark": [
+   -11.65,
+   34.08,
+   8.5
+  ]
+ },
+ {
+  "id": "stars",
+  "room": "observatory",
+  "spot": "stars5",
+  "label": "מפת השמיים",
+  "x": -12.6,
+  "y": 36.8,
+  "z": 8.55,
+  "w": 0.27,
+  "d": 1.55,
+  "h": 1.2,
+  "reach": 1.45,
+  "model": null,
+  "mark": [
+   -12.4,
+   36.8,
+   8.55
+  ]
+ },
+ {
+  "id": "stars",
+  "room": "observatory",
+  "spot": "stars6",
+  "label": "מסגרת החלון הצפוני",
+  "x": -10.57,
+  "y": 40.38,
+  "z": 7.44,
+  "w": 1.35,
+  "d": 0.25,
+  "h": 0.35,
+  "reach": 1.35,
+  "model": null,
+  "mark": [
+   -10.57,
+   40.16,
+   7.58
+  ]
+ },
+ {
+  "id": "relic",
+  "room": "relicroom",
+  "spot": "relic4",
+  "label": "כלי חרס בתצוגה הדרומית",
+  "x": 12.22,
+  "y": 34.42,
+  "z": 7.9,
+  "w": 0.65,
+  "d": 1.8,
+  "h": 0.95,
+  "reach": 1.45,
+  "model": null,
+  "mark": [
+   11.98,
+   34.42,
+   8.25
+  ]
+ },
+ {
+  "id": "relic",
+  "room": "relicroom",
+  "spot": "relic5",
+  "label": "כלי חרס בתצוגה הצפונית",
+  "x": 12.22,
+  "y": 39.15,
+  "z": 7.9,
+  "w": 0.65,
+  "d": 1.8,
+  "h": 0.95,
+  "reach": 1.45,
+  "model": null,
+  "mark": [
+   11.98,
+   39.15,
+   8.32
+  ]
+ },
+ {
+  "id": "relic",
+  "room": "relicroom",
+  "spot": "relic6",
+  "label": "מסגרת החלון",
+  "x": 6.870000000000001,
+  "y": 40.38,
+  "z": 7.44,
+  "w": 1.35,
+  "d": 0.25,
+  "h": 0.35,
+  "reach": 1.35,
+  "model": null,
+  "mark": [
+   6.87,
+   40.16,
+   7.58
+  ]
+ },
+ {
+  "id": "mechanism",
+  "room": "workshop",
+  "spot": "mechanism4",
+  "label": "ארון כלי העבודה המערבי",
+  "x": -3.35,
+  "y": 44.8,
+  "z": 7.7,
+  "w": 0.25,
+  "d": 1.7,
+  "h": 1.7,
+  "reach": 1.35,
+  "model": null,
+  "mark": [
+   -3.14,
+   44.8,
+   7.7
+  ]
+ },
+ {
+  "id": "mechanism",
+  "room": "workshop",
+  "spot": "mechanism5",
+  "label": "ארון כלי העבודה המזרחי",
+  "x": 3.35,
+  "y": 45.5,
+  "z": 7.7,
+  "w": 0.25,
+  "d": 1.3,
+  "h": 1.7,
+  "reach": 1.35,
+  "model": null,
+  "mark": [
+   3.14,
+   45.5,
+   7.7
+  ]
+ },
+ {
+  "id": "mechanism",
+  "room": "workshop",
+  "spot": "mechanism6",
+  "label": "מסגרת חלון הסדנה",
+  "x": -2.35,
+  "y": 48.06,
+  "z": 7.44,
+  "w": 1.35,
+  "d": 0.25,
+  "h": 0.35,
+  "reach": 1.35,
+  "model": null,
+  "mark": [
+   -2.35,
+   47.86,
+   7.58
+  ]
  }
-];
+]
+;
 const CSS = `
+.manor .m-hint-plan{position:relative;margin:12px 16px;height:clamp(150px,24vw,240px);border:2px solid #988665;border-radius:8px;background:repeating-linear-gradient(90deg,#ba9a6e22 0 1px,transparent 1px 28px),repeating-linear-gradient(0deg,#ba9a6e22 0 1px,transparent 1px 28px),#36372c}.manor .m-clue-dot{position:absolute;transform:translate(-50%,-50%);height:34px;width:34px;min-height:34px;border-radius:50%;background:#4a3d1b;color:#ffdc6b;border:2px solid #ffdc6b;box-shadow:0 0 12px #ffd65a99;cursor:pointer;padding:0;font-size:15px;line-height:1}
 .manor .m-spot.guided,.manor .m-tabs button.guided{background:#ffd878;color:#221a08;border-color:#fff7b2;box-shadow:0 0 0 6px #f8d36b55}.manor .m-rescue{color:#f4d57f}
 
 .manor{--m-bg:#191916;--m-panel:#25231f;--m-line:#454034;--m-ink:#f6f0dc;--m-muted:#c9beaa;--m-accent:#e6c778;--m-green:#6dc598;color:var(--m-ink);background:var(--m-bg);border:1px solid var(--m-line);border-radius:22px;overflow:hidden;box-shadow:0 16px 40px #0005;}
@@ -432,7 +1010,7 @@ export default function createManor(root,api){
     pending=true;localError='';notice='';draw();
     try{
       await api.act(action);
-      if(action.type==='answer'){order=[];if(state.data.layout>=6&&state.data.mission?.id===action.id&&state.data.mission?.questionId!==action.questionId){selected=null;notice='נכון! חפשו את '+state.data.mission.spotLabel;}}
+      if(action.type==='answer'){order=[];if(state.data.layout>=6&&state.data.mission?.id===action.id&&state.data.mission?.questionId!==action.questionId){selected=null;notice=state.data.layout>=7?'נכון! נשארו '+state.data.roomClues?.remaining+' רמזים בחדר.':'נכון! חפשו את '+state.data.mission.spotLabel;}}
       if(action.type==='rescue_reward'||action.type==='rescue_skip')selected=null;
       if(action.type==='unlock')pin='';
     }catch(e){localError=e?.message||'הפעולה לא נשמרה. נסו שוב.';}
@@ -442,7 +1020,7 @@ export default function createManor(root,api){
     if(pending||state.data.over)return;
     if(o.locked){notice='הדלת נעולה. חדר זה עדיין אינו חלק מהמסע.';selected=null;draw();return;}
     if(o.to){send({type:'move',to:o.to});return;}
-    if(o.spot){const m=state.data.mission;if(o.spot!==m?.spot){notice='חפשו את '+(m?.spotLabel||'החפץ הנכון');selected=null;draw();return;}jump(o.id);send({type:'inspect',id:o.id,spot:o.spot,questionId:m.questionId,x:o.wx,y:o.wy});return;}
+    if(o.spot){const m=state.data.mission;if(state.data.layout>=7?!(state.data.clueSpots||[]).includes(o.spot):o.spot!==m?.spot){notice=state.data.layout>=7?'הרמז אינו פעיל':'חפשו את '+(m?.spotLabel||'החפץ הנכון');selected=null;draw();return;}jump(o.id);send({type:'inspect',id:o.id,spot:o.spot,questionId:m.questionId,x:o.wx,y:o.wy});return;}
     jump(o.id);
   }
   function exit(d){const scene=SCENES[d.location];if(scene.returnTo||d.location==='hall2')send({type:'move',to:scene.returnTo||'hall1'});}
@@ -453,7 +1031,7 @@ export default function createManor(root,api){
     if(!selected){
       if(d.location.startsWith('hall')||['stairs','landing','stairs2','landing2'].includes(d.location))return h('div',{},h('h2',{},d.locationName),h('p',{class:'m-roomcopy'},scene.desc),h('p',{},'בחרו דלת בתמונה כדי לגלות מה נמצא מאחוריה. חפשו את החדר המבוקש. אם תתעכבו, שאלת דרך תוכל לעזור לכם.'));
       return h('div',{},h('h2',{},d.locationName),h('p',{class:'m-roomcopy'},scene.desc),
-        d.mission.arrived?h('p',{class:'m-status arrived'},'מצאתם את החדר הנכון! חפשו את החפץ המסומן בתמונה ולחצו עליו.'):h('p',{},'המשימה הנוכחית מחכה בחדר אחר. חזרו למסדרון והמשיכו לחפש.'),
+        d.mission.arrived?h('p',{class:'m-status arrived'},'מצאתם את החדר הנכון! חפשו את הסימונים הצהובים ולחצו על אחד מהם.'):h('p',{},'המשימה הנוכחית מחכה בחדר אחר. חזרו למסדרון והמשיכו לחפש.'),
         h('div',{class:'m-actions'},back()));
     }
     if(selected==='rescue'){
@@ -491,21 +1069,25 @@ export default function createManor(root,api){
     const d=state.data,scene=SCENES[d.location]||SCENES.hall1,mission=d.mission,feedback=d.feedback?.id===selected?d.feedback:null;
     const done=o=>o.id==='chest'?d.over:!!d.tasks[o.id]?.solved;
     const pictureSpots=scene.spots.filter(o=>(!o.to||d.exits.includes(o.to))&&!(d.layout>=6&&o.id&&o.id!=='chest'));
-    const stationSpots=d.layout>=6?STATIONS.filter(t=>t.room===d.location).map(t=>({id:t.id,spot:t.spot,label:t.label,wx:t.x,wy:t.y,icon:'✦'})):[];
-    const spotList=[...pictureSpots,...stationSpots];
+    const stationSpots=d.layout>=6?STATIONS.filter(t=>t.room===d.location&&(d.layout>=7?(d.clueSpots||[]).includes(t.spot):!['4','5','6'].includes(t.spot.slice(-1)))).map(t=>({id:t.id,spot:t.spot,label:d.layout>=7?'רמז':t.label,wx:t.x,wy:t.y,icon:'✦'})):[];
+    const spotList=[...pictureSpots,...(d.layout>=7?[]:stationSpots)];
+    const roomSpots=STATIONS.filter(t=>t.room===d.location);
+    const roomBounds=roomSpots.length?{x0:Math.min(...roomSpots.map(t=>t.x))-.6,x1:Math.max(...roomSpots.map(t=>t.x))+.6,y0:Math.min(...roomSpots.map(t=>t.y))-.6,y1:Math.max(...roomSpots.map(t=>t.y))+.6}:null;
+    const hintPlan=d.layout>=7&&stationSpots.length&&roomBounds?h('div',{class:'m-hint-plan','aria-label':'תרשים החדר עם הרמזים הזמינים'},stationSpots.map((o,i)=>h('button',{type:'button',class:'m-clue-dot',disabled:pending||d.over,style:'left:'+(100*(o.wx-roomBounds.x0)/(roomBounds.x1-roomBounds.x0))+'%;top:'+(100*(roomBounds.y1-o.wy)/(roomBounds.y1-roomBounds.y0))+'%','aria-label':'רמז '+(i+1),onclick:()=>clickSpot(o)},'●'))):null;
+    const countText=d.roomClues?(d.roomClues.remaining===0?'כל הרמזים בחדר נפתרו':d.roomClues.remaining===1?'נותר רמז אחד בחדר':'נותרו '+d.roomClues.remaining+' רמזים בחדר')+(!d.roomClues.active&&d.roomClues.remaining?' · טרם נפתחו':''):'';
     const buttons=pictureSpots.map(o=>h('button',{type:'button',disabled:pending||d.over,class:'m-spot'+(selected===o.id&&o.id?' active':'')+(done(o)?' done':'')+(o.locked?' locked':'')+(d.rescue?.guiding&&o.to===d.rescue.guideNext?' guided':''),style:`left:${o.x}%;top:${o.y}%`,'aria-label':o.label+(done(o)?', נפתר':''),onclick:()=>clickSpot(o)},done(o)?'✓':o.icon,h('span',{},o.label)));
     const image=h('div',{class:'m-scene'},h('img',{src:'/manor/'+(d.layout>=5&&d.location==='landing'?'landing-v6.webp':scene.image)+'?v=6',width:1120,height:700,alt:d.locationName+': '+scene.desc,decoding:'async',draggable:'false'}),buttons);
     const nav=h('div',{class:'m-tabs',role:'group','aria-label':'פעולות במיקום הנוכחי'},
       ...spotList.map(o=>h('button',{type:'button',disabled:pending||d.over,class:(selected===o.id&&o.id?'active ':'')+(done(o)?'done ':'')+(o.locked?'locked':'')+(d.rescue?.guiding&&o.to===d.rescue.guideNext?' guided':''),onclick:()=>clickSpot(o)},(done(o)?'✓ ':o.icon+' ')+o.label)),
       scene.returnTo||d.location==='hall2'?h('button',{class:'exit'+(d.rescue?.guiding&&d.rescue.guideNext===(scene.returnTo||'hall1')?' guided':''),disabled:pending||d.over,onclick:()=>exit(d)},scene.returnTo?'↩ יציאה למסדרון':'↓ חזרה למבואה'):null,
-      d.layout>=6&&scene.returnTo&&stationSpots.length?h('button',{disabled:pending||d.over,onclick:()=>exit(d)},'↪ יציאה נוספת'):null);
+      d.layout>=6&&scene.returnTo&&(d.layout>=7?d.roomClues:stationSpots.length)?h('button',{disabled:pending||d.over,onclick:()=>exit(d)},'↪ יציאה נוספת'):null);
     const journal=h('aside',{class:'m-journal'},h('h2',{},'יומן המסע'),h('p',{class:'m-note'},'הספרות שאספתם יחד:'),h('div',{class:'m-tokens'},ids(d).map(id=>h('div',{class:'m-token'+(d.tasks[id].solved?' found':'')},h('strong',{},d.tasks[id].digit??'—'),labels[id]))),h('p',{class:'m-note'},`חדרים שגיליתם: ${d.discovered} מתוך ${d.discoveredTotal||5}`),h('p',{class:'m-note'},`חוקרים בשולחן: ${state.players.length}`),h('p',{class:'m-note'},state.players.map(p=>p.name).join(' · ')));
     const puzzle=h('section',{class:'m-puzzle',tabindex:'-1','aria-label':'פעולה או חידה בחדר'},taskPanel(d),
       (feedback||localError||notice)&&!d.over?h('div',{class:'m-feedback '+(localError||feedback?.ok===false?'bad':feedback?.ok===true?'good':''),role:'status'},localError||notice||feedback.text):null,
       pending?h('p',{class:'m-note',role:'status'},'מעדכנים את המסע…'):null);
     const main=h('div',{class:'manor'},h('div',{class:'m-head'},h('div',{},h('p',{class:'m-eyebrow'},'הווילה של מנאטינג'),h('h1',{},'מסע הסודות')),h('div',{class:'m-progress'},h('label',{},`${d.questionsAnswered??d.solved}/${d.questionsTotal??3} שאלות · ${d.solved}/${ids(d).length} ספרות`),h('progress',{max:d.questionsTotal??3,value:d.questionsAnswered??d.solved,'aria-label':'רמזים שנפתרו'}))),
-      mission?h('div',{class:'m-mission','aria-live':'polite'},h('div',{},h('p',{class:'m-status'+(mission.arrived?' arrived':'')},mission.arrived?'✓ הגעתם לחדר הנכון':`משימה ${d.solved+1} מתוך ${ids(d).length+1}`),h('h2',{},mission.title),h('p',{},mission.clue),d.rescue?.guiding?h('p',{class:'m-rescue'},'עקבו אחרי המעבר המוזהב'):null)):null,
-      h('div',{class:'m-location'},h('strong',{},'אתם נמצאים: '+d.locationName),h('span',{},`${d.discovered}/${d.discoveredTotal||5} חדרים · רמה: ${d.difficultyName||'בינוני'}`)),image,d.layout>=6&&stationSpots.length?h('p',{class:'m-note',style:'padding:0 15px;margin:8px 0'},'גרסת תמונות: בחרו בחפץ המתאים מבין שלוש תחנות החידה.'):null,nav,h('div',{class:'m-lower'},puzzle,journal));
+      mission?h('div',{class:'m-mission','aria-live':'polite'},h('div',{},h('p',{class:'m-status'+(mission.arrived?' arrived':'')},mission.arrived?'✓ הגעתם לחדר הנכון':`משימה ${d.solved+1} מתוך ${ids(d).length+1}`),h('h2',{},mission.title),h('p',{},d.layout>=7&&mission.arrived&&mission.id!=='chest'?countText:mission.clue),d.rescue?.guiding?h('p',{class:'m-rescue'},'עקבו אחרי המעבר המוזהב'):null)):null,
+      h('div',{class:'m-location'},h('strong',{},'אתם נמצאים: '+d.locationName),h('span',{},`${d.discovered}/${d.discoveredTotal||5} חדרים · רמה: ${d.difficultyName||'בינוני'}`)),image,d.layout>=7&&countText?h('p',{class:'m-note',style:'padding:0 15px;margin:8px 0;color:#ffe08d'},countText):d.layout===6&&stationSpots.length?h('p',{class:'m-note',style:'padding:0 15px;margin:8px 0'},'גרסת תמונות: בחרו בחפץ המתאים מבין שלוש תחנות החידה.'):null,hintPlan,nav,h('div',{class:'m-lower'},puzzle,journal));
     root.replaceChildren(main);
   }
   const timer=setInterval(()=>{

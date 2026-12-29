@@ -1,5 +1,5 @@
 const {test}=require('node:test'),A=require('node:assert/strict'),G=require('../lib/lab/manor'),{rngOf}=require('../lib/lab/rng'),H=require('../lib/lab/manor-hotspots.json'),D=require('../lib/lab/manor-doors.json');
-const init=(seed,n=6,priorSpawns)=>G.init(Array.from({length:n},(_,i)=>({name:'P'+i})),{difficulty:'hard',priorSpawns},rngOf({seed,rn:0}));
+const init=(seed,n=6,priorSpawns)=>{const s=G.init(Array.from({length:n},(_,i)=>({name:'P'+i})),{difficulty:'hard',priorSpawns},rngOf({seed,rn:0}));s.layout=6;s.revision=7;for(const [id,t] of Object.entries(s.tasks))t.spots=H.filter(h=>h.id===id).map(h=>h.spot);return s;};
 function travel(s,i,to){
  const queue=[[G.view(s,i).location]],seen=new Set();
  while(queue.length){const path=queue.shift(),last=path.at(-1);if(last===to){for(const k of path.slice(1))G.act(s,i,{type:'move',to:k});return;}if(seen.has(last))continue;seen.add(last);const clone=structuredClone(s);clone.positions[i]=last;for(const next of G.view(clone,i).exits)queue.push([...path,next]);}throw Error('No route');
