@@ -20,6 +20,8 @@
 import { h, esc, syncClock, playerDot } from '/lab/common.js';
 const q = new URLSearchParams(location.search), gid = q.get('g') || '', app = document.getElementById('app');
 let code = (q.get('c') || '').toUpperCase(), meta = null, version = 0, mod = null, inst = null, lastStatus = null, busy = false;
+let assetBase='', soloManor=false, nextPollAt=0, viewCode='', applyQueue=Promise.resolve();
+const SOLO_POLL_MS=15000;
 const credKey = c => 'lab:' + c;
 const creds = () => { try { return localStorage.getItem(credKey(code)) || ''; } catch { return ''; } };
 
@@ -112,10 +114,11 @@ function lobby(v) {
 
 async function ensureGame(v) {
   if (inst) return;
-  mod = await import(v.id === 'manor' ? (q.get('mode') === 'classic' ? '/lab/manor.js?v=8' : '/lab/manor3d.js?v=10.1') : `/lab/${v.id}.js`);
+  mod = await import(v.id === 'manor' ? (q.get('mode') === 'classic' ? '/lab/manor.js?v=8' : '/lab/manor3d.js?v=11') : `/lab/${v.id}.js`);
   app.replaceChildren(h('div',{id:'identity'}),h('div', { id: 'stage' }), h('div', { id: 'foot' }));
   inst = mod.default(document.getElementById('stage'), {
-    act: async action => { try { const d = await call('POST', `/api/lab/${code}/act`, { action }); if (!d.same) apply(d); return d; } catch (e) { say(e.message); throw e; } },
+    assetBase,
+    act: async action => { try { const d = await call('POST', `/api/lab/${code}/act`, { action }); if (!d.same) await apply(d); return d; } catch (e) { say(e.message); throw e; } },
     flash: t => { const b = h('div', { class: 'toast' }, t); document.body.append(b); setTimeout(() => b.remove(), 2200); },
   });
 }
@@ -126,9 +129,19 @@ function footer(v) {
       v.me.isHost ? h('button', { onclick: async () => { try { await call('POST', `/api/lab/${v.code}/rematch`, {}); poll(true); } catch (e) { say(e.message); } } }, '🔁 משחק חוזר') : h('span', { class: 'muted' }, 'מי שפתח את השולחן יכול להתחיל משחק חוזר')) : h('span'),
     h('p', { class: 'err', id: 'err' }));
 }
-async function apply(v) {
-  if (v.same) return;
+function apply(v) {
+  // Serialize UI updates so a slower poll cannot replace a newer action response.
+  const work=applyQueue.then(()=>applyView(v));
+  applyQueue=work.catch(()=>{});
+  return work;
+}
+async function applyView(v) {
+  if (v.same || (v.code && v.code!==code)) return;
+  if(viewCode!==code){viewCode=code;version=0;inst=null;lastStatus=null;soloManor=false;}
+  if(Number(v.version)<version)return;
   syncClock(v.now); version = v.version;
+  soloManor=v.id==='manor'&&v.players.length===1&&v.status!=='lobby';
+  if(soloManor)nextPollAt=Date.now()+SOLO_POLL_MS;
   if (v.status === 'lobby') { inst = null; lastStatus = 'lobby'; return lobby(v); }
   if (lastStatus === 'lobby' || lastStatus === 'finished' && v.status === 'playing') inst = null;
   lastStatus = v.status;
@@ -136,11 +149,11 @@ async function apply(v) {
   inst.update(v); document.getElementById('identity')?.replaceChildren(roster(v)); footer(v);
 }
 async function poll(force) {
-  if (busy || !code || !creds()) return;
+  if (busy || !code || !creds() || (!force && (document.hidden || (soloManor && Date.now()<nextPollAt)))) return;
   busy = true;
-  try { apply(await call('GET', `/api/lab/${code}?v=${force ? 0 : version}`)); }
-  catch (e) { if (e.status === 403 || e.status === 404) { localStorage.removeItem(credKey(code)); code = ''; history.replaceState(null, '', `?g=${gid}`); landing(); say(e.message); } }
-  finally { busy = false; }
+  try { await apply(await call('GET', `/api/lab/${code}?v=${force || viewCode!==code ? 0 : version}`)); }
+  catch (e) { if (e.status === 403 || e.status === 404) { localStorage.removeItem(credKey(code)); code = ''; inst=null;viewCode='';version=0;lastStatus=null;soloManor=false; history.replaceState(null, '', `?g=${gid}`); landing(); say(e.message); } }
+  finally { if(soloManor)nextPollAt=Date.now()+SOLO_POLL_MS;busy = false; }
 }
 async function start() {
   if (!code || !creds()) {
@@ -157,8 +170,11 @@ async function start() {
   window.__lp = setInterval(() => { if (!document.hidden) poll(); }, 1500);
 }
 
+// Returning from another tab refreshes the villa immediately, including a solo table.
+document.addEventListener('visibilitychange',()=>{if(gid==='manor'&&!document.hidden&&code&&creds())poll(true);});
 try {
   const d = await (await fetch('/api/lab/games')).json();
+  assetBase=typeof d.manorAssetBase==='string'?d.manorAssetBase:'';
   meta = d.games.find(g => g.id === gid);
   if (!meta) { app.innerHTML = '<p>משחק לא מוכר. <a href="/online.html">חזרה</a></p>'; }
   else { meta.tagline = meta.tagline || ''; start(); }

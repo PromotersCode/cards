@@ -14,15 +14,15 @@ const plans=[
 ];
 const toolsList=[['map','▧','מפה'],['journal','▤','יומן'],['rank','♜','ניקוד'],['light','☀','תאורה'],['settings','⚙','הגדרות'],['fullscreen','⛶','מסך מלא']];
 const panels=new Set(['tool-map','tool-journal','tool-rank','tool-settings','tool-help']);
-function style(){if(!document.getElementById('manor3-style'))document.head.append(h('link',{id:'manor3-style',rel:'stylesheet',href:'/lab/manor-ui-v10.css?v=10'}));}
+function style(){if(!document.getElementById('manor3-style'))document.head.append(h('link',{id:'manor3-style',rel:'stylesheet',href:'/lab/manor-ui-v11.css?v=11'}));}
 export default function createManor3(root,api){
- style();let state=null,world=null,selected=null,order=[],pin='',pending=false,localError='',fallback=null,loadingError=false,clockOffset=0,autoBusy=false,lastAuto=0,worldStarted=false,mapFloor=0,known={},visitKey='',oldOverflow=null;
+ style();let state=null,world=null,selected=null,order=[],pin='',pending=false,localError='',fallback=null,loadingError=false,clockOffset=0,autoBusy=false,lastAuto=0,worldStarted=false,switchingClassic=false,mapFloor=0,known={},visitKey='',oldOverflow=null;
  const banner=h('header',{class:'m3-banner'}),stage=h('div',{class:'m3-stage'}),loc=h('div',{class:'m3-location','aria-live':'polite'}),prompt=h('div',{class:'m3-prompt'}),overlay=h('div',{class:'m3-overlay'}),footer=h('div',{class:'m3-footer'});
  const coarse=matchMedia('(pointer:coarse)').matches;
  const guide=h('div',{class:'m3-guide'},coarse?'גררו כדי להביט · געו ברצפה כדי ללכת':'WASD לתנועה · חצים למבט',h('div',{},h('span',{},coarse?'אפשר גם להשתמש בידית התנועה':'גררו את המבט · לחצו על הרצפה')));
  const arrow=h('b',{'aria-hidden':'true'},'↑'),compass=h('div',{class:'m3-compass',hidden:true},arrow,'עקבו אחר חצי הזהב');
  const rescueStatus=h('span',{class:'m3-rescue','aria-live':'off'});
- const progress=h('progress',{max:1,value:0,'aria-label':'טעינת הווילה'}),loader=h('div',{class:'m3-loading'},h('h2',{},'פותחים את דלתות הווילה'),h('p',{},'טוענים את הבית, הרהיטים והתאורה שנוצרו ב-Blender.'),progress);
+ const progress=h('progress',{max:1,value:0,'aria-label':'טעינת הווילה'}),loader=h('div',{class:'m3-loading'},h('h2',{},'פותחים את דלתות הווילה'),h('p',{},'טוענים את אזור הכניסה. יתר חלקי הווילה נטענים כשמתקרבים אליהם.'),progress);
  const pad=h('div',{class:'m3-pad','aria-label':'ידית תנועה'},h('div',{class:'m3-pad-knob'}));
  const lightToggle=h('button',{class:'m3-light-toggle',type:'button',hidden:true,'aria-pressed':'false','aria-label':'החלפת תאורת יום וערב'},'☀ תאורת יום');
  stage.append(loc,guide,lightToggle,compass,h('div',{class:'m3-cross','aria-hidden':'true'}),prompt,pad,overlay,loader);
@@ -66,24 +66,28 @@ export default function createManor3(root,api){
   finally{pending=false;drawPanel();}
  }
  function openClassic(){
-  if(fallback||!state)return;
+  if(fallback||switchingClassic||!state)return;
+  switchingClassic=true;
   if(document.fullscreenElement===shell)document.exitFullscreen().catch(()=>{});cleanup();overlay.replaceChildren();stage.append(loader);loader.replaceChildren(h('h2',{},'טוענים את גרסת התמונות…'));
   world?.dispose();
   import('./manor.js?v=8').then(m=>{fallback=m.default(root,api);fallback.update(state);}).catch(()=>{loader.replaceChildren(h('p',{},'לא ניתן היה לטעון את המשחק. רעננו את הדף.'));});
  }
  const begin=async()=>{
   try{
-   const m=await import(state.data.layout>=7?'./manor-world-v9.js?v=9':state.data.layout>=6?'./manor-world-v7.js?v=7':state.data.layout>=5?'./manor-world-v6.js?v=6':'./manor-world.js?v=4');
+   const m=await import(state.data.layout>=7?'./manor-world-v11.js?v=11':state.data.layout>=6?'./manor-world-v7.js?v=7':state.data.layout>=5?'./manor-world-v6.js?v=6':'./manor-world.js?v=4');
    world=await m.createWorld(stage,{
     loading:v=>{progress.value=v;},
+    assetBase:api.assetBase,
     move:to=>api.act({type:'move',to}),
     inspect,
     location:()=>drawHUD(),
     direction:a=>{compass.hidden=a===null;if(a!==null)arrow.style.transform='rotate('+(-a*180/Math.PI)+'deg)';},
     prompt:t=>{if(prompt.textContent!==t)prompt.textContent=t;}
-   });
+   },state);
+   if(switchingClassic||fallback||!stage.isConnected){world.dispose();return;}
    loader.remove();lightToggle.hidden=state.data.layout<7;if(state)world.update(state);syncTools();if(selected)world.pause(true);else world.focus();
   }catch(e){
+   if(switchingClassic||!stage.isConnected)return;
    loadingError=true;console.error('Manor 3D load failed',e);
    loader.replaceChildren(h('h2',{},'לא ניתן להפעיל תלת־ממד במכשיר הזה'),h('p',{},'ייתכן שהדפדפן אינו תומך ב-WebGL או שהטעינה נכשלה. אפשר להמשיך באותה החידה בתצוגת התמונות.'),h('button',{type:'button',onclick:openClassic},'מעבר לגרסת התמונות'),h('button',{type:'button',class:'m3-secondary',onclick:()=>location.reload()},'ניסיון חוזר'));
   }

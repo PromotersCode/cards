@@ -1,0 +1,186 @@
+/* Villa V10: cinematic game chrome. Scoped to the manor only. */
+body:has(#stage>.manor3){background:#101410;color:#f3e8d3}
+body:has(#stage>.manor3) .lab-top{background:#141813;border-color:#39372b;padding:8px 20px;font-size:.81rem}
+#app:has(#stage>.manor3){max-width:1560px;padding:8px 16px 14px}
+#app:has(#stage>.manor3) #identity{display:none}
+#app:has(#stage>.manor3) #foot .err:empty{display:none}
+.manor3{--gold:#e5cb88;--ink:#f6eedf;--muted:#b8b6aa;--surface:#1d231f;--line:#bfae842c;--green:#9fceb2;position:relative;display:flex;flex-direction:column;direction:rtl;isolation:isolate;background:#171c18;color:var(--ink);border:1px solid #60553b;border-radius:14px;overflow:hidden;box-shadow:0 24px 70px #0007;font-family:Rubik,Arial,sans-serif;line-height:1.42}
+.manor3 *{box-sizing:border-box}
+.manor3 button{font:inherit;cursor:pointer;justify-content:center;gap:6px;line-height:1.25;min-width:0}
+.manor3 button:focus-visible,.manor3 input:focus-visible{outline:2px solid #ffe6a4;outline-offset:3px}
+.manor3 button:disabled{opacity:.42;cursor:default}
+.manor3 [hidden]{display:none!important}
+.manor3 .m3-banner{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(160px,.75fr) auto;align-items:center;gap:18px;padding:11px 18px;background:linear-gradient(110deg,#232a23,#171d19 74%);border-bottom:1px solid #cbb27948;min-height:76px}
+.manor3 .m3-mission{min-width:0}
+.manor3 .m3-kicker{color:#b5b19f;font-size:.66rem;letter-spacing:.02em;font-weight:650;line-height:1.2}
+.manor3 .m3-banner h1{font:750 clamp(1.02rem,2.2vw,1.43rem)/1.25 Rubik,Arial,sans-serif;color:#fce4a8;margin:3px 0 2px;overflow-wrap:anywhere}
+.manor3 .m3-banner p{color:#d8d0be;font-size:.79rem;line-height:1.35;margin:0}
+.manor3 .m3-banner .m3-active-clues{color:#e9cc7e;font-weight:700}
+.manor3 .m3-progress-block{display:grid;gap:4px;border-inline-start:1px solid var(--line);padding-inline-start:16px}
+.manor3 .m3-mission-count{display:flex;justify-content:space-between;gap:6px;align-items:center;color:#d8cfb8;font-size:.73rem;white-space:nowrap}
+.manor3 .m3-mission-count strong{font-size:.78rem;color:var(--gold);font-variant-numeric:tabular-nums}
+.manor3 .m3-progress{width:100%;height:6px;appearance:none;border:0;border-radius:4px;background:#0d120f;overflow:hidden;accent-color:#dfbd72}
+.manor3 .m3-progress::-webkit-progress-bar{background:#0d120f;border-radius:4px}
+.manor3 .m3-progress::-webkit-progress-value{background:linear-gradient(90deg,#a9894c,#e9cd85);border-radius:4px;transition:width .2s}
+.manor3 .m3-progress::-moz-progress-bar{background:#dfbd72;border-radius:4px}
+.manor3 .m3-stats{display:flex;align-items:center;gap:10px;min-width:0}
+.manor3 .m3-score-chip{display:flex;align-items:center;gap:8px;padding:0;background:transparent;border:0;color:#eee2c7;text-align:right;min-height:42px}
+.manor3 .m3-portrait{display:inline-block;flex:none;width:39px;height:39px;border-radius:10px;border:1px solid #dbc58a8f;background-color:#6b6250;background-image:url('/lab/characters.webp?v=5');background-size:400% 200%;background-repeat:no-repeat}
+.manor3 .m3-score-chip .m3-score-text{display:grid;min-width:0;line-height:1.2}
+.manor3 .m3-score-chip small{color:#bcb9aa;font-size:.67rem;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.manor3 .m3-score-chip b{font-size:1.12rem;font-weight:800;white-space:nowrap;color:#f4d891;font-variant-numeric:tabular-nums}
+.manor3 .m3-score-chip b span{font-size:.63rem;font-weight:500}
+.manor3 .m3-timer{border-inline-start:1px solid var(--line);padding-inline-start:10px;display:grid;gap:1px;color:#bcb9aa;font-size:.62rem;text-align:center;white-space:nowrap}
+.manor3 .m3-timer b{font:700 .96rem/1.1 Rubik,Arial,sans-serif;color:#f0e8d4;font-variant-numeric:tabular-nums;direction:ltr}
+.manor3 .m3-stage{position:relative;isolation:isolate;width:100%;height:clamp(390px,calc(100dvh - 215px),820px);background:#2c2b22;overflow:hidden;direction:ltr;touch-action:auto}
+.manor3 .m3-canvas{display:block;position:absolute;inset:0;width:100%;height:100%;outline:none;cursor:crosshair;touch-action:none;z-index:0}
+.manor3 .m3-location{position:absolute;left:14px;top:14px;z-index:2;max-width:46%;pointer-events:none;direction:rtl;text-align:right;color:var(--ink);background:linear-gradient(130deg,#131a15e8,#18201ac4);border:1px solid #c9b48063;border-radius:9px;padding:7px 12px;box-shadow:0 3px 16px #0003;line-height:1.25;backdrop-filter:blur(4px)}
+.manor3 .m3-location strong{display:block;font-size:.86rem;color:#f7e5bf;font-weight:700;overflow-wrap:anywhere}
+.manor3 .m3-location small{display:block;color:#c6c1b0;font-size:.65rem;line-height:1.3}
+.manor3 .m3-location .m3-clue-count{color:#e9ce91;font-size:.74rem;margin-top:4px}
+.manor3 .m3-guide{position:absolute;top:14px;right:14px;z-index:2;pointer-events:none;direction:rtl;color:#f4e9d3;background:#121a15c2;border:1px solid #e6cb8636;border-radius:8px;padding:7px 11px;font-size:.69rem;text-shadow:0 1px 2px #000;max-width:40%;line-height:1.35}
+.manor3 .m3-guide span{color:#d3c6a9}
+.manor3 .m3-cross{position:absolute;top:50%;left:50%;width:6px;height:6px;transform:translate(-50%,-50%);border-radius:50%;border:1px solid #fff9;box-shadow:0 0 2px #000;pointer-events:none;z-index:1}
+.manor3 .m3-prompt{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);max-width:80%;width:max-content;z-index:2;pointer-events:none;direction:rtl;text-align:center;line-height:1.4;padding:8px 15px;color:#fff0c9;background:#121a15e8;border:1px solid #e5c98469;border-radius:9px;font-size:.83rem;font-weight:500;box-shadow:0 3px 14px #0004}
+.manor3 .m3-prompt:empty{display:none}
+.manor3 .m3-compass{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;gap:6px;align-items:center;z-index:3;direction:rtl;background:#19251cde;border:1px solid #e6cb866e;color:#ffe19a;border-radius:20px;padding:6px 11px;pointer-events:none;font-size:.73rem;box-shadow:0 4px 12px #0005}
+.manor3 .m3-compass b{display:block;font-size:1.4rem;line-height:1;color:#ffd87d}
+.manor3 .m3-pad{display:none;position:absolute;left:15px;bottom:15px;width:96px;height:96px;border:1px solid #ffffff7a;border-radius:50%;background:#0d140e52;box-shadow:inset 0 0 0 9px #0002;align-items:center;justify-content:center;z-index:3;touch-action:none}
+.manor3 .m3-pad-knob{width:36px;height:36px;border:1px solid #fbf3d7cc;border-radius:50%;background:#c6ba9166;pointer-events:none;box-shadow:0 3px 8px #0007}
+.manor3 .m3-help,.manor3 .m3-light-toggle{display:none!important}
+.manor3 .m3-object-view{position:absolute;inset:0;z-index:4;pointer-events:none;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:20px;direction:rtl;color:#fff0d0;text-align:center;background:linear-gradient(0deg,#101711de,transparent 30%)}
+.manor3 .m3-object-view strong{position:absolute;top:19px;font-size:clamp(1.1rem,3vw,1.55rem);color:#ffdf9b;text-shadow:0 2px 9px #000}
+.manor3 .m3-object-view span{font-size:.84rem;margin-bottom:10px;color:#eee9d7}
+.manor3 .m3-object-view button{pointer-events:auto;background:#e6cb86;color:#242114;border:0;font-weight:700;border-radius:8px;padding:10px 15px;min-height:44px}
+.manor3 .m3-object-open .m3-location,.manor3 .m3-object-open .m3-guide,.manor3 .m3-object-open .m3-cross,.manor3 .m3-object-open .m3-prompt,.manor3 .m3-object-open .m3-pad,.manor3 .m3-object-open .m3-compass{visibility:hidden}
+.manor3 .m3-loading{position:absolute;inset:0;background:linear-gradient(#151d15b0,#131911ed),url('/manor/hall1.webp') center/cover;display:grid;place-content:center;justify-items:center;color:#ffefd0;text-align:center;direction:rtl;z-index:5;padding:25px}
+.manor3 .m3-loading h2{font-size:1.55rem;margin:0 0 10px}
+.manor3 .m3-loading p{color:#ded5c3;line-height:1.6;max-width:32rem}
+.manor3 .m3-loading progress{width:min(280px,75vw);height:8px;accent-color:#e6cb86}
+.manor3 .m3-loading button{background:#e6cb86;color:#242114;min-height:44px;border:0;font-weight:700;margin-top:8px}
+.manor3 .m3-footer{display:flex;align-items:stretch;justify-content:space-between;gap:12px;padding:6px 14px;background:linear-gradient(180deg,#202720,#171e19);border-top:1px solid #bda56a52;min-height:60px}
+.manor3 .m3-dock{display:flex;align-items:stretch;gap:6px;min-width:0}
+.manor3 .m3-tool{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:transparent;border:1px solid transparent;border-radius:8px;min-width:65px;padding:4px 10px;color:#d3cdb9;font-size:.73rem;white-space:nowrap;transition:background .12s,border-color .12s}
+.manor3 .m3-tool:hover,.manor3 .m3-tool[aria-pressed="true"]{color:#ffe5a1;background:#e4c98713;border-color:#c5a76d55}
+.manor3 .m3-tool .m3-symbol{font:500 1.32rem/1.05 Arial,sans-serif;color:#e2c786}
+.manor3 .m3-tool .m3-tool-label{font-weight:500}
+.manor3 .m3-footer-state{display:flex;align-items:center;gap:12px;color:#bcb8a9;font-size:.74rem;white-space:nowrap}
+.manor3 .m3-code-stack{display:flex;gap:4px;align-items:center;direction:ltr}
+.manor3 .m3-code-stack span{display:grid;place-items:center;width:20px;height:25px;border:1px solid #716c584e;background:#121a15;border-radius:4px;color:#847e70;font-weight:700;font-variant-numeric:tabular-nums;font-size:.85rem}
+.manor3 .m3-code-stack .found{color:#c4e9d0;background:#253b2b;border-color:#87ba9677}
+.manor3 .m3-rescue{color:#d8bd80;font-size:.68rem;white-space:normal;text-align:left;max-width:150px}
+.manor3 .m3-overlay{position:absolute;inset:0;z-index:6;background:#0c130eda;display:flex;align-items:center;justify-content:center;padding:18px;direction:rtl;overflow:auto;touch-action:pan-y;backdrop-filter:blur(3px)}
+.manor3 .m3-overlay:empty{display:none}
+.manor3 .m3-panel{width:min(100%,580px);max-height:100%;overflow:auto;background:linear-gradient(145deg,#283028,#1c241d 70%);border:1px solid #c7ab688f;box-shadow:0 18px 42px #0009;border-radius:13px;padding:20px;color:#f6f0dc;touch-action:pan-y}
+.manor3 .m3-panel h2{font-family:inherit;font-size:1.35rem;color:#ffe2a0;margin:0 0 7px;line-height:1.35}
+.manor3 .m3-panel p{line-height:1.6;font-size:.9rem;color:#ddd6c4;margin:6px 0 12px}
+.manor3 .m3-panelhead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;border-bottom:1px solid #e3c98728;padding-bottom:9px;margin-bottom:10px}
+.manor3 .m3-close{background:#151e18;border:1px solid #c9ac6d67;color:#f7e6c3;min-width:36px;min-height:36px;padding:2px;font-size:1.23rem;border-radius:8px}
+.manor3 .m3-choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.manor3 .m3-choices button,.manor3 .m3-secondary{background:#303c32;border:1px solid #95845c9c;color:#f8efdc;min-height:44px;padding:9px 12px;border-radius:8px;font-weight:600;text-align:center}
+.manor3 .m3-choices button:hover:not(:disabled),.manor3 .m3-secondary:hover:not(:disabled){background:#475443;border-color:#e4c784}
+.manor3 .m3-primary{background:linear-gradient(120deg,#f0d894,#d4b571);color:#252417;border:1px solid #e6cb86;min-height:44px;font-weight:750;padding:9px 14px;border-radius:8px}
+.manor3 .m3-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.manor3 .m3-order{display:flex;flex-wrap:wrap;gap:6px;min-height:40px;padding:8px;border:1px dashed #88754e;border-radius:8px}
+.manor3 .m3-order span{background:#cfb475;color:#252014;border-radius:5px;padding:5px 8px;font-weight:700}
+.manor3 .m3-order .empty{background:transparent;color:#cfc5aa;font-weight:500}
+.manor3 .m3-paper{background:#e4d0a1;color:#35291d;border-radius:7px;border:1px solid #b19558;padding:15px;font-weight:650;line-height:1.8}
+.manor3 .m3-feedback{margin:10px 0 0;border-radius:7px;background:#3c392a;padding:9px 11px;color:#f5e4b6;line-height:1.5;font-size:.85rem}
+.manor3 .m3-feedback.bad{color:#ffc5b3;background:#522d24}
+.manor3 .m3-feedback.good{color:#c7f6d4;background:#244634}
+.manor3 .m3-code{display:flex;justify-content:center;align-items:center;min-height:70px;font-size:3rem;font-weight:800;color:#f7d687;background:#172019;border:1px solid #bfa36a66;border-radius:9px;margin:12px 0}
+.manor3 .m3-pin{max-width:100%;width:min(240px,100%)!important;min-height:44px;font-size:1.5rem!important;direction:ltr;text-align:center;letter-spacing:.4em;background:#151811!important;color:#f9df9b!important;border:1px solid #958356!important;border-radius:8px!important}
+.manor3 .m3-reward{display:grid;gap:8px;margin-top:12px}.manor3 .m3-reward button{text-align:right;line-height:1.5;display:block}.manor3 .m3-reward small{display:block;font-weight:400;color:#dbd2bd}.manor3 .m3-reward .m3-primary small{color:#403522}
+.manor3 .m3-floor-tabs{display:flex;gap:5px;justify-content:center;margin-bottom:12px}
+.manor3 .m3-floor-tabs button{background:#18231a;color:#d8d0bc;border:1px solid #8e82565e;border-radius:6px;flex:1;padding:8px;min-height:40px;font-size:.75rem}
+.manor3 .m3-floor-tabs button[aria-pressed="true"]{background:#d9c080;color:#202517;border-color:#e5cf95;font-weight:750}
+.manor3 .m3-map-plan{direction:ltr;display:grid;gap:5px;grid-template-columns:1.35fr .75fr 1.35fr;grid-template-rows:repeat(4,minmax(40px,1fr));max-width:410px;margin:auto;min-height:220px;padding:11px;background:#141c17;border:1px solid #74684d;border-radius:9px;box-shadow:inset 0 1px 16px #0005}
+.manor3 .m3-map-room{position:relative;display:grid;place-content:center;min-width:0;overflow-wrap:anywhere;border:1px solid #b6a47758;border-radius:4px;background:#2d392e;color:#c2c8b8;text-align:center;direction:rtl;font-size:.72rem;padding:4px;line-height:1.25}
+.manor3 .m3-map-room.corridor{background:#242e25;border-color:#a894644c;font-size:.65rem}
+.manor3 .m3-map-room.locked{background:repeating-linear-gradient(135deg,#171e18,#171e18 8px,#1d261e 8px,#1d261e 16px);color:#7f897d;border-style:dashed;border-color:#777f7050}
+.manor3 .m3-map-room.current{background:#375043;border:2px solid #c3e2ca;color:#eff8e8;box-shadow:0 0 0 2px #91be9e2a;font-weight:700}
+.manor3 .m3-map-room.current small{color:#c3e2ca;font-size:.61rem}
+.manor3 .m3-map-room small{display:block;margin-top:3px}
+.manor3 .m3-map-note{font-size:.72rem!important;color:#bbbba9!important;text-align:center;margin:8px 0 0!important}
+.manor3 .m3-journal-head{display:flex;justify-content:space-between;align-items:center;font-size:.78rem;color:#d9c896;gap:10px;margin-bottom:10px}
+.manor3 .m3-journal-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;direction:rtl}
+.manor3 .m3-entry{border:1px solid #9e8a5b55;background:#161f18;padding:8px 6px;border-radius:8px;display:grid;gap:5px;align-content:start;text-align:center;min-width:0;font-size:.72rem;color:#cbc8b8;line-height:1.25}
+.manor3 .m3-entry b{display:grid;place-items:center;min-height:36px;font-size:1.55rem;color:#817a69;font-variant-numeric:tabular-nums;line-height:1}
+.manor3 .m3-entry.found{border-color:#84ab8a;background:#22382a;color:#cee8d2}.manor3 .m3-entry.found b{color:#c7ebd0}
+.manor3 .m3-entry small{color:#bcb5a5;font-size:.64rem}
+.manor3 .m3-ranking{display:grid;gap:6px}
+.manor3 .m3-rank-row{display:grid;grid-template-columns:24px 42px minmax(0,1fr) auto;align-items:center;gap:9px;border:1px solid #9a895745;background:#18231b;border-radius:8px;padding:8px;color:#e8e5d5;min-width:0}
+.manor3 .m3-rank-row.you{border-color:#dfc684;background:#2d3725}
+.manor3 .m3-rank-row>.m3-place{font-size:.85rem;color:#d5c080;font-variant-numeric:tabular-nums;font-weight:700;text-align:center}
+.manor3 .m3-rank-row .m3-portrait{width:40px;height:40px}
+.manor3 .m3-rank-row b{display:block;overflow-wrap:anywhere;font-size:.88rem}
+.manor3 .m3-rank-row small{display:block;font-size:.68rem;color:#bfc5b5}
+.manor3 .m3-rank-points{color:#f5d78a;font-size:1.08rem;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.manor3 .m3-setting-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #a9935c29}
+.manor3 .m3-setting-row:last-child{border:0}
+.manor3 .m3-setting-row strong{display:block;font-size:.85rem;color:#e6e1ce}.manor3 .m3-setting-row small{display:block;font-size:.7rem;color:#bdb8a9;line-height:1.4}
+.manor3 .m3-setting-row button{flex:none;font-size:.75rem;min-height:40px}
+.manor3.m3-immersive,.manor3:fullscreen{width:100%;height:100%;border:0;border-radius:0;background:#171c18}
+.manor3.m3-immersive{position:fixed;inset:0;z-index:9999;height:100dvh}
+.manor3.m3-immersive .m3-stage,.manor3:fullscreen .m3-stage{height:auto;min-height:0;flex:1;max-height:none}
+.manor3.m3-immersive .m3-footer,.manor3:fullscreen .m3-footer{padding-bottom:max(6px,env(safe-area-inset-bottom))}
+@media(max-width:850px){
+ .manor3 .m3-banner{grid-template-columns:minmax(0,1.35fr) minmax(110px,.65fr) auto;gap:10px;padding:10px 12px}
+ .manor3 .m3-progress-block{padding-inline-start:9px}
+ .manor3 .m3-stats{gap:6px}.manor3 .m3-timer{padding-inline-start:6px}
+ .manor3 .m3-footer-state .m3-rescue{display:none}
+ .manor3 .m3-tool{min-width:54px;padding:4px 7px}
+ .manor3 .m3-code-stack span{width:17px;height:23px}
+}
+@media(pointer:coarse){
+ .manor3 .m3-pad{display:flex}.manor3 .m3-cross{display:none}
+ .manor3 .m3-prompt{bottom:23px;left:121px;right:12px;transform:none;width:auto;max-width:none;font-size:.76rem;padding:7px 9px}
+}
+@media(max-width:650px){
+ body:has(#stage>.manor3) .lab-top{padding:6px 11px;font-size:.72rem}
+ #app:has(#stage>.manor3){padding:5px 6px 9px}
+ .manor3{border-radius:9px}
+ .manor3 .m3-banner{grid-template-columns:minmax(0,1fr) auto;gap:7px 10px;padding:8px 10px;min-height:0}
+ .manor3 .m3-mission{grid-column:1/-1}
+ .manor3 .m3-kicker{display:none}
+ .manor3 .m3-banner h1{font-size:1.10rem;margin:0 0 2px}
+ .manor3 .m3-banner p{font-size:.75rem}
+ .manor3 .m3-progress-block{border:0;padding:0;gap:3px}
+ .manor3 .m3-mission-count{font-size:.65rem}
+ .manor3 .m3-mission-count strong{font-size:.69rem}
+ .manor3 .m3-stats{gap:6px}
+ .manor3 .m3-score-chip{min-height:31px;gap:4px}
+ .manor3 .m3-score-chip .m3-portrait{width:29px;height:29px;border-radius:7px}
+ .manor3 .m3-score-chip small{max-width:58px;font-size:.60rem}
+ .manor3 .m3-score-chip b{font-size:.92rem}
+ .manor3 .m3-timer b{font-size:.84rem}
+ .manor3 .m3-timer{font-size:.57rem}
+ .manor3 .m3-stage{height:clamp(315px,calc(100svh - 220px),770px)}
+ .manor3 .m3-location{left:8px;top:8px;padding:6px 8px;max-width:55%}
+ .manor3 .m3-location strong{font-size:.77rem}
+ .manor3 .m3-location small{font-size:.59rem}
+ .manor3 .m3-guide{display:none}
+ .manor3 .m3-compass{top:63px;font-size:.65rem}
+ .manor3 .m3-pad{left:12px;bottom:13px;width:87px;height:87px}
+ .manor3 .m3-prompt{bottom:13px;font-size:.73rem;max-width:85%}
+ .manor3 .m3-footer{padding:5px 4px;min-height:54px;gap:0}
+ .manor3 .m3-dock{width:100%;gap:1px;justify-content:space-between}
+ .manor3 .m3-tool{flex:1;min-width:0;padding:4px 2px;font-size:.68rem;min-height:44px}
+ .manor3 .m3-tool .m3-symbol{font-size:1.16rem}
+ .manor3 .m3-footer-state{display:none}
+ .manor3 .m3-overlay{padding:9px}
+ .manor3 .m3-panel{padding:13px}
+ .manor3 .m3-panel h2{font-size:1.15rem}
+ .manor3 .m3-panel p{font-size:.82rem}
+ .manor3 .m3-actions button{flex:1}
+ .manor3 .m3-journal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .manor3 .m3-entry{padding:5px;gap:3px}
+ .manor3 .m3-entry b{min-height:30px;font-size:1.35rem}
+ .manor3 .m3-map-plan{min-height:192px;grid-template-rows:repeat(4,minmax(35px,1fr));padding:7px}
+ .manor3 .m3-map-room{font-size:.68rem}
+ .manor3 .m3-object-view{padding:16px}.manor3 .m3-object-view span{font-size:.74rem}
+}
+@media(max-width:650px) and (pointer:coarse){.manor3 .m3-prompt{left:108px;right:8px;width:auto;max-width:none;transform:none}}
+@media(max-height:460px) and (orientation:landscape){.manor3 .m3-stage{min-height:215px;height:calc(100dvh - 142px)}.manor3.m3-immersive .m3-stage,.manor3:fullscreen .m3-stage{min-height:0;height:auto}.manor3 .m3-banner{min-height:50px;padding:5px 10px}.manor3 .m3-footer{min-height:48px;padding:3px 8px}.manor3 .m3-guide{display:none}.manor3 .m3-pad{width:70px;height:70px}.manor3 .m3-prompt{font-size:.68rem}}
+.manor3 .m3-asset-status{position:absolute;top:52%;left:50%;transform:translate(-50%,-50%);z-index:5;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;max-width:85%;width:max-content;padding:11px 16px;border:1px solid #c5b27a88;border-radius:9px;background:#142018ed;color:#f6e2aa;box-shadow:0 6px 20px #0005;font-size:.82rem;direction:rtl;pointer-events:none}
+.manor3 .m3-asset-status button{pointer-events:auto;background:#e1c98b;border:0;color:#172119;border-radius:6px;padding:6px 10px}

@@ -20,6 +20,7 @@ const mailer = require('./lib/mailer');
 const games = require('./lib/games');
 const pampam = require('./lib/pampam');
 const lab = require('./lib/lab/engine');
+const {setManorAssetHeaders, manorAssetBase} = require('./lib/manor-assets');
 const quizdata = require('./lib/quizdata');
 const quizlive = require('./lib/quizlive');
 const weekly = require('./lib/weekly');
@@ -75,7 +76,16 @@ const klasbitPage = () => require('fs').readFileSync(path.join(__dirname, 'publi
   .replace('<meta name="theme-color" content="#14284F">', '<meta name="theme-color" content="#1D3557">');
 let klasbitHtml = null;
 app.get('/klasbit.html', (req, res) => { if (!klasbitHtml || process.env.DB === 'local') klasbitHtml = klasbitPage(); res.type('html').send(klasbitHtml); });
-app.use(express.static(path.join(__dirname, 'public')));
+// Precompressed bundle: avoid CPU work at request time and send the much
+// smaller representation only to browsers that accept gzip. Keep the normal
+// static route for older clients, with the same immutable cache policy.
+app.get('/lab/manor-world-v11.js', (req, res, next) => {
+  res.vary('Accept-Encoding');
+  if (!req.get('Accept-Encoding') || !req.acceptsEncodings('gzip')) return next();
+  res.type('text/javascript').set('Content-Encoding', 'gzip');
+  res.sendFile(path.join(__dirname, 'public', 'lab', 'manor-world-v11.js.gz'), {maxAge: '1y', immutable: true, acceptRanges: false});
+});
+app.use(express.static(path.join(__dirname, 'public'), {setHeaders: setManorAssetHeaders}));
 
 // מייל לבעלי החנות אחרי תשלום. לא מעכב ולא מפיל את התשובה ל-Grow
 async function orderPaidEmail(token, req, test, extra = {}) {
@@ -143,7 +153,7 @@ app.get('/api/games/:code', async (req, res) => res.json(await games.view(req.pa
 app.use('/api/lab', (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
 app.get('/api/lab/games', async (req, res) => {
   const s = await members.settings();
-  res.json({ enabled: s.enabled, games: lab.list().map(g => ({ ...g, price: s.enabled ? s.games[g.key] || 0 : 0 })) });
+  res.json({ enabled: s.enabled, manorAssetBase: manorAssetBase(), games: lab.list().map(g => ({ ...g, price: s.enabled ? s.games[g.key] || 0 : 0 })) });
 });
 app.post('/api/lab/new/:id', async (req, res) => {
   const ip = req.ip, t = Date.now(), hits = (gameHits.get(ip) || []).filter(x => t - x < 3600e3);
