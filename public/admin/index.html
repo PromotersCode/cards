@@ -52,7 +52,15 @@
     <p id="flash"></p>
 
     <!-- סקירה -->
-    <section id="dash" class="active"><div class="stats" id="stats"></div></section>
+    <section id="dash" class="active"><div class="stats" id="stats"></div>
+      <div class="card" style="max-width:640px;margin-top:16px">
+        <h3>📈 כניסות לאתר (Google Analytics)</h3>
+        <p id="gaNow"></p>
+        <label>מזהה המדידה</label><input id="gaId" placeholder="G-XXXXXXXXXX" dir="ltr" autocomplete="off" spellcheck="false">
+        <p style="margin-top:12px"><button onclick="saveGa()">שמירה</button></p>
+        <p id="gaMsg"></p>
+        <p class="muted">המזהה מתחיל ב-G- ונמצא ב-Google Analytics: ניהול ← מקורות נתונים ← אינטרנט. כדי לכבות את המדידה, מוחקים אותו ושומרים.</p>
+      </div></section>
 
     <!-- מוצרים -->
     <section id="products">
@@ -289,7 +297,7 @@ function flashMsg(text, ok = true) { flash.className = ok ? 'ok' : 'error'; flas
 async function init() {
   const { loggedIn } = await api('/api/admin/me');
   $('loginBox').hidden = loggedIn; $('app').hidden = !loggedIn; $('logoutBtn').hidden = !loggedIn;
-  if (loggedIn) { loadStats(); loadProducts(); loadCoupons(); loadOrders(); loadMessages(); }
+  if (loggedIn) { loadStats(); loadGa(); loadProducts(); loadCoupons(); loadOrders(); loadMessages(); }
 }
 async function login() {
   try { await api('/api/admin/login', { method: 'POST', body: { password: pw.value } }); pw.value = ''; init(); }
@@ -300,7 +308,7 @@ async function logout() { await api('/api/admin/logout', { method: 'POST' }); in
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav button, section').forEach(x => x.classList.remove('active'));
   b.classList.add('active'); $(b.dataset.tab).classList.add('active');
-  if (b.dataset.tab === 'dash') loadStats();
+  if (b.dataset.tab === 'dash') { loadStats(); loadGa(); }
   if (b.dataset.tab === 'orders') loadOrders();
   if (b.dataset.tab === 'messages') loadMessages();
   if (b.dataset.tab === 'shipping') loadShipping();
@@ -375,6 +383,16 @@ async function showLedger(id) {
   memLedger.scrollIntoView({ behavior: 'smooth' });
 }
 function flashMsg(t) { flash.className = 'ok'; flash.textContent = t; setTimeout(() => flash.textContent = '', 3000); }
+
+// ── Google Analytics ──
+async function loadGa() {
+  const g = await api('/api/admin/analytics'); gaId.value = g.id;
+  gaNow.innerHTML = g.id ? '🟢 המדידה פעילה. <a href="https://analytics.google.com" target="_blank" rel="noopener">לצפייה בנתונים ↗</a>' : '⚪ המדידה כבויה: עוד לא הוזן מזהה.';
+}
+async function saveGa() {
+  try { await api('/api/admin/analytics', { method: 'PUT', body: { id: gaId.value } }); await loadGa(); gaMsg.className = 'ok'; gaMsg.textContent = '✓ נשמר. ייכנס לתוקף באתר תוך כמה דקות.'; }
+  catch (e) { gaMsg.className = 'err'; gaMsg.textContent = e.message; }
+}
 
 // ── משלוח ──
 async function loadShipping() {

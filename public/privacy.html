@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מדיניות פרטיות | מנאטינג</title>
+<meta name="description" content="איזה מידע נאסף באתר מנאטינג, למה הוא משמש, ואיך מכבים את המדידה.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<style>.pv h2{margin:26px 0 6px;font-size:1.25rem}.pv h2:first-child{margin-top:0}.pv li{margin:6px 0}.pv ul{padding-inline-start:20px}</style>
+<script src="/ga.js" defer></script>
+</head>
+<body>
+<header class="topbar"><div class="wrap"><a href="/" class="logo" aria-label="מנאטינג, לעמוד הבית"><span class="logo-mark"></span><span class="logo-text"><b data-store-name>מנאטינג</b><small data-tagline>חנות קלפים</small></span></a><a href="/" class="btn btn-ghost btn-sm">לחנות</a></div></header>
+<section class="page-head"><div class="wrap"><h1>🔒 מדיניות פרטיות</h1></div>
+  <svg class="wave" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0,40 C240,80 480,0 720,30 C960,60 1200,10 1440,40 L1440,70 L0,70 Z" fill="#fffbf2"/></svg></section>
+<main class="page-body"><div class="wrap"><div class="panel pv">
+  <h2>מה אתם מוסרים לנו</h2>
+  <ul>
+    <li><b>בהזמנה:</b> שם, טלפון, מייל, כתובת והערות. הם משמשים לטיפול בהזמנה, למשלוח ולתשובה לשאלות.</li>
+    <li><b>במנוי למשחקי האונליין:</b> כתובת המייל, המנים שבחשבון והתנועות בו. למייל נשלח קוד הכניסה.</li>
+    <li><b>בטופס צור קשר:</b> מה שכתבתם בו, כדי שנוכל לחזור אליכם.</li>
+    <li><b>במשחקים:</b> השם שבחרתם מוצג לשאר השחקנים בשולחן. לא חייבים להשתמש בשם האמיתי.</li>
+  </ul>
+  <h2>תשלום</h2>
+  <p>את פרטי כרטיס האשראי מזינים בעמוד של חברת הסליקה. הם לא עוברים דרך האתר ולא נשמרים אצלנו.</p>
+  <h2>מה נשמר בדפדפן שלכם</h2>
+  <p>תוכן העגלה, השם במשחקים, הכניסה לאזור האישי והעדפות כמו השתקת צלילים. אפשר למחוק אותם דרך הגדרות הדפדפן.</p>
+  <h2>מדידת כניסות עם Google Analytics</h2>
+  <p>כדי לדעת מה עובד באתר, אנחנו נעזרים ב-Google Analytics. השירות משתמש בעוגיות, ומראה לנו נתונים כמו מספר הכניסות, מאיפה הגיעו, סוג המכשיר, האזור בארץ, אילו עמודים ומשחקים נפתחו ומה נקנה.</p>
+  <ul>
+    <li>אנחנו לא שולחים לגוגל שמות, מיילים, טלפונים, כתובות או קודים של שולחנות.</li>
+    <li>כיבינו את השימוש בנתונים לפרסום מותאם אישית.</li>
+    <li>עוד על כך: <a href="https://policies.google.com/technologies/partner-sites?hl=he" rel="noopener" target="_blank">איך גוגל משתמשת במידע מאתרים</a>.</li>
+  </ul>
+  <p><button class="btn btn-sm" id="ga" type="button"></button> <span id="ga-now" class="muted" role="status"></span></p>
+  <h2>מי עוד מקבל מידע</h2>
+  <p>ספקים שהאתר צריך כדי לעבוד: אחסון האתר והנתונים ב-Google Cloud, שליחת מיילים, חברת הסליקה וחברת המשלוחים. אנחנו לא מוכרים מידע.</p>
+  <h2>עיון, תיקון ומחיקה</h2>
+  <p>רוצים לדעת מה שמור עליכם, לתקן או למחוק? כתבו לנו דרך <a href="/#contact">צור קשר</a>. אם ילד או ילדה מסרו פרטים בלי אישור הורה, כתבו לנו ונמחק אותם.</p>
+</div></div></main>
+<footer class="footer"><div class="wrap"><a href="/" class="logo" aria-label="מנאטינג, לעמוד הבית"><span class="logo-mark"></span><span class="logo-text"><b data-store-name>מנאטינג</b><small data-tagline>חנות קלפים</small></span></a><div><a href="/#contact">צור קשר</a></div><div class="copy">© <span data-year></span> <span data-store-name>מנאטינג</span> · menating.store</div></div></footer>
+<script src="/mani.js"></script>
+<script src="/common.js"></script>
+<script>
+storeConfig();
+const gaOff = () => { try { return localStorage.getItem('ga:off') === '1'; } catch { return false; } };
+const gaBtn = document.getElementById('ga'), gaNow = document.getElementById('ga-now');
+const gaShow = () => { gaBtn.textContent = gaOff() ? 'להפעיל את המדידה' : 'לכבות את המדידה אצלי'; gaNow.textContent = gaOff() ? 'המדידה כבויה בדפדפן הזה.' : ''; };
+gaBtn.onclick = () => {
+  const off = !gaOff();
+  try { off ? localStorage.setItem('ga:off', '1') : localStorage.removeItem('ga:off'); } catch {}
+  // מוחקים גם את העוגיות שכבר נוצרו
+  if (off) document.cookie.split(';').map(c => c.split('=')[0].trim()).filter(n => /^_ga/.test(n)).forEach(n => ['', '; domain=' + location.hostname, '; domain=.' + location.hostname].forEach(d => { document.cookie = n + '=; max-age=0; path=/' + d; }));
+  gaShow();
+};
+gaShow();
+</script>
+</body>
+</html>

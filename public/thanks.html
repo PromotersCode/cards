@@ -11,6 +11,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
+<script src="/ga.js" defer></script>
 </head>
 <body>
 
@@ -46,11 +47,19 @@ storeConfig();
 const token = new URLSearchParams(location.search).get('t');
 const h1 = document.querySelector('.page-head h1');
 let tries = 0;
+// מכירה נספרת פעם אחת, גם אם מרעננים את העמוד
+function sold(o) {
+  if (document.readyState !== 'complete') return addEventListener('load', () => sold(o), { once: true });
+  if (!window.track) return;
+  try { if (localStorage.getItem('ga:sold') === String(o.id)) return; localStorage.setItem('ga:sold', o.id); } catch {}
+  track('purchase', { transaction_id: String(o.id), currency: 'ILS', value: o.total / 100, items: o.items.map(i => ({ item_name: i.name, price: i.unit_price / 100, quantity: i.qty })) });
+}
 async function check() {
   try {
     const o = await api('/api/orders/' + encodeURIComponent(token));
     if (o.status === 'paid' || o.status === 'shipped') {
       Cart.clear(); h1.textContent = '🎉 תודה רבה!';
+      sold(o);
       box.innerHTML = `<div class="big">🎲</div><h2>ההזמנה התקבלה!</h2>
         <p class="muted">מספר הזמנה <b>${o.id}</b>. ${o.delivery === 'digital' ? '' : o.delivery === 'pickup' ? `בחרתם איסוף עצמי מ${esc(o.pickupLocation)}. ניצור איתכם קשר בקרוב לתיאום מועד האיסוף.` : 'אנחנו כבר אורזים, ובקרוב המשחקים יגיעו אליכם.'}</p>
         ${o.hasSubs ? `<p>🎮 <b>המנוי נטען לחשבון של ${esc(o.email || '')}.</b> נכנסים עם המייל הזה ב<a href="/account.html">האזור האישי</a> ופותחים שולחן.</p>` : ''}

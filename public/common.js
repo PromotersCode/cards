@@ -16,6 +16,7 @@ const Cart = {
     const items = Cart.get(); const it = items.find(i => i.productId === productId);
     if (it) it.qty += qty; else items.push({ productId, qty });
     Cart.save(items);
+    window.track?.('add_to_cart', { items: [{ item_id: String(productId), quantity: qty }] });
   },
   setQty(productId, qty) { Cart.save(Cart.get().map(i => i.productId === productId ? { ...i, qty } : i).filter(i => i.qty > 0)); },
   clear() { Cart.save([]); },
@@ -23,6 +24,8 @@ const Cart = {
   updateBadge() { const b = document.getElementById('cart-count'); if (b) b.textContent = Cart.count(); },
 };
 document.addEventListener('DOMContentLoaded', Cart.updateBadge);
+// קישור למדיניות הפרטיות בתחתית כל עמוד
+document.addEventListener('DOMContentLoaded', () => document.querySelector('.footer .wrap > div:not(.copy)')?.insertAdjacentHTML('beforeend', '<a href="/privacy.html">פרטיות</a>'));
 
 // ───── עזרים לעיצוב החנות ─────
 // סמל הלוגו של מנאטינג. בעמודי הקלפים: מניפת שלושה קלפים, ועל הקדמי האות מ'.
