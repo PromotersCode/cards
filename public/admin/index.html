@@ -60,6 +60,14 @@
         <p style="margin-top:12px"><button onclick="saveGa()">שמירה</button></p>
         <p id="gaMsg"></p>
         <p class="muted">המזהה מתחיל ב-G- ונמצא ב-Google Analytics: ניהול ← מקורות נתונים ← אינטרנט. כדי לכבות את המדידה, מוחקים אותו ושומרים.</p>
+      </div>
+      <div class="card" style="max-width:640px;margin-top:16px">
+        <h3>🔎 חיפוש בגוגל (Search Console)</h3>
+        <p id="scNow"></p>
+        <label>תג האימות</label><input id="scCode" placeholder='<meta name="google-site-verification" content="..." />' dir="ltr" autocomplete="off" spellcheck="false">
+        <p style="margin-top:12px"><button onclick="saveSc()">שמירה</button></p>
+        <p id="scMsg"></p>
+        <p class="muted">ב-Search Console מוסיפים נכס מסוג "קידומת של כתובת אתר" עם https://menating.store/, בוחרים "תג HTML", מעתיקים את כל התג ומדביקים כאן. צריך להשאיר אותו גם אחרי האימות.</p>
       </div></section>
 
     <!-- מוצרים -->
@@ -297,7 +305,7 @@ function flashMsg(text, ok = true) { flash.className = ok ? 'ok' : 'error'; flas
 async function init() {
   const { loggedIn } = await api('/api/admin/me');
   $('loginBox').hidden = loggedIn; $('app').hidden = !loggedIn; $('logoutBtn').hidden = !loggedIn;
-  if (loggedIn) { loadStats(); loadGa(); loadProducts(); loadCoupons(); loadOrders(); loadMessages(); }
+  if (loggedIn) { loadStats(); loadGa(); loadSc(); loadProducts(); loadCoupons(); loadOrders(); loadMessages(); }
 }
 async function login() {
   try { await api('/api/admin/login', { method: 'POST', body: { password: pw.value } }); pw.value = ''; init(); }
@@ -308,7 +316,7 @@ async function logout() { await api('/api/admin/logout', { method: 'POST' }); in
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav button, section').forEach(x => x.classList.remove('active'));
   b.classList.add('active'); $(b.dataset.tab).classList.add('active');
-  if (b.dataset.tab === 'dash') { loadStats(); loadGa(); }
+  if (b.dataset.tab === 'dash') { loadStats(); loadGa(); loadSc(); }
   if (b.dataset.tab === 'orders') loadOrders();
   if (b.dataset.tab === 'messages') loadMessages();
   if (b.dataset.tab === 'shipping') loadShipping();
@@ -392,6 +400,16 @@ async function loadGa() {
 async function saveGa() {
   try { await api('/api/admin/analytics', { method: 'PUT', body: { id: gaId.value } }); await loadGa(); gaMsg.className = 'ok'; gaMsg.textContent = '✓ נשמר. ייכנס לתוקף באתר תוך כמה דקות.'; }
   catch (e) { gaMsg.className = 'err'; gaMsg.textContent = e.message; }
+}
+
+// ── Search Console ──
+async function loadSc() {
+  const s = await api('/api/admin/searchconsole'); scCode.value = s.code;
+  scNow.innerHTML = s.code ? '🟢 הקוד מופיע בעמוד הבית. <a href="https://search.google.com/search-console" target="_blank" rel="noopener">ל-Search Console ↗</a>' : '⚪ עוד לא הוזן תג אימות.';
+}
+async function saveSc() {
+  try { await api('/api/admin/searchconsole', { method: 'PUT', body: { code: scCode.value } }); await loadSc(); scMsg.className = 'ok'; scMsg.textContent = scCode.value ? '✓ נשמר. חכו דקה, ואז לחצו "אימות" ב-Search Console.' : '✓ נמחק.'; }
+  catch (e) { scMsg.className = 'err'; scMsg.textContent = e.message; }
 }
 
 // ── משלוח ──

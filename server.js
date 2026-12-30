@@ -9,6 +9,7 @@ const { SECTIONS, MAIN, sectionOf, validSection } = require('./lib/sections');
 const { quote, publicProduct, toAgorot, isOnSale, userError } = require('./lib/pricing');
 const shippingSettings = require('./lib/shipping');
 const analytics = require('./lib/analytics');
+const seo = require('./lib/seo');
 const grow = require('./lib/grow');
 const hyp = require('./lib/hyp');
 const sumit = require('./lib/sumit');
@@ -37,11 +38,21 @@ app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  const canon = seo.canonical(req.path);
+  if (canon) res.setHeader('Link', `<${canon}>; rel="canonical"`);
   next();
 });
 
 app.get('/healthz', (req, res) => res.send('ok'));
 app.get('/ga.js', async (req, res) => res.type('js').set('Cache-Control', 'public, max-age=300').send(await analytics.script()));
+app.get('/robots.txt', (req, res) => res.type('text/plain').set('Cache-Control', 'public, max-age=3600').send(seo.robots()));
+app.get('/sitemap.xml', (req, res) => res.type('application/xml').set('Cache-Control', 'public, max-age=3600').send(seo.sitemap()));
+// עמוד הבית: עם קוד האימות של Search Console, אם הוזן בניהול
+app.get(['/', '/index.html'], async (req, res, next) => {
+  const html = await seo.homePage();
+  if (!html) return next();
+  res.type('html').set('Cache-Control', 'public, max-age=0').send(html);
+});
 app.get('/uploads/:name', images.serveImage);
 // הכתובת הקודמת של עמוד המזוזות
 app.get('/epoxy.html', (req, res) => res.redirect(301, '/mezuzot.html'));
@@ -668,6 +679,8 @@ app.get('/api/admin/shipping', async (req, res) => res.json(await shippingSettin
 app.put('/api/admin/shipping', async (req, res) => res.json(await shippingSettings.save(req.body)));
 app.get('/api/admin/analytics', async (req, res) => res.json(await analytics.get()));
 app.put('/api/admin/analytics', async (req, res) => res.json(await analytics.save(req.body)));
+app.get('/api/admin/searchconsole', async (req, res) => res.json(await seo.get()));
+app.put('/api/admin/searchconsole', async (req, res) => res.json(await seo.save(req.body)));
 app.get('/api/admin/bitmanual', async (req, res) => res.json(await payments.bitManual()));
 app.put('/api/admin/bitmanual', async (req, res) => res.json(await payments.saveBitManual(req.body)));
 app.get('/api/admin/payments', async (req, res) => res.json({ provider: await payments.provider(), describe: await payments.describe() }));
