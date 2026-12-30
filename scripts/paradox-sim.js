@@ -1,11 +1,11 @@
-// בדיקת איזון ל"פרדוקס": node scripts/paradox-sim.js [מספר משחקים]
+// בדיקת איזון ל"פרדוקס": node scripts/paradox-sim.js [מספר משחקים] [easy|guided]
 // bots: 'S' = מחשב חריף (בודק את כל המהלכים), 'r' = מחשב רגיל, '0' = אקראי
 const m = require('../lib/lab/paradox'), { rngOf, pick } = require('../lib/lab/rng');
 const { solve, CLAIMS, botMove, place, moves } = m._;
-const N = Number(process.argv[2]) || 200;
+const N = Number(process.argv[2]) || 200, LEVEL = process.argv[3] || 'guided';
 function run(kinds, seed) {
   const s = { seed, rn: 0 }, rng = rngOf(s), t = { turns: 0, calls: 0, flips: 0, open: 0, cards: 0, T: 0, by: {} };
-  Object.assign(s, m.init(kinds.map((k, i) => ({ name: k + i })), {}, rng));
+  Object.assign(s, m.init(kinds.map((k, i) => ({ name: k + i })), { level: LEVEL }, rng));
   while (!s.over) {
     if (s.phase === 'show') { s.round++; Object.assign(s, { phase: 'play', row: [], played: 0, turn: (s.first + s.round - 1) % kinds.length }); }
     const i = s.turn, k = kinds[i], before = s.row.map(c => c), st0 = before.length ? solve(before.map(c => c.id)).st : [];

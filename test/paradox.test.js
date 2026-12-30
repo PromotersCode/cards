@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { MODS } = require('../lib/lab/engine');
 const { rngOf } = require('../lib/lab/rng');
-const m = MODS['lab-paradox'], { solve, CLAIMS, DECK, botMove, moves } = m._;
+const m = MODS['lab-paradox'], { solve, CLAIMS, DECK, EASY_DECK, botMove, moves } = m._;
 
 const start = (n, opts = {}, seed = 7) => { const s = { seed, rn: 0 }; return Object.assign(s, m.init(Array.from({ length: n }, (_, i) => ({ name: 'p' + i })), opts, rngOf(s))); };
 const st = (...ids) => { const r = solve(ids); return r.count ? r.st.join('') : null; };
@@ -21,15 +21,15 @@ test('פרדוקס: אמת, שקר, תלוי וסתירה', () => {
 });
 
 test('פרדוקס: הפותר תואם בדיקה ישירה של ההגדרה על שורות אקראיות', () => {
-  const s = { seed: 3, rn: 0 }, rng = rngOf(s);
+  const s = { seed: 3, rn: 0 }, rng = rngOf(s), ALL = [...DECK, ...EASY_DECK];
   for (let k = 0; k < 300; k++) {
-    const ids = Array.from({ length: 1 + Math.floor(rng() * 7) }, () => DECK[Math.floor(rng() * DECK.length)]), n = ids.length, ok = [];
+    const ids = Array.from({ length: 1 + Math.floor(rng() * 7) }, () => ALL[Math.floor(rng() * ALL.length)]), n = ids.length, ok = [];
     const claim = { // ניסוח עצמאי של הטענות על מערך של ערכי אמת
       rt: (v, i) => v[i - 1] === true, lt: (v, i) => v[i + 1] === true, rf: (v, i) => v[i - 1] === false, lf: (v, i) => v[i + 1] === false,
       same: (v, i) => i > 0 && i < n - 1 && v[i - 1] === v[i + 1], diff: (v, i) => i > 0 && i < n - 1 && v[i - 1] !== v[i + 1],
       right: (v, i) => T(v.slice(0, i)) > T(v.slice(i + 1)), left: (v, i) => T(v.slice(0, i)) < T(v.slice(i + 1)),
       even: (v, i) => T(v.filter((_, j) => j !== i)) % 2 === 0, odd: (v, i) => T(v.filter((_, j) => j !== i)) % 2 === 1,
-      most: v => T(v) > n - T(v), few: v => T(v) < n - T(v), x2: v => T(v) === 2, x3: v => T(v) === 3, x4: v => T(v) === 4, ends: v => v[0] === v[n - 1],
+      most: v => T(v) > n - T(v), few: v => T(v) < n - T(v), x2: v => T(v) === 2, x3: v => T(v) === 3, x4: v => T(v) === 4, ends: v => v[0] === v[n - 1], yes: () => true, no: () => false,
     }, T = v => v.filter(Boolean).length;
     assert.deepEqual(Object.keys(claim).sort(), Object.keys(CLAIMS).sort());
     for (let a = 0; a < 2 ** n; a++) { const v = ids.map((_, i) => Math.floor(a / 2 ** i) % 2 === 1); if (ids.every((id, i) => claim[id](v, i) === v[i])) ok.push(v); }
@@ -69,13 +69,17 @@ test('פרדוקס: תצוגה מקדימה רק ברמה המודרכת ובת�
 });
 
 test('פרדוקס: משחק מלא בכל מספר שחקנים, כולל מחשבים, והחפיסה נשמרת', () => {
-  for (const [n, opts] of [[1, {}], [1, { bots: 5, brain: 'sharp' }], [2, {}], [3, { bots: 1 }], [4, { laps: 2 }], [5, {}], [6, { bots: 5 }]]) {
-    const s = start(n, opts); let guard = 0;
+  for (const [n, opts] of [[1, {}], [1, { bots: 5, brain: 'sharp', level: 'guided' }], [2, {}], [3, { bots: 1 }], [4, { laps: 2, level: 'expert' }], [5, {}], [6, { bots: 5 }]]) {
+    const s = start(n, opts), size = (s.easy ? EASY_DECK : DECK).length; let guard = 0;
     while (!m.finished(s) && guard++ < 1000) {
-      m.tick(s, s.deadlineAt, rngOf(s));
+      if (s.deadlineAt) m.tick(s, s.deadlineAt, rngOf(s));
+      else { // לבד אין שעון, ולכן השחקן חייב לפעול בעצמו
+        assert.equal(s.humans, 1); assert.equal(m.tick(s, Date.now() + 1e9, rngOf(s)), false);
+        if (s.phase === 'show') m.act(s, 0, { type: 'next', round: s.round }, rngOf(s)); else { assert.equal(s.turn, 0); put(s, 0, 0, false); }
+      }
       assert.ok(s.row.length <= 12);
       const inRow = s.phase === 'show' ? 0 : s.row.length;
-      assert.equal(s.deck.length + s.used.length + s.hands.flat().length + inRow, DECK.length);
+      assert.equal(s.deck.length + s.used.length + s.hands.flat().length + inRow, size);
       m.view(JSON.parse(JSON.stringify(s)), 0);
     }
     assert.ok(m.finished(s)); assert.ok(s.names.length >= 2 && s.names.length <= 6);
@@ -87,4 +91,12 @@ test('פרדוקס: משחק מלא בכל מספר שחקנים, כולל מח�
 test('פרדוקס: המחשב החריף לא יוצר פרדוקס בלי להכריז', () => {
   const s = start(2);
   for (let k = 0; k < 8; k++) { const b = botMove(s, s.turn, rngOf(s), true); assert.equal(b.call, !moves(s, s.turn).find(x => x.card === b.card && x.at === b.at).r.count); put(s, b.card, b.at, b.call); }
+});
+
+test('פרדוקס: ברמה הקלה יש רק טענות על שכן אחד ועובדות, והתשובות בהדרכה נכונות', () => {
+  const s = start(6, { level: 'easy' });
+  assert.deepEqual([...new Set([...s.deck, ...s.hands.flat()])].sort(), ['lf', 'lt', 'no', 'rf', 'rt', 'yes']);
+  assert.ok(m.view(s, s.turn).easy && m.view(s, s.turn).preview);
+  assert.ok(!m.view(start(2, { level: 'guided' }), 0).easy);
+  assert.equal(st('rt'), 'F'); assert.equal(st('rt', 'rf'), 'FT'); assert.equal(st('lf', 'rt'), null);
 });
