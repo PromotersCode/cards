@@ -114,7 +114,7 @@ function lobby(v) {
 
 async function ensureGame(v) {
   if (inst) return;
-  mod = await import(v.id === 'manor' ? (q.get('mode') === 'classic' ? '/lab/manor.js?v=8' : '/lab/manor3d.js?v=11') : `/lab/${v.id}.js`);
+  mod = await import(v.id === 'manor' ? (q.get('mode') === 'classic' ? '/lab/manor.js?v=12' : '/lab/manor3d.js?v=12') : `/lab/${v.id}.js`);
   app.replaceChildren(h('div',{id:'identity'}),h('div', { id: 'stage' }), h('div', { id: 'foot' }));
   inst = mod.default(document.getElementById('stage'), {
     assetBase,
