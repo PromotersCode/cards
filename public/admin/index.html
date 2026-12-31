@@ -101,6 +101,15 @@
           <div><label>קטגוריה (בתוך המחלקה)</label><input id="pCategory" list="catList" placeholder="למשל: משחקי קופסה / מזוזות, מזוזות לחדר ילדים"><datalist id="catList"></datalist></div>
         </div>
         <label>תיאור</label><textarea id="pDesc" rows="3"></textarea>
+        <div class="row">
+          <div><label for="pAges">גילאים</label><input id="pAges" maxlength="60" placeholder="למשל 8 ומעלה"></div>
+          <div><label for="pDuration">זמן משחק</label><input id="pDuration" maxlength="60" placeholder="למשל 20–30 דקות"></div>
+          <div><label for="pRules">דף הוראות להורדה · PDF עד 5MB</label>
+            <input id="pRules" type="file" accept=".pdf,application/pdf">
+            <div id="savedRules" hidden><a id="rulesLink" download>הורדת הקובץ הקיים</a>
+            <label><input type="checkbox" id="removeRules" style="width:auto"> הסרה מהמוצר בשמירה</label></div>
+            <small id="rulesInfo" role="status"></small></div>
+        </div>
         <label id="pHowLbl">איך משחקים (לא חובה)</label><textarea id="pHow" rows="8" placeholder="שורה לכל שלב. 1. בתחילת שורה: רשימה ממוספרת. מקף: רשימה. נקודתיים בסוף: כותרת"></textarea>
         <label>קישור לסרטון ביוטיוב או ב-Vimeo (לא חובה)</label><input id="pVideo" dir="ltr" placeholder="https://www.youtube.com/watch?v=...">
         <p class="muted">שני השדות מופיעים בעמוד המוצר רק אם מילאתם אותם.</p>
@@ -119,7 +128,7 @@
           <div style="flex:0"><label><input id="pActive" type="checkbox" checked style="width:auto"> מוצג בחנות</label></div>
         </div>
         <p id="pUpMsg" class="muted"></p>
-        <p><button onclick="saveProduct()">שמירה</button> <button class="secondary" onclick="resetProduct()">ניקוי</button></p>
+        <p><button id="saveProductBtn" onclick="saveProduct()">שמירה</button> <button class="secondary" onclick="resetProduct()">ניקוי</button></p>
       </div>
       <h3>כל המוצרים</h3>
       <p id="pFilter" class="pfilter"></p>
@@ -659,6 +668,7 @@ const howLabel = () => { pHowLbl.textContent = (pSection.value === 'epoxy' ? 'א
 pSection.addEventListener('change', howLabel);
 function editProduct(id) {
   const p = productsCache.find(x => x.id === id);
+  fillDetails(p);
   pId.value = p.id; pName.value = p.name; pCategory.value = p.category; pSection.value = p.section || 'cards'; pDesc.value = p.description;
   pPrice.value = p.price / 100; pSale.value = p.sale_price != null ? p.sale_price / 100 : '';
   pPlay.value = p.play_url || ''; pHow.value = p.how_to || ''; pVideo.value = p.video || ''; howLabel();
@@ -667,7 +677,13 @@ function editProduct(id) {
   gallery = [...new Set([p.image, ...(p.images || [])].filter(Boolean))]; mainImg = p.image || gallery[0] || ''; renderGallery();
   pFile.value = ''; pFormTitle.textContent = 'עריכת מוצר: ' + p.name; window.scrollTo(0, 0);
 }
+function fillDetails(p={}){
+  $('pAges').value=p.ages||'';$('pDuration').value=p.duration||'';
+  $('pRules').value='';$('savedRules').hidden=!p.instructions;
+  $('rulesLink').href=p.instructions||'';$('removeRules').checked=false;$('rulesInfo').textContent='';
+}
 function resetProduct() {
+  fillDetails();
   ['pId', 'pName', 'pCategory', 'pDesc', 'pPrice', 'pSale', 'pSaleEnds', 'pImage', 'pFile', 'pPlay', 'pHow', 'pVideo'].forEach(i => $(i).value = '');
   $('isPack').checked=false;$('packOptions').replaceChildren();showPack();
   pStock.value = 0; pSection.value = pSec || 'cards'; pActive.checked = true; howLabel(); pFormTitle.textContent = 'מוצר חדש';
@@ -711,6 +727,9 @@ async function uploadImages() {
   pFile.value = ''; pUpMsg.textContent = done ? `✓ הועלו ${done} תמונות. לא לשכוח ללחוץ "שמירה".` : '';
 }
 async function saveProduct() {
+  const saveButton=$('saveProductBtn');
+  if(saveButton.disabled)return;
+  saveButton.disabled=true;
   try {
     if (pImage.value.trim()) addImageUrl();
     if(!pSection.value)throw new Error('יש לבחור מחלקה');
@@ -718,9 +737,24 @@ async function saveProduct() {
     if(bundle && bundle.length<2)throw new Error('בחרו לפחות שני מוצרים שונים לבאנדל');
     const body = { bundle, name: pName.value, section: pSection.value, category: pCategory.value, description: pDesc.value, howTo: pHow.value, video: pVideo.value, price: pPrice.value, salePrice: pSale.value,
       saleEndsAt: fromLocalInput(pSaleEnds.value), stock: bundle?0:+pStock.value, playUrl: bundle?"":pPlay.value, image: mainImg, images: gallery, active: pActive.checked };
-    await api(pId.value ? '/api/admin/products/' + pId.value : '/api/admin/products', { method: pId.value ? 'PUT' : 'POST', body });
+    const editing=pId.value;
+    body.ages=$('pAges').value;body.duration=$('pDuration').value;
+    const file=$('pRules').files[0];
+    if(file){
+      if(file.size>5*1024*1024)throw new Error('גודל הקובץ המותר עד 5MB');
+      if($('removeRules').checked)throw new Error('בחרו בין החלפת קובץ ההוראות להסרתו');
+      $('rulesInfo').textContent='מעלה את דף ההוראות…';
+      const fd=new FormData();fd.append('instructions',file);
+      const response=await fetch('/api/admin/instructions',{method:'POST',body:fd});
+      const result=await response.json();
+      if(!response.ok||!result.url)throw new Error(result.error||'העלאת ההוראות נכשלה');
+      body.instructions=result.url;
+    }else if($('removeRules').checked)body.instructions='';
+    if(editing!==pId.value)throw new Error('המוצר השתנה בזמן ההעלאה. שמרו מחדש');
+    await api(editing ? '/api/admin/products/' + editing : '/api/admin/products', { method: editing ? 'PUT' : 'POST', body });
     flashMsg('המוצר נשמר ✓'); resetProduct(); loadProducts();
   } catch (e) { flashMsg(e.message, false); }
+  finally {saveButton.disabled=false;$('rulesInfo').textContent='';}
 }
 async function delProduct(id) {
   if (!confirm('למחוק את המוצר לצמיתות? (אפשר גם רק להסתיר אותו)')) return;

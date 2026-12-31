@@ -585,6 +585,14 @@ async function productFromBody(b) {
     extra.video = String(b.video || '').trim().slice(0, 500);
     if (extra.video && !parseVideo(extra.video)) throw userError('הקישור לסרטון לא מזוהה. צריך קישור לסרטון ביוטיוב או ב-Vimeo');
   }
+  for(const field of ['ages','duration']){
+    if(b[field]!==undefined)extra[field]=String(b[field]).trim().slice(0,60);
+  }
+  if(b.instructions!==undefined){
+    const url=String(b.instructions||'');
+    if(url&&!/^\/uploads\/[a-f0-9]{16}\.pdf$/.test(url))throw userError('קישור הוראות לא תקין');
+    extra.instructions=url;
+  }
   if (b.howTo !== undefined) extra.how_to = String(b.howTo || '').trim().slice(0, 8000);
   return {
     ...extra,
@@ -612,6 +620,10 @@ app.put('/api/admin/products/:id', async (req, res) => {
 app.delete('/api/admin/products/:id', async (req, res) => { await store.deleteProduct(req.params.id); res.json({ ok: true }); });
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
+app.post('/api/admin/instructions',upload.single('instructions'),async(req,res)=>{
+  if(!req.file)throw userError('יש לבחור קובץ PDF');
+  res.json({url:await images.saveInstructions(req.file.buffer)});
+});
 app.post('/api/admin/upload', upload.single('image'), async (req, res) => {
   if (!req.file) throw userError('לא נבחרה תמונה');
   res.json({ url: await images.saveImage(req.file.buffer) });
@@ -726,7 +738,7 @@ app.delete('/api/admin/messages/:id', async (req, res) => { await store.deleteMe
 app.use('/api', (req, res) => res.status(404).json({ error: 'לא נמצא' }));
 app.use((err, req, res, next) => {
   if (err.isUser) return res.status(err.status || 400).json({ error: err.message, ...(err.need ? { need: err.need } : {}) });
-  if (err instanceof multer.MulterError) return res.status(400).json({ error: 'התמונה גדולה מדי (עד 5MB)' });
+  if (err instanceof multer.MulterError) return res.status(400).json({ error: 'הקובץ גדול מדי (עד 5MB)' });
   console.error(err);
   res.status(500).json({ error: 'שגיאת שרת' });
 });

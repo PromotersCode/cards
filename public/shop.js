@@ -16,6 +16,11 @@ function card(p) {
     <div class="body">
       ${p.category ? `<span class="cat">${esc(p.category)}</span>` : ''}
       <h3><a href="${esc(p.url)}">${esc(p.name)}</a></h3>
+      ${p.ages||p.duration||p.instructions ? `<div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:10px 0;font-size:.92rem">
+        ${p.ages?`<span style="padding:4px 9px;background:#eef4fd;color:#1b4162;border-radius:12px">גילאים <bdi>${esc(p.ages)}</bdi></span>`:''}
+        ${p.duration?`<span style="padding:4px 9px;background:#eaf6f1;color:#185643;border-radius:12px">זמן משחק <bdi>${esc(p.duration)}</bdi></span>`:''}
+        ${p.instructions?`<a href="${esc(p.instructions)}" style="position:relative;z-index:2;text-decoration:underline" download>↓ הורדת דף הוראות (PDF)</a>`:''}
+      </div>`:''}
       ${p.bundle?.length ? `<div class="cat">באנדל · ${p.bundle.map(i=>i.qty+' × '+esc(i.name)).join(' · ')}</div>` : ''}
       <p class="desc">${esc(p.description).slice(0, 110)}${p.description?.length > 110 ? '…' : ''}</p>
       <div class="foot">
