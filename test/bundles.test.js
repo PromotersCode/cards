@@ -52,3 +52,19 @@ test('bundle availability lists insufficient items and hides unpublished names',
  assert.equal(ready.stock,3);
  assert.equal(ready.stockReason,'');
 });
+
+test('bundle gallery prioritizes own photos, tracks component edits and hides inactive photos',async()=>{
+ const {publicProduct}=require('../lib/pricing');
+ const a=await store.createProduct({name:'Photo A',price:1000,active:true,image:'a',images:['b','a']});
+ const b=await store.createProduct({name:'Photo B',price:1200,active:true,image:'c',images:['b','d']});
+ const pack=await store.createProduct({name:'Photo bundle',price:2000,active:true,bundle:[{id:a.id,qty:2},{id:b.id,qty:1}]});
+ assert.equal(publicProduct(pack).image,'a');
+ assert.deepEqual(publicProduct(pack).images,['a','b','c','d']);
+ await store.updateProduct(pack.id,{image:'cover',images:['extra','cover','b']});
+ const read=()=>store.getProduct(pack.id);
+ assert.deepEqual(publicProduct(await read()).images,['cover','extra','b','a','c','d']);
+ await store.updateProduct(a.id,{image:'new',images:[]});
+ await store.updateProduct(b.id,{active:false});
+ assert.deepEqual(publicProduct(await read()).images,['cover','extra','b','new']);
+ assert.deepEqual((await read()).images,['extra','cover','b']);
+});

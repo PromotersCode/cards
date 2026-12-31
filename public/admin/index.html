@@ -121,8 +121,13 @@
           <div><label>קישור למשחק (למוצר במחיר 0)</label><input id="pPlay" placeholder="למשל /play.html או /solo/ (ריק = עמוד המשחקים)"></div>
           <div><label>מלאי *</label><input id="pStock" type="number" min="0" step="1" value="0"></div>
         </div>
-        <label>תמונות המוצר <span class="muted">(לחיצה על ★ קובעת את התמונה הראשית שמוצגת בחנות)</span></label>
+        <label><span id="galleryTitle">תמונות המוצר</span> <span class="muted">(לחיצה על ★ קובעת את התמונה הראשית שמוצגת בחנות)</span></label>
         <div class="gallery" id="pGallery"></div>
+        <div id="packPictures" hidden style="padding:12px;background:#eff7f5;border-radius:12px;margin:10px 0">
+          <b>תמונות מהמוצרים הכלולים בבאנדל</b>
+          <p class="muted">תמונות שתעלו לבאנדל יוצגו ראשונות. אחריהן יופיעו תמונות המוצרים באופן אוטומטי, ללא כפילויות. לשינוי תמונות אלו ערכו את המוצר המקורי.</p>
+          <div id="packPreview" class="gallery" style="max-height:230px;overflow:auto"></div>
+        </div>
         <div class="row">
           <div><label>העלאת תמונות (אפשר לבחור כמה ביחד)</label><input id="pFile" type="file" multiple accept="image/jpeg,image/png,image/webp" onchange="uploadImages()"></div>
           <div><label>או הוספה מקישור</label><div style="display:flex;gap:6px"><input id="pImage" placeholder="https://..." dir="ltr"><button class="secondary" type="button" style="flex:none" onclick="addImageUrl()">הוספה</button></div></div>
@@ -638,7 +643,27 @@ function packIssues(parts){
   }
   return reasons;
 }
+function photoCount(p){return new Set([p.image,...(p.images||[]),...(p.componentImages||[])].filter(Boolean)).size}
+function previewPackImages(){
+  const enabled=$('isPack').checked;
+  $('galleryTitle').textContent=enabled?'תמונות הבאנדל עצמו':'תמונות המוצר';
+  $('packPictures').hidden=!enabled;
+  if(!enabled)return;
+  const seen=new Set(gallery);
+  let html='';
+  for(const part of selectedParts()){
+    const item=productsCache.find(x=>x.id===part.id);
+    if(!item?.active)continue;
+    for(const url of [item.image,...(item.images||[])]){
+      if(!url||seen.has(url))continue;
+      seen.add(url);
+      html+=`<div class="g" title="${esc(item.name)}"><img loading="lazy" src="${esc(url)}" alt="${esc(item.name)}"><span class="tag" style="background:#e0ecea;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(item.name)}</span></div>`;
+    }
+  }
+  $('packPreview').innerHTML=html||'<span class="empty">אין כרגע תמונות נוספות מהמוצרים שנבחרו</span>';
+}
 function packSummary(){
+  previewPackImages();
   const parts=selectedParts();
   $('packIssues').textContent='';
   let available=Infinity, total=0;
@@ -659,7 +684,7 @@ function showPack(parts=[]){
   $('packPanel').hidden=!enabled;
   pStock.parentElement.hidden=enabled;
   pPlay.parentElement.hidden=enabled;
-  if(!enabled)return;
+  if(!enabled){previewPackImages();return;}
   $('packSearch').value='';
   const selected=new Map(parts.map(i=>[i.id,i.qty]));
   $('packOptions').innerHTML=productsCache.filter(p=>p.id!==pId.value&&p.price>0&&!p.bundle?.length)
@@ -691,7 +716,7 @@ async function loadProducts() {
   pFilter.innerHTML = [['', 'הכול'], ...departmentsList.map(d=>[d.id,esc(d.name)])]
     .map(([k, l]) => `<button class="${pSec === k ? '' : 'secondary'}" onclick="pSec='${k}';loadProducts()">${l} (${n(k)})</button>`).join(' ');
   pList.innerHTML = productsCache.filter(p => !pSec || p.section === pSec).map(p => `<tr>
-    <td>${p.image ? `<img src="${esc(p.image)}" alt="">` : ''}${(p.images || []).length > 1 ? `<div class="muted">${p.images.length} תמונות</div>` : ''}</td>
+    <td>${(p.image || p.componentImages?.[0]) ? `<img src="${esc(p.image || p.componentImages[0])}" alt="">` : ''}${photoCount(p) > 1 ? `<div class="muted">${photoCount(p)} תמונות</div>` : ''}</td>
     <td>${esc(p.name)}${p.bundle?.length?`<div class="muted">באנדל · ${p.bundle.map(i=>i.qty+' × '+esc(i.name)).join(' · ')}</div>`:''}</td><td>${esc(departmentsList.find(d=>d.id===p.section)?.name||'משחקי קלפים')}${p.category ? '<div class="muted">' + esc(p.category) + '</div>' : ''}</td>
     <td>${!p.price ? '<b>חינם</b><div class="muted">▶ לשחק עכשיו</div>' : p.onSale ? `<span class="sale">${money(p.sale_price)}</span><span class="old">${money(p.price)}</span>` : money(p.price)}
         ${p.sale_price != null && !p.onSale ? '<div class="muted">המבצע הסתיים</div>' : ''}</td>
@@ -729,6 +754,7 @@ function resetProduct() {
 // ── גלריית תמונות ──
 let gallery = [], mainImg = '';
 function renderGallery() {
+  previewPackImages();
   if (mainImg && !gallery.includes(mainImg)) mainImg = '';
   if (!mainImg) mainImg = gallery[0] || '';
   pGallery.innerHTML = gallery.map((u, i) => `<div class="g ${u === mainImg ? 'main' : ''}">
