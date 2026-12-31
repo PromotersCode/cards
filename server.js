@@ -698,7 +698,7 @@ app.put('/api/admin/members/:id/balance', async (req, res) => res.json(await mem
 app.get('/api/admin/sumit', async (req, res) => res.json(await sumit.publicSettings()));
 app.put('/api/admin/sumit', async (req, res) => res.json(await sumit.saveSettings(req.body)));
 app.post('/api/admin/sumit/test', async (req, res) => {
-  try { res.json(await sumit.testConnection(baseUrl(req))); } catch (e) { throw userError(e.message); }
+  try { res.json(await sumit.testConnection(baseUrl(req), req.body.method === 'bit' ? 'bit' : 'card')); } catch (e) { throw userError(e.message); }
 });
 app.get('/api/admin/hyp', async (req, res) => res.json({ ...(await hyp.publicSettings()), returnUrl: baseUrl(req) + '/api/hyp/return' }));
 app.put('/api/admin/hyp', async (req, res) => res.json(await hyp.saveSettings(req.body)));
