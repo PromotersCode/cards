@@ -206,3 +206,37 @@ document.addEventListener('DOMContentLoaded',async()=>{
   });
   nav.replaceChildren(...links,...extra);
 });
+
+document.addEventListener('DOMContentLoaded', async () => {
+  const path = location.pathname;
+  const product = path.startsWith('/product/');
+  if (!product && !path.startsWith('/category/') &&
+      !['/', '/index.html', '/mezuzot.html', '/cart.html', '/online.html', '/thanks.html', '/bit-pay.html', '/account.html'].includes(path)) return;
+  const {contact} = await storeConfig();
+  const phone = contact?.whatsapp;
+  if (!/^[1-9]\d{7,14}$/.test(phone || '')) return;
+  const title = product && document.querySelector('h1')?.textContent.trim();
+  const message = title ? 'שלום, יש לי שאלה על '+title+'\n'+location.origin+path :
+    path === '/cart.html' ? 'שלום, יש לי שאלה לגבי סל הקניות באתר מנאטינג.' :
+    'שלום, יש לי שאלה לשירות הלקוחות של מנאטינג.';
+  const link = document.createElement('a');
+  link.href = 'https://wa.me/'+phone+'?text='+encodeURIComponent(message);
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.className = 'shop-whatsapp';
+  link.title = 'שירות לקוחות בוואטסאפ';
+  link.setAttribute('aria-label',link.title+' (פתיחה בחלון חדש)');
+  link.innerHTML = `<svg aria-hidden="true" width="29" height="29" viewBox="0 0 32 32" fill="none">
+    <path d="M4 28l1.7-6A12.6 12.6 0 1 1 10 26.5L4 28Z" stroke="white" stroke-width="2.1" stroke-linejoin="round"/>
+    <path fill="white" d="M12 9c-.7-.3-1.6 0-2.1.6-2.2 2.3-.8 5.8 2.4 9 2.9 3 7 5 9.4 2.9.8-.7 1.2-2.3.8-2.6l-3.6-1.8c-.7-.2-1.4 1.4-2.1 1.6-1.4-.4-4-2.9-4.4-4.2.3-.8 1.8-1.5 1.4-2.3L12.5 9.5Z"/>
+  </svg><span>שירות לקוחות</span>`;
+  const style = document.createElement('style');
+  style.textContent = `
+    a.shop-whatsapp{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:45;display:flex;align-items:center;gap:8px;padding:10px 15px;border:2px solid white;border-radius:40px;background:#087450;color:white;font:600 15px Rubik,Arial;text-decoration:none;box-shadow:0 4px 16px #10332933}
+    a.shop-whatsapp:hover{background:#065e42}
+    a.shop-whatsapp:focus-visible{outline:3px solid #184f93;outline-offset:3px}
+    @media(max-width:650px){a.shop-whatsapp{left:10px;padding:9px;bottom:calc(12px + env(safe-area-inset-bottom))}a.shop-whatsapp span{display:none}}
+  `;
+  document.head.append(style);
+  document.body.append(link);
+});

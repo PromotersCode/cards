@@ -293,12 +293,22 @@ for (const action of ['start', 'play', 'discard', 'skip', 'rematch']) {
 
 // ───────────────────────── חנות (ציבורי) ─────────────────────────
 
+function whatsappNumber(value) {
+  const n=String(value||'').replace(/[\s+()-]/g,'').replace(/^00/,'').replace(/^05/,'9725');
+  if(n && !/^9725\d{8}$/.test(n))throw userError('יש להזין מספר נייד ישראלי תקין');
+  return n;
+}
+async function supportPhone(){
+  const saved=await store.getSettings('shopWhatsapp');
+  return saved?.number ?? '972523003875';
+}
+
 app.get('/api/config', async (req, res) => {
   res.json({
     paymentMethods: await payments.enabledMethods(), mode: (await payments.isMock()) ? 'mock' : await payments.provider(), storeName: process.env.STORE_NAME || 'מנאטינג',
     sections: (await listSections()).map(({ id, name, short, page }) => ({ id, name, short, page })),
     ...(await shippingSettings.get().then(sh => ({ shipping: { fee: sh.fee, freeOver: sh.freeOver }, pickup: sh.pickupEnabled ? { location: sh.pickupLocation } : null }))),
-    contact: { phone: process.env.CONTACT_PHONE || '', email: process.env.CONTACT_EMAIL || '', whatsapp: (process.env.CONTACT_WHATSAPP || '').replace(/\D/g, '') },
+    contact: { phone: process.env.CONTACT_PHONE || '', email: process.env.CONTACT_EMAIL || '', whatsapp: await supportPhone() },
   });
 });
 
@@ -730,6 +740,13 @@ app.get('/api/admin/payments', async (req, res) => res.json({ provider: await pa
 app.put('/api/admin/payments', async (req, res) => res.json({ provider: await payments.setProvider(req.body.provider) }));
 
 // ── פניות מצור קשר ──
+app.get('/api/admin/support-phone',async(req,res)=>res.json({number:await supportPhone()}));
+app.put('/api/admin/support-phone',async(req,res)=>{
+  if(typeof req.body.number!=='string')throw userError('חסר מספר טלפון');
+  const number=whatsappNumber(req.body.number);
+  await store.saveSettings('shopWhatsapp',{number});
+  res.json({number});
+});
 app.get('/api/admin/messages', async (req, res) => res.json(await store.listMessages()));
 app.put('/api/admin/messages/:id', async (req, res) => { await store.updateMessage(req.params.id, { handled: !!req.body.handled }); res.json({ ok: true }); });
 app.delete('/api/admin/messages/:id', async (req, res) => { await store.deleteMessage(req.params.id); res.json({ ok: true }); });
