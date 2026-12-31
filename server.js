@@ -10,6 +10,7 @@ const { quote, publicProduct, toAgorot, isOnSale, userError } = require('./lib/p
 const shippingSettings = require('./lib/shipping');
 const analytics = require('./lib/analytics');
 const seo = require('./lib/seo');
+const productPage = require('./lib/product-page');
 const grow = require('./lib/grow');
 const hyp = require('./lib/hyp');
 const sumit = require('./lib/sumit');
@@ -46,7 +47,18 @@ app.use((req, res, next) => {
 app.get('/healthz', (req, res) => res.send('ok'));
 app.get('/ga.js', async (req, res) => res.type('js').set('Cache-Control', 'public, max-age=300').send(await analytics.script()));
 app.get('/robots.txt', (req, res) => res.type('text/plain').set('Cache-Control', 'public, max-age=3600').send(seo.robots()));
-app.get('/sitemap.xml', (req, res) => res.type('application/xml').set('Cache-Control', 'public, max-age=3600').send(seo.sitemap()));
+app.get('/sitemap.xml', async (req, res) => {
+  const products = (await store.listProducts({ activeOnly: true })).map(productPage.pathOf);
+  res.type('application/xml').set('Cache-Control', 'public, max-age=3600').send(seo.sitemap(products));
+});
+// עמוד לכל מוצר
+app.get('/product/:id{/:slug}', async (req, res) => {
+  const id = req.params.id, p = /^[\w-]{1,128}$/.test(id) ? await store.getProduct(id) : null;
+  if (!p || !p.active) return res.status(404).type('html').send(productPage.missing());
+  const right = productPage.pathOf(p), q = req.originalUrl.indexOf('?');
+  if (req.path !== right) return res.redirect(301, right + (q < 0 ? '' : req.originalUrl.slice(q)));
+  res.type('html').set('Cache-Control', 'public, max-age=0').send(productPage.render(p, await store.listProducts({ activeOnly: true })));
+});
 // עמוד הבית: עם קוד האימות של Search Console, אם הוזן בניהול
 app.get(['/', '/index.html'], async (req, res, next) => {
   const html = await seo.homePage();
@@ -315,7 +327,7 @@ app.get('/api/products', async (req, res) => {
     .filter(p => !section || sectionOf(p) === section)
     .filter(p => !category || p.category === category)
     .filter(p => !q || (p.name + ' ' + p.description).toLowerCase().includes(q));
-  res.json(list.map(publicProduct));
+  res.json(list.map(p => ({ ...publicProduct(p), url: productPage.pathOf(p) })));
 });
 
 app.get('/api/categories', async (req, res) => {
@@ -566,7 +578,7 @@ function productFromBody(b) {
     active: !(b.active === false || b.active === 0),
   };
 }
-const adminProduct = p => ({ ...p, section: sectionOf(p), onSale: isOnSale(p) });
+const adminProduct = p => ({ ...p, url: productPage.pathOf(p), section: sectionOf(p), onSale: isOnSale(p) });
 
 app.get('/api/admin/products', async (req, res) => res.json((await store.listProducts()).map(adminProduct)));
 

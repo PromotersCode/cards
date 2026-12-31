@@ -565,7 +565,7 @@ async function loadProducts() {
         ${p.sale_price != null && !p.onSale ? '<div class="muted">המבצע הסתיים</div>' : ''}</td>
     <td>${p.stock <= 2 ? `<b class="error">${p.stock}</b>` : p.stock}</td>
     <td>${p.active ? 'מוצג' : '<span class="muted">מוסתר</span>'}</td>
-    <td><button class="secondary" onclick="editProduct('${p.id}')">עריכה</button> <button class="secondary" onclick="delProduct('${p.id}')">מחיקה</button></td>
+    <td><button class="secondary" onclick="editProduct('${p.id}')">עריכה</button> <button class="secondary" onclick="delProduct('${p.id}')">מחיקה</button>${p.active ? ` <a href="${p.url}" target="_blank" rel="noopener">לעמוד ↗</a>` : ''}</td>
   </tr>`).join('') || '<tr><td colspan="7">עוד אין מוצרים</td></tr>';
 }
 function editProduct(id) {

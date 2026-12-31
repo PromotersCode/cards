@@ -12,10 +12,10 @@ function card(p) {
   const ribbon = p.free ? '<span class="ribbon">חינם!</span>' : !p.inStock ? '<span class="ribbon out">אזל</span>' : p.salePrice != null ? '<span class="ribbon">מבצע!</span>' : '';
   const more = (p.images || []).length > 1 ? `<span class="more">📷 ${p.images.length}</span>` : '';
   return `<article class="product">
-    <div class="thumb" onclick="openProduct('${p.id}')" role="button" tabindex="0" aria-label="${esc(p.name)}: פרטים ותמונות">${productImg(p)}${ribbon}${more}</div>
+    <a class="thumb" href="${esc(p.url)}" tabindex="-1" aria-hidden="true">${productImg(p)}${ribbon}${more}</a>
     <div class="body">
       ${p.category ? `<span class="cat">${esc(p.category)}</span>` : ''}
-      <h3 onclick="openProduct('${p.id}')">${esc(p.name)}</h3>
+      <h3><a href="${esc(p.url)}">${esc(p.name)}</a></h3>
       <p class="desc">${esc(p.description).slice(0, 110)}${p.description?.length > 110 ? '…' : ''}</p>
       <div class="foot">
         <span class="price">${priceHtml(p)}</span>
@@ -52,7 +52,7 @@ function spotlights() {
   picks.forEach((p, i) => {
     const sec = document.getElementById('spot' + (i + 1)); if (!sec) return;
     sec.querySelector('[data-spot]').innerHTML = `
-      <div class="img" onclick="openProduct('${p.id}')" role="button" tabindex="0" aria-label="${esc(p.name)}: פרטים ותמונות">${productImg(p)}</div>
+      <a class="img" href="${esc(p.url)}" aria-label="${esc(p.name)}: פרטים ותמונות">${productImg(p)}</a>
       <div>
         <span class="badge">${p.salePrice != null ? '🏷️ במבצע עכשיו' : labels[i][0]}</span>
         <h2>${esc(p.name)}</h2>
@@ -68,77 +68,6 @@ function spotlights() {
   });
 }
 
-// ── חלון מוצר עם גלריה ──
-let pmProduct = null, pmIdx = 0, pmLastFocus = null;
-const pmEl = document.getElementById('pm');
-
-function openProduct(id, push = true) {
-  const p = byId(id); if (!p) return;
-  pmProduct = p; pmIdx = 0; pmLastFocus = document.activeElement;
-  const imgs = p.images || [];
-  document.getElementById('pmInfo').innerHTML = `
-    ${p.category ? `<span class="cat">${esc(p.category)}</span>` : ''}
-    <h2 id="pmTitle">${esc(p.name)}</h2>
-    <div class="price">${priceHtml(p)}</div>
-    <span class="stock ${p.inStock ? 'ok' : 'error'}">${p.free ? '🎉 חינם: לוחצים ומשחקים, בלי סל ובלי תשלום' : p.inStock ? SHOP.stockNote : 'אזל מהמלאי כרגע'}</span>
-    ${p.description ? `<p class="desc">${esc(p.description)}</p>` : ''}
-    <div class="actions">
-      ${p.free ? `<a class="btn btn-blue" href="${esc(p.playUrl)}">▶ לשחק עכשיו</a>`
-        : `<button class="btn-blue" ${p.inStock ? '' : 'disabled'} onclick="add('${p.id}')">🛒 ${p.inStock ? 'הוספה לסל' : 'אזל'}</button>
-      <a class="btn btn-ghost" href="/cart.html">לסל הקניות</a>`}
-    </div>`;
-  document.getElementById('pmThumbs').innerHTML = imgs.length > 1
-    ? imgs.map((u, i) => `<button type="button" aria-label="תמונה ${i + 1}" onclick="pmShow(${i})"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('') : '';
-  pmShow(0);
-  pmEl.classList.add('open'); pmEl.setAttribute('aria-hidden', 'false'); document.body.classList.add('pm-lock');
-  pmEl.querySelector('.pm-close').focus();
-  if (push) history.pushState({ p: id }, '', '#p=' + id);
-}
-
-function pmShow(i) {
-  const imgs = pmProduct.images || [];
-  pmIdx = imgs.length ? (i + imgs.length) % imgs.length : 0;
-  const stage = document.getElementById('pmStage');
-  stage.querySelector('.pm-img').innerHTML = imgs.length
-    ? `<img src="${esc(imgs[pmIdx])}" alt="${esc(pmProduct.name)}${imgs.length > 1 ? ` (${pmIdx + 1})` : ''}">`
-    : `<span aria-hidden="true">${placeholder(pmProduct.id)}</span>`;
-  const multi = imgs.length > 1;
-  stage.querySelectorAll('.pm-nav').forEach(b => b.hidden = !multi);
-  const cnt = stage.querySelector('.pm-count'); cnt.hidden = !multi; cnt.textContent = `${pmIdx + 1} / ${imgs.length}`;
-  document.querySelectorAll('#pmThumbs button').forEach((b, j) => b.classList.toggle('on', j === pmIdx));
-}
-
-function closeProduct(fromHistory = false) {
-  if (!pmEl.classList.contains('open')) return;
-  pmEl.classList.remove('open'); pmEl.setAttribute('aria-hidden', 'true'); document.body.classList.remove('pm-lock');
-  pmLastFocus?.focus?.();
-  if (!fromHistory && location.hash.startsWith('#p=')) history.back();
-}
-
-pmEl.addEventListener('click', e => { if (e.target === pmEl) closeProduct(); });
-document.addEventListener('keydown', e => {
-  if (!pmEl.classList.contains('open')) {
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.thumb, .spot .img')) { e.preventDefault(); e.target.click(); }
-    return;
-  }
-  if (e.key === 'Escape') closeProduct();
-  // בעברית "הבא" הוא שמאלה
-  if (e.key === 'ArrowLeft') pmShow(pmIdx + 1);
-  if (e.key === 'ArrowRight') pmShow(pmIdx - 1);
-});
-// החלקה בטלפון
-let pmTouchX = null;
-document.getElementById('pmStage').addEventListener('touchstart', e => { pmTouchX = e.touches[0].clientX; }, { passive: true });
-document.getElementById('pmStage').addEventListener('touchend', e => {
-  if (pmTouchX == null) return;
-  const dx = e.changedTouches[0].clientX - pmTouchX; pmTouchX = null;
-  if (Math.abs(dx) > 40) pmShow(pmIdx + (dx > 0 ? 1 : -1));
-});
-window.addEventListener('popstate', () => {
-  const m = location.hash.match(/^#p=(\w+)$/);
-  if (m) openProduct(m[1], false); else closeProduct(true);
-});
-
 let t; document.getElementById('q').oninput = () => { clearTimeout(t); t = setTimeout(render, 200); };
 
 (async () => {
@@ -153,9 +82,9 @@ let t; document.getElementById('q').oninput = () => { clearTimeout(t); t = setTi
   try { all = await api('/api/products?section=' + encodeURIComponent(SHOP.section)); } catch { all = []; }
   renderCats(); render(); spotlights();
   document.querySelectorAll('.spotlight .reveal').forEach(e => e.classList.add('in'));
-  // קישור ישיר למוצר: /#p=<מזהה>
+  // קישורים ישנים למוצר: /#p=<מזהה>
   const m = location.hash.match(/^#p=(\w+)$/);
-  if (m) { history.replaceState(null, '', location.pathname); openProduct(m[1]); }
+  if (m) location.replace('/product/' + m[1]);
 })();
 
 const contactForm = document.getElementById('contactForm');

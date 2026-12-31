@@ -205,23 +205,6 @@
   </div>
 </footer>
 
-<!-- חלון מוצר -->
-<div class="pm-backdrop" id="pm" aria-hidden="true">
-  <div class="pm" role="dialog" aria-modal="true" aria-labelledby="pmTitle">
-    <button type="button" class="pm-close" aria-label="סגירה" onclick="closeProduct()">✕</button>
-    <div>
-      <div class="pm-stage" id="pmStage">
-        <div class="pm-img" style="width:100%;height:100%;display:grid;place-items:center"></div>
-        <button type="button" class="pm-nav prev" aria-label="התמונה הקודמת" onclick="pmShow(pmIdx - 1)">›</button>
-        <button type="button" class="pm-nav next" aria-label="התמונה הבאה" onclick="pmShow(pmIdx + 1)">‹</button>
-        <span class="pm-count" dir="ltr"></span>
-      </div>
-      <div class="pm-thumbs" id="pmThumbs"></div>
-    </div>
-    <div class="pm-info" id="pmInfo"></div>
-  </div>
-</div>
-
 <script src="/mani.js"></script>
 <script src="/common.js"></script>
 <script>
