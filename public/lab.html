@@ -85,7 +85,7 @@ function landing() {
         const r = await call('POST', `/api/lab/new/${gid}`, { name: nm, opts, avatar:chosen() }); code = r.code; localStorage.setItem(credKey(code), r.pid + '.' + r.secret); history.replaceState(null, '', `?g=${gid}&c=${code}`);
         await call('POST', `/api/lab/${code}/start`, { opts }); start();
       } catch (e) { say(e.message); }
-    } }, meta.id === 'manor' ? '🗝️ לשחק לבד' : '🤖 לשחק לבד מול המחשב')) : null,
+    } }, meta.id === 'manor' ? '🗝️ לשחק לבד' : meta.id === 'zero' ? '✦ חידה ליחיד' : '🤖 לשחק לבד מול המחשב')) : null,
     h('h2', { style: 'margin-top:18px' }, 'או מצטרפים לשולחן קיים'),
     h('div', { class: 'row' }, codeIn, h('button', { class: 'sec', onclick: async () => {
       try { saveName(name.value); const c = codeIn.value.toUpperCase().trim(); const r = await call('POST', `/api/lab/${c}/join`, { name: name.value, avatar:chosen() }); code = c; localStorage.setItem(credKey(code), r.pid + '.' + r.secret); history.replaceState(null, '', `?g=${gid}&c=${code}`); start(); } catch (e) { say(e.message); }
