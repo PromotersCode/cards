@@ -11,6 +11,7 @@ const shippingSettings = require('./lib/shipping');
 const analytics = require('./lib/analytics');
 const seo = require('./lib/seo');
 const productPage = require('./lib/product-page');
+const { parseVideo } = require('./lib/video');
 const grow = require('./lib/grow');
 const hyp = require('./lib/hyp');
 const sumit = require('./lib/sumit');
@@ -569,7 +570,15 @@ function productFromBody(b) {
   if (gallery.some(u => !validImg(u))) throw userError('קישור לתמונה חייב להתחיל ב-https://');
   if (gallery.length > 15) throw userError('אפשר עד 15 תמונות למוצר');
   const image = main || gallery[0] || '';
+  // סרטון והוראות: רק אם נשלחו, כדי שלשונית ניהול ישנה שנשארה פתוחה לא תמחק אותם
+  const extra = {};
+  if (b.video !== undefined) {
+    extra.video = String(b.video || '').trim().slice(0, 500);
+    if (extra.video && !parseVideo(extra.video)) throw userError('הקישור לסרטון לא מזוהה. צריך קישור לסרטון ביוטיוב או ב-Vimeo');
+  }
+  if (b.howTo !== undefined) extra.how_to = String(b.howTo || '').trim().slice(0, 8000);
   return {
+    ...extra,
     name, price, sale_price: price ? salePrice : null, stock, image, images: gallery, play_url: playUrl,
     description: String(b.description || '').slice(0, 5000),
     category: String(b.category || '').trim().slice(0, 80),
@@ -714,6 +723,8 @@ app.use((err, req, res, next) => {
 
 const PORT = Number(process.env.PORT || 3000);
 if (require.main === module) {
-  app.listen(PORT, async () => console.log(`החנות רצה על פורט ${PORT} | ניהול: /admin | נתונים: ${store.kind} | תמונות: ${images.storage} | סליקה: ${await payments.describe()} | מיילים: ${mailer.via}`));
+  // לפני ההאזנה, כי ב-Cloud Run המעבד מואט בין בקשות. תקלה או איטיות במסד לא מעכבות את העלייה
+  const seeded = require('./lib/how-to').seed().catch(e => console.error('[how-to]', e.message));
+  Promise.race([seeded, new Promise(r => setTimeout(r, 8000))]).then(() => app.listen(PORT, async () => console.log(`החנות רצה על פורט ${PORT} | ניהול: /admin | נתונים: ${store.kind} | תמונות: ${images.storage} | סליקה: ${await payments.describe()} | מיילים: ${mailer.via}`)));
 }
 module.exports = app;

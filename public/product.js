@@ -16,6 +16,12 @@
     $('stage').addEventListener('touchstart', e => { x = e.touches[0].clientX; }, { passive: true });
     $('stage').addEventListener('touchend', e => { if (x == null) return; const d = e.changedTouches[0].clientX - x; x = null; if (Math.abs(d) > 40) show(i + (d > 0 ? 1 : -1)); });
   }
+  if ($('video')) $('video').onclick = e => {
+    const b = e.currentTarget, f = document.createElement('iframe');
+    f.src = b.dataset.src; f.className = b.className; f.title = 'סרטון: ' + P.name; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true;
+    b.replaceWith(f); f.focus();
+    window.track?.('video_play', { item_id: P.id });
+  };
   if ($('buy')) $('buy').onclick = () => addToCart(P.id, P.name);
   window.addEventListener('load', () => window.track?.('view_item', { currency: 'ILS', value: P.price, items: [{ item_id: P.id, item_name: P.name, price: P.price }] }));
 })();
