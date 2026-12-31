@@ -226,16 +226,17 @@ function makeSignBoard(t) {
   roundRectPath(g, 6, 6, 500, 276, 28); g.fill();
   g.lineWidth = 10; g.strokeStyle = "#ffffff";
   roundRectPath(g, 14, 14, 484, 260, 22); g.stroke();
+  var sub = t.blockOwner != null ? "🧱 חסום!" : t.visitedName ? "ביקרת ב" + t.visitedName : "";
   g.fillStyle = "#ffffff"; g.textAlign = "center";
   g.font = "bold 118px Arial";
-  g.fillText(d.sign, 256, 138);
+  g.fillText(d.sign, 256, sub ? 116 : 138);
   g.font = "bold 58px Arial";
-  g.fillText(t.shortcut ? "דרך קיצור" : d.label, 256, 222);
-  var sub = t.blockOwner != null ? "🧱 חסום!" : t.visitedName ? "ביקרת ב" + t.visitedName : "";
-  if (sub) { g.font = "bold 40px Arial"; g.fillStyle = "#ffe082"; g.fillText(sub, 256, 268); }
+  g.fillText(t.shortcut ? "דרך קיצור" : d.label, 256, sub ? 186 : 222);
+  if (sub) { g.font = "bold 40px Arial"; g.fillStyle = "#ffe082"; g.fillText(sub, 256, 244, 460); }
   var board = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.4, 0.09),
     [mat(0x555f66), mat(0x555f66), mat(0x555f66), mat(0x555f66),
      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }), mat(0x555f66)]);
+  board.scale.set(1.5, 1.5, 1);
   board.castShadow = true;
   return board;
 }
@@ -264,19 +265,19 @@ function buildSigns() {
   turns.forEach(function (t) {
     var board = makeSignBoard(t);
     if (t.dir === "straight") {
-      board.position.set(0, 4.35, -12.5);
+      board.position.set(0, 4.5, -12.35);
       [-2.95, 2.95].forEach(function (x) {
-        var post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 4.35, 8), mat(0x6b7a86));
-        post.position.set(x, 2.17, -12.5); signGroup.add(post);
+        var post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 5.6, 8), mat(0x6b7a86));
+        post.position.set(x, 2.8, -12.5); signGroup.add(post);
       });
       var beam = new THREE.Mesh(new THREE.BoxGeometry(6.1, 0.14, 0.14), mat(0x6b7a86));
-      beam.position.set(0, 5.12, -12.5); signGroup.add(beam);
+      beam.position.set(0, 5.6, -12.5); signGroup.add(beam);
     } else {
-      var x = DIRS[t.dir].side * 4.1;
-      board.position.set(x, 2.35, -12.2);
+      var x = DIRS[t.dir].side * 4.9;
+      board.position.set(x, 2.9, -12.05); // לפני העמוד, כדי שלא יסתיר את הכיתוב
       board.rotation.y = -DIRS[t.dir].side * 0.22;
-      var post2 = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.35, 8), mat(0x6b7a86));
-      post2.position.set(x, 1.17, -12.2); signGroup.add(post2);
+      var post2 = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 2.9, 8), mat(0x6b7a86));
+      post2.position.set(x, 1.45, -12.2); signGroup.add(post2);
     }
     signGroup.add(board);
     if (t.blockOwner != null) {
@@ -313,13 +314,27 @@ function syncScene() {
   if (marker) marker.visible = players.length > 0;
   buildSigns();
 }
+// הסצנה ממלאת רק את השטח שמעל הפאנל (ובטלפון שוכב: לידו), כדי שהשחקן והשלטים לא יוסתרו
+var panelEl = document.getElementById("panel");
+function fitScene() {
+  document.documentElement.style.setProperty("--panel-h", panelEl.offsetHeight + "px");
+  if (!renderer) return;
+  var w = Math.max(container.clientWidth, 1), h = Math.max(container.clientHeight, 1);
+  camera.aspect = w / h;
+  // במסך צר מרחיבים את זווית המצלמה, כדי ששני שלטי הצד ייכנסו
+  camera.fov = Math.max(50, 2 * Math.atan(0.38 / camera.aspect) * 180 / Math.PI);
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  renderer.render(scene, camera);
+}
+addEventListener("resize", fitScene);
+if (window.ResizeObserver) new ResizeObserver(fitScene).observe(panelEl);
 function buildScene() {
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x9fd0ee);
   scene.fog = new THREE.Fog(0x9fd0ee, 30, 72);
-  camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 160);
+  camera = new THREE.PerspectiveCamera(55, 1, 0.1, 160);
   renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setSize(innerWidth, innerHeight);
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   container.appendChild(renderer.domElement);
@@ -355,7 +370,7 @@ function buildScene() {
     trunk.position.y = 0.35; tree.add(trunk);
     var top = new THREE.Mesh(new THREE.ConeGeometry(0.62 + rnd() * 0.35, 1.7 + rnd() * 0.8, 8), mat(0x4e7d3a));
     top.position.y = 1.45; top.castShadow = true; tree.add(top);
-    tree.position.set((j % 2 ? 1 : -1) * (4.6 + rnd() * 3.4), 0, 6 - rnd() * 42);
+    tree.position.set((j % 2 ? 1 : -1) * (6.8 + rnd() * 4.6), 0, 6 - rnd() * 42);
     scene.add(tree); trees.push(tree);
   }
   for (var k = 0; k < 6; k++) {
@@ -386,10 +401,10 @@ function buildScene() {
   var grad = gg.createRadialGradient(64, 64, 4, 64, 64, 64);
   grad.addColorStop(0, "rgba(255,205,60,0.85)"); grad.addColorStop(1, "rgba(255,205,60,0)");
   gg.fillStyle = grad; gg.fillRect(0, 0, 128, 128);
-  var glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(glowC), transparent: true, depthTest: false }));
+  var glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(glowC), transparent: true, depthWrite: false }));
   glow.scale.set(11, 11, 1); glow.position.set(0, 5.6, -2.4); jg.add(glow);
   var jl = makeLabel("ירושלים", true);
-  jl.position.set(0, 8.6, 0); jg.add(jl);
+  jl.scale.set(12, 3, 1); jl.material.fog = false; jl.position.set(0, 10.2, 0); jg.add(jl);
   jg.position.set(0, 0, -37);
   scene.add(jg);
   // החייל שלי על הכביש + סימון "אתה כאן"
@@ -447,11 +462,7 @@ function buildScene() {
     camera.lookAt(sway * 1.6, 1.7, -12);
     renderer.render(scene, camera);
   })();
-  addEventListener("resize", function () {
-    camera.aspect = innerWidth / innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(innerWidth, innerHeight);
-  });
+  fitScene();
 }
 if (hasThree) buildScene();
 else container.innerHTML = '<div style="position:absolute;inset:0;display:grid;place-items:center;color:#173a5e;font-weight:700;padding:16px;text-align:center">תצוגת הכביש לא נטענה, אבל אפשר לשחק עם הכפתורים למטה.</div>';

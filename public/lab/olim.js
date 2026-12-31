@@ -16,7 +16,7 @@ function loadThree() {
   if (window.THREE) return Promise.resolve(window.THREE);
   return new Promise((resolve, reject) => {
     const s = document.createElement('script');
-    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+    s.src = '/vendor/three-r128.min.js';
     s.onload = () => resolve(window.THREE);
     s.onerror = reject;
     document.head.append(s);
@@ -27,7 +27,7 @@ export default function mount(root, ctx) {
   let v = null, data = null, lastVersion = -1;
   const info = h('div', { class: 'row', style: 'margin:8px 0;flex-wrap:wrap;gap:6px' });
   const sceneBox = h('div', {
-    style: 'position:relative;height:52vh;min-height:320px;border-radius:14px;overflow:hidden;background:#9fd0ee;touch-action:none',
+    style: 'position:relative;height:min(52vh,84vw);min-height:270px;border-radius:14px;overflow:hidden;background:#9fd0ee;touch-action:none',
   }, h('div', { class: 'muted', style: 'position:absolute;inset:0;display:grid;place-items:center' }, 'טוענים את הכביש…'));
   const myLine = h('div', { style: 'margin:8px 0 2px;font-weight:700;font-size:1.05rem' });
   const progress = h('div', { class: 'row', style: 'margin:4px 0;flex-wrap:wrap;gap:6px;align-items:center' });
@@ -97,17 +97,18 @@ export default function mount(root, ctx) {
     rr(6, 6, 500, 276, 28); g.fill();
     g.lineWidth = 10; g.strokeStyle = '#ffffff';
     rr(14, 14, 484, 260, 22); g.stroke();
+    const sub = t.blockOwner != null ? '🧱 חסום!' : t.visitedName ? `ביקרת ב${t.visitedName}` : '';
     g.fillStyle = '#ffffff'; g.textAlign = 'center';
     g.font = 'bold 118px Arial';
-    g.fillText(d.sign, 256, 138);
+    g.fillText(d.sign, 256, sub ? 116 : 138);
     g.font = 'bold 58px Arial';
-    g.fillText(t.shortcut ? 'דרך קיצור' : d.label, 256, 222);
-    const sub = t.blockOwner != null ? '🧱 חסום!' : t.visitedName ? `ביקרת ב${t.visitedName}` : '';
-    if (sub) { g.font = 'bold 40px Arial'; g.fillStyle = '#ffe082'; g.fillText(sub, 256, 268); }
+    g.fillText(t.shortcut ? 'דרך קיצור' : d.label, 256, sub ? 186 : 222);
+    if (sub) { g.font = 'bold 40px Arial'; g.fillStyle = '#ffe082'; g.fillText(sub, 256, 244, 460); }
     const tex = new THREE.CanvasTexture(c);
     const board = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.4, 0.09),
       [mat(0x555f66), mat(0x555f66), mat(0x555f66), mat(0x555f66),
        new THREE.MeshBasicMaterial({ map: tex }), mat(0x555f66)]);
+    board.scale.set(1.5, 1.5, 1);
     board.castShadow = true;
     return board;
   }
@@ -140,19 +141,19 @@ export default function mount(root, ctx) {
       const board = makeSignBoard(t);
       if (t.dir === 'straight') {
         // שלט עילי מעל הכביש, כדי לא לחסום את הדרך לירושלים
-        board.position.set(0, 4.35, -12.5);
+        board.position.set(0, 4.5, -12.35);
         [-2.95, 2.95].forEach(x => {
-          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 4.35, 8), mat(0x6b7a86));
-          post.position.set(x, 2.17, -12.5); signGroup.add(post);
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 5.6, 8), mat(0x6b7a86));
+          post.position.set(x, 2.8, -12.5); signGroup.add(post);
         });
         const beam = new THREE.Mesh(new THREE.BoxGeometry(6.1, 0.14, 0.14), mat(0x6b7a86));
-        beam.position.set(0, 5.12, -12.5); signGroup.add(beam);
+        beam.position.set(0, 5.6, -12.5); signGroup.add(beam);
       } else {
-        const x = DIRS[t.dir].side * 4.1;
-        board.position.set(x, 2.35, -12.2);
+        const x = DIRS[t.dir].side * 4.9;
+        board.position.set(x, 2.9, -12.05); // לפני העמוד, כדי שלא יסתיר את הכיתוב
         board.rotation.y = -DIRS[t.dir].side * 0.22;
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.35, 8), mat(0x6b7a86));
-        post.position.set(x, 1.17, -12.2); signGroup.add(post);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 2.9, 8), mat(0x6b7a86));
+        post.position.set(x, 1.45, -12.2); signGroup.add(post);
       }
       signGroup.add(board);
       if (t.blockOwner != null) {
@@ -232,7 +233,7 @@ export default function mount(root, ctx) {
       trunk.position.y = 0.35; tree.add(trunk);
       const top = new THREE.Mesh(new THREE.ConeGeometry(0.62 + rnd() * 0.35, 1.7 + rnd() * 0.8, 8), mat(0x4e7d3a));
       top.position.y = 1.45; top.castShadow = true; tree.add(top);
-      tree.position.set(sideSign * (4.6 + rnd() * 3.4), 0, 6 - rnd() * 42);
+      tree.position.set(sideSign * (6.8 + rnd() * 4.6), 0, 6 - rnd() * 42);
       scene.add(tree); trees.push(tree);
     }
     for (let i = 0; i < 6; i++) {
@@ -263,10 +264,10 @@ export default function mount(root, ctx) {
     const grad = gg.createRadialGradient(64, 64, 4, 64, 64, 64);
     grad.addColorStop(0, 'rgba(255,205,60,0.85)'); grad.addColorStop(1, 'rgba(255,205,60,0)');
     gg.fillStyle = grad; gg.fillRect(0, 0, 128, 128);
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(glowC), transparent: true, depthTest: false }));
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(glowC), transparent: true, depthWrite: false }));
     glow.scale.set(11, 11, 1); glow.position.set(0, 5.6, -2.4); jg.add(glow);
     const jl = makeLabel('ירושלים', true);
-    jl.position.set(0, 8.6, 0); jg.add(jl);
+    jl.scale.set(12, 3, 1); jl.material.fog = false; jl.position.set(0, 10.2, 0); jg.add(jl);
     jg.position.set(0, 0, -37);
     scene.add(jg);
     // סימון "אתה כאן": טבעת זהב פועמת, חץ קופץ ושלט
@@ -426,12 +427,11 @@ export default function mount(root, ctx) {
       : data.phase === 'question' ? `❓ ${nameOf(data.turn)} עונה על שאלה`
       : data.phase === 'turn' ? `🧭 ${nameOf(data.turn)} בוחר/ת פנייה`
       : myTurn ? 'התור שלך — קודם שאלה!' : `תור: ${nameOf(data.turn)}`;
-    info.replaceChildren(
+    info.replaceChildren(...[
       h('span', { class: 'tag' }, phaseLabel),
       timerTag,
       h('span', { class: 'tag' }, `⭐ ${data.stars[me()]}${data.streak[me()] > 1 ? ` 🔥×${data.streak[me()]}` : ''}`),
-      data.tokens && data.tokens[me()] ? h('span', { class: 'tag', style: 'border-color:#b7791f' }, '🧱 יש לך אסימון חסימה') : null,
-    );
+      data.tokens && data.tokens[me()] ? h('span', { class: 'tag', style: 'border-color:#b7791f' }, '🧱 יש לך אסימון חסימה') : null].filter(Boolean));
     paintTimer();
     myLine.textContent = `📍 אתה בצומת ${data.posNames[me()]} · נשארו ${data.distLeft[me()]} צמתים לירושלים`;
     // רצועת התקדמות: ממוינת לפי מרחק, המוביל ראשון (מימין ב-RTL)

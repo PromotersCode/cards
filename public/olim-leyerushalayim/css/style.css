@@ -1,6 +1,6 @@
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; overflow: hidden; font-family: "Segoe UI", Arial, sans-serif; background: #87b7d9; }
-#scene { position: fixed; inset: 0; }
+#scene { position: fixed; top: 0; left: 0; right: 0; bottom: var(--panel-h, 45vh); }
 #scene canvas { display: block; touch-action: none; }
 
 #hud {
@@ -34,7 +34,7 @@ html, body { height: 100%; overflow: hidden; font-family: "Segoe UI", Arial, san
   position: fixed; bottom: 0; right: 0; left: 0; z-index: 10;
   background: rgba(255,252,244,.97); border-top: 4px solid #c9a227;
   padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
-  box-shadow: 0 -8px 30px rgba(0,0,0,.25); max-height: 56vh; overflow-y: auto;
+  box-shadow: 0 -4px 14px rgba(0,0,0,.18); max-height: 56vh; overflow-y: auto;
 }
 #panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 #turn-label { font-weight: 800; color: #173a5e; font-size: 16px; }
@@ -100,5 +100,22 @@ button.small { padding: 6px 12px; font-size: 13px; background: #eee5cf; color: #
   .big-btn { font-size: 17px; padding: 15px 8px; }
   .turn-btn .turn-arrow { font-size: 32px; }
   #banner { font-size: 17px; width: 88vw; }
-  #panel { max-height: 60vh; }
+  #panel { max-height: 58vh; max-height: 58dvh; }
+  /* שמות השחקנים בשורה משלהם מתחת לכותרת */
+  #hud { flex-wrap: wrap; justify-content: space-between; gap: 6px; padding: 8px; }
+  #players { order: 3; flex: 1 0 100%; gap: 4px; flex-wrap: nowrap; }
+  .player-chip { flex: 1 1 0; min-width: 0; font-size: 11.5px; line-height: 1.25; padding: 4px 8px; border-radius: 12px; }
+  .player-chip .dot { flex: none; width: 9px; height: 9px; }
+  #hint-text { display: none; }
+}
+/* טלפון שוכב: הכביש מצד אחד והפאנל מצד שני */
+@media (orientation: landscape) and (max-height: 520px) {
+  #scene { bottom: 0; right: 54%; }
+  #panel { top: 0; left: auto; width: 54%; max-height: none; border-top: 0; border-left: 4px solid #c9a227; }
+  #hud { right: 54%; flex-wrap: wrap; justify-content: space-between; gap: 4px; padding: 6px 8px; }
+  #hud .title { font-size: 15px; }
+  #players { order: 3; flex: 1 0 100%; gap: 4px; }
+  .player-chip { font-size: 11px; padding: 2px 8px; }
+  #banner { right: auto; left: 23%; transform: translateX(-50%); width: 42vw; font-size: 16px; padding: 10px 14px; }
+  #hint-text { display: none; }
 }
