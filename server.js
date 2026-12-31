@@ -380,7 +380,7 @@ app.post('/api/checkout', async (req, res) => {
     address: q.delivery === 'digital' ? 'מנוי דיגיטלי, בלי משלוח' : q.delivery === 'pickup' ? `איסוף עצמי — ${(await shippingSettings.get()).pickupLocation}` : address,
     subtotal: q.subtotal, discount: q.discount, shipping: q.shipping, total: q.total,
     coupon_code: q.coupon?.code || null, payment_method: method,
-    items: q.lines.map(l => ({ product_id: l.productId, name: l.name, unit_price: l.unitPrice, qty: l.qty, ...(l.digital ? { sub_value: l.subValue } : {}), ...(l.bonus ? { bonus: true } : {}) })),
+    items: q.lines.map(l => ({ product_id: l.productId, ...(l.bundle ? {bundle:l.bundle} : {}), name: l.name, unit_price: l.unitPrice, qty: l.qty, ...(l.digital ? { sub_value: l.subValue } : {}), ...(l.bonus ? { bonus: true } : {}) })),
   });
   const order = { ...(await store.getOrder(token)), public_token: token, id: number };
 
@@ -588,6 +588,7 @@ async function productFromBody(b) {
   if (b.howTo !== undefined) extra.how_to = String(b.howTo || '').trim().slice(0, 8000);
   return {
     ...extra,
+    ...(b.bundle !== undefined ? {bundle:b.bundle} : {}),
     name, price, sale_price: price ? salePrice : null, stock, image, images: gallery, play_url: playUrl,
     description: String(b.description || '').slice(0, 5000),
     category: String(b.category || '').trim().slice(0, 80),

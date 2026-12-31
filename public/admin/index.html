@@ -86,6 +86,15 @@
       <div class="card">
         <h3 id="pFormTitle">מוצר חדש</h3>
         <input type="hidden" id="pId">
+        <label><input type="checkbox" id="isPack" style="width:auto"> באנדל · כמה מוצרים באריזה אחת</label>
+        <div id="packPanel" hidden style="background:#eff7f5;border-radius:14px;padding:16px;margin:12px 0">
+          <b>מה כלול בבאנדל?</b>
+          <p>בחרו לפחות שני מוצרים והגדירו כמה יחידות מכל אחד ייכללו במארז. הזינו למטה שם ייחודי ומחיר עצמאי למארז. שינוי במחירי המוצרים לא ישנה את מחיר הבאנדל.</p>
+          <input type="search" id="packSearch" placeholder="חיפוש מוצר לפי שם" aria-label="חיפוש מוצר לבאנדל">
+          <div id="packOptions" style="max-height:270px;overflow:auto;margin:10px 0"></div>
+          <strong id="packSummary" aria-live="polite"></strong>
+          <p class="muted">המלאי מחושב אוטומטית. הסתרת אחד המוצרים תעצור את מכירת הבאנדל.</p>
+        </div>
         <div class="row">
           <div><label>שם המוצר *</label><input id="pName"></div>
           <div><label>מחלקה</label><select id="pSection" required><option value="">טוען מחלקות…</option></select></div>
@@ -583,12 +592,54 @@ $('deptForm').onsubmit=async e=>{
   finally{button.disabled=false}
 };
 let productsCache = [];
+function selectedParts(){
+  return Array.from($('packOptions').querySelectorAll('input:checked'),el=>({id:el.value,qty:Number(el.closest('div').querySelector('input[type=number]').value)}));
+}
+function packSummary(){
+  const parts=selectedParts();
+  let available=Infinity, total=0;
+  for(const part of parts){
+    const item=productsCache.find(p=>p.id===part.id);
+    if(!item||!Number.isInteger(part.qty)||part.qty<1||part.qty>99){
+      $('packSummary').textContent='הזינו כמות שלמה בין 1 ל־99';return;
+    }
+    available=Math.min(available,item.active?Math.floor(item.stock/part.qty):0);
+    total+=(item.onSale?item.sale_price:item.price)*part.qty;
+  }
+  const stock=parts.length>=2?available:0;
+  $('packSummary').textContent=parts.length+' מוצרים שונים · בקנייה נפרדת '+money(total)+' · מלאי '+stock+' מארזים';
+}
+function showPack(parts=[]){
+  const enabled=$('isPack').checked;
+  $('packPanel').hidden=!enabled;
+  pStock.parentElement.hidden=enabled;
+  pPlay.parentElement.hidden=enabled;
+  if(!enabled)return;
+  $('packSearch').value='';
+  const selected=new Map(parts.map(i=>[i.id,i.qty]));
+  $('packOptions').innerHTML=productsCache.filter(p=>p.id!==pId.value&&p.price>0&&!p.bundle?.length)
+    .sort((a,b)=>Number(selected.has(b.id))-Number(selected.has(a.id)))
+    .map(p=>`<div style="display:flex;align-items:center;gap:10px;border-bottom:1px solid #cdded9;padding:8px 0">
+      <label style="flex:1;margin:0"><input style="width:auto" type="checkbox" value="${esc(p.id)}" ${selected.has(p.id)?'checked':''}> ${esc(p.name)}
+      <small> · ${money(p.onSale?p.sale_price:p.price)} · ${p.active?'מלאי '+p.stock:'מוסתר'}</small></label>
+      <input type="number" style="width:76px" aria-label="כמות של ${esc(p.name)}" min="1" max="99" step="1" value="${selected.get(p.id)||1}" ${selected.has(p.id)?'':'disabled'}></div>`).join('')||'אין עדיין מוצרים בתשלום לבחירה';
+  packSummary();
+}
+$('isPack').onchange=()=>showPack(selectedParts());
+$('packOptions').oninput=e=>{
+  if(e.target.type==='checkbox')e.target.closest('div').querySelector('input[type=number]').disabled=!e.target.checked;
+  packSummary();
+};
+$('packSearch').oninput=e=>{
+  for(const row of $('packOptions').children)row.style.display=row.textContent.toLowerCase().includes(e.target.value.trim().toLowerCase())?'flex':'none';
+};
 let pSec = '';
 async function loadProducts() {
   [departmentsList,productsCache]=await Promise.all([api('/api/admin/sections'),api('/api/admin/products')]);
   const chosenDept=pSection.value||'cards';
   pSection.replaceChildren(...departmentsList.map(d=>new Option(d.name,d.id)));
   pSection.value=chosenDept;
+  if($('isPack').checked)showPack(selectedParts());
   catList.innerHTML = [...new Set(productsCache.map(p => p.category).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('');
   const n = sec => productsCache.filter(p => !sec || p.section === sec).length;
   $('deptRows').innerHTML=departmentsList.map(d=>`<tr><td>${esc(d.name)}</td><td>${n(d.id)}</td><td><a href="${esc(d.page)}" target="_blank" rel="noopener">פתיחת העמוד ↗</a></td></tr>`).join('');
@@ -596,7 +647,7 @@ async function loadProducts() {
     .map(([k, l]) => `<button class="${pSec === k ? '' : 'secondary'}" onclick="pSec='${k}';loadProducts()">${l} (${n(k)})</button>`).join(' ');
   pList.innerHTML = productsCache.filter(p => !pSec || p.section === pSec).map(p => `<tr>
     <td>${p.image ? `<img src="${esc(p.image)}" alt="">` : ''}${(p.images || []).length > 1 ? `<div class="muted">${p.images.length} תמונות</div>` : ''}</td>
-    <td>${esc(p.name)}</td><td>${esc(departmentsList.find(d=>d.id===p.section)?.name||'משחקי קלפים')}${p.category ? '<div class="muted">' + esc(p.category) + '</div>' : ''}</td>
+    <td>${esc(p.name)}${p.bundle?.length?`<div class="muted">באנדל · ${p.bundle.map(i=>i.qty+' × '+esc(i.name)).join(' · ')}</div>`:''}</td><td>${esc(departmentsList.find(d=>d.id===p.section)?.name||'משחקי קלפים')}${p.category ? '<div class="muted">' + esc(p.category) + '</div>' : ''}</td>
     <td>${!p.price ? '<b>חינם</b><div class="muted">▶ לשחק עכשיו</div>' : p.onSale ? `<span class="sale">${money(p.sale_price)}</span><span class="old">${money(p.price)}</span>` : money(p.price)}
         ${p.sale_price != null && !p.onSale ? '<div class="muted">המבצע הסתיים</div>' : ''}</td>
     <td>${p.stock <= 2 ? `<b class="error">${p.stock}</b>` : p.stock}</td>
@@ -611,12 +662,14 @@ function editProduct(id) {
   pId.value = p.id; pName.value = p.name; pCategory.value = p.category; pSection.value = p.section || 'cards'; pDesc.value = p.description;
   pPrice.value = p.price / 100; pSale.value = p.sale_price != null ? p.sale_price / 100 : '';
   pPlay.value = p.play_url || ''; pHow.value = p.how_to || ''; pVideo.value = p.video || ''; howLabel();
-  pSaleEnds.value = toLocalInput(p.sale_ends_at); pStock.value = p.stock; pImage.value = ''; pActive.checked = !!p.active;
+  $('isPack').checked=!!p.bundle?.length;showPack(p.bundle||[]);
+  pSaleEnds.value = toLocalInput(p.sale_ends_at); pStock.value = p.bundle?.length?0:p.stock; pImage.value = ''; pActive.checked = !!p.active;
   gallery = [...new Set([p.image, ...(p.images || [])].filter(Boolean))]; mainImg = p.image || gallery[0] || ''; renderGallery();
   pFile.value = ''; pFormTitle.textContent = 'עריכת מוצר: ' + p.name; window.scrollTo(0, 0);
 }
 function resetProduct() {
   ['pId', 'pName', 'pCategory', 'pDesc', 'pPrice', 'pSale', 'pSaleEnds', 'pImage', 'pFile', 'pPlay', 'pHow', 'pVideo'].forEach(i => $(i).value = '');
+  $('isPack').checked=false;$('packOptions').replaceChildren();showPack();
   pStock.value = 0; pSection.value = pSec || 'cards'; pActive.checked = true; howLabel(); pFormTitle.textContent = 'מוצר חדש';
   gallery = []; mainImg = ''; renderGallery(); pUpMsg.textContent = '';
 }
@@ -661,15 +714,17 @@ async function saveProduct() {
   try {
     if (pImage.value.trim()) addImageUrl();
     if(!pSection.value)throw new Error('יש לבחור מחלקה');
-    const body = { name: pName.value, section: pSection.value, category: pCategory.value, description: pDesc.value, howTo: pHow.value, video: pVideo.value, price: pPrice.value, salePrice: pSale.value,
-      saleEndsAt: fromLocalInput(pSaleEnds.value), stock: +pStock.value, playUrl: pPlay.value, image: mainImg, images: gallery, active: pActive.checked };
+    const bundle=$('isPack').checked?selectedParts():null;
+    if(bundle && bundle.length<2)throw new Error('בחרו לפחות שני מוצרים שונים לבאנדל');
+    const body = { bundle, name: pName.value, section: pSection.value, category: pCategory.value, description: pDesc.value, howTo: pHow.value, video: pVideo.value, price: pPrice.value, salePrice: pSale.value,
+      saleEndsAt: fromLocalInput(pSaleEnds.value), stock: bundle?0:+pStock.value, playUrl: bundle?"":pPlay.value, image: mainImg, images: gallery, active: pActive.checked };
     await api(pId.value ? '/api/admin/products/' + pId.value : '/api/admin/products', { method: pId.value ? 'PUT' : 'POST', body });
     flashMsg('המוצר נשמר ✓'); resetProduct(); loadProducts();
   } catch (e) { flashMsg(e.message, false); }
 }
 async function delProduct(id) {
   if (!confirm('למחוק את המוצר לצמיתות? (אפשר גם רק להסתיר אותו)')) return;
-  await api('/api/admin/products/' + id, { method: 'DELETE' }); loadProducts();
+  try { await api('/api/admin/products/' + id, { method: 'DELETE' }); loadProducts(); } catch(e){flashMsg(e.message,false)}
 }
 
 // ── קופונים ──
@@ -719,7 +774,7 @@ async function loadOrders() {
   oList.innerHTML = list.map(o => `<tr>
     <td>${o.id}</td><td>${fmtDate(o.created_at)}</td>
     <td>${esc(o.customer_name)}<br><span class="muted">${esc(o.phone)} ${esc(o.email)}<br>${o.delivery === 'pickup' ? '<b>📍 ' + esc(o.address) + '</b>' : esc(o.address)}${o.notes ? '<br>הערה: ' + esc(o.notes) : ''}</span></td>
-    <td>${o.items.map(i => `${esc(i.name)} × ${i.qty}`).join('<br>')}</td>
+    <td>${o.items.map(i => `${esc(i.name)} × ${i.qty}${i.bundle?.length?'<br><small>לאריזה · '+i.bundle.map(b=>b.qty*i.qty+' × '+esc(b.name)).join(' · ')+'</small>':''}`).join('<br>')}</td>
     <td>${money(o.total)}${o.discount ? `<div class="muted">קופון ${esc(o.coupon_code)}: −${money(o.discount)}</div>` : ''}</td>
     <td>${{ bit: 'ביט', bitmanual: 'ביט (העברה ידנית)' }[o.payment_method] || 'אשראי'}${o.asmachta ? `<div class="muted">אסמכתא ${esc(o.asmachta)}</div>` : ''}</td>
     <td>${o.status === 'pending' && o.payment_method === 'bitmanual'

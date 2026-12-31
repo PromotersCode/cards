@@ -16,6 +16,7 @@ function card(p) {
     <div class="body">
       ${p.category ? `<span class="cat">${esc(p.category)}</span>` : ''}
       <h3><a href="${esc(p.url)}">${esc(p.name)}</a></h3>
+      ${p.bundle?.length ? `<div class="cat">באנדל · ${p.bundle.map(i=>i.qty+' × '+esc(i.name)).join(' · ')}</div>` : ''}
       <p class="desc">${esc(p.description).slice(0, 110)}${p.description?.length > 110 ? '…' : ''}</p>
       <div class="foot">
         <span class="price">${priceHtml(p)}</span>

@@ -130,6 +130,7 @@ async function refresh() {
       return `<div class="line">
         <div class="pic">${l.digital ? '<span aria-hidden="true" style="font-size:2rem">🎮</span>' : imgs[l.productId] || `<span aria-hidden="true">${placeholder(l.productId)}</span>`}</div>
         <div><div class="name">${esc(l.name)}</div>
+          ${l.bundle?.length ? `<div class="unit">בכל באנדל · ${l.bundle.map(i=>i.qty+' × '+esc(i.name)).join(' · ')}</div>` : ''}
           <div class="unit">${l.digital ? `${mani(l.subValue)} למשחקי האונליין · נטענים לחשבון שלכם` : `${money(l.unitPrice)} ליחידה${l.onSale ? `<span class="old">${money(l.regularPrice)}</span>` : ''}`}</div></div>
         <div class="end">
           <span class="total">${money(l.lineTotal)}</span>
