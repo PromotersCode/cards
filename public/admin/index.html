@@ -42,6 +42,7 @@
     <nav style="margin-bottom:16px">
       <button data-tab="dash" class="active">סקירה</button>
       <button data-tab="products">מוצרים</button>
+      <button data-tab="departments">מחלקות</button>
       <button data-tab="coupons">קופונים</button>
       <button data-tab="orders">הזמנות</button>
       <button data-tab="messages">פניות <span id="msgBadge"></span></button>
@@ -71,13 +72,23 @@
       </div></section>
 
     <!-- מוצרים -->
+    <section id="departments">
+      <div class="card"><h3>מחלקות החנות</h3>
+        <p>לכל מחלקה עמוד משלה וקישור בתפריט העליון. בלשונית מוצרים אפשר לשייך מוצר למחלקה.</p>
+        <form id="deptForm" class="row"><div><label for="deptName">שם מחלקה חדשה</label>
+          <input id="deptName" maxlength="48" required placeholder="לדוגמה, ספרי ילדים"></div>
+          <div style="align-self:end"><button type="submit">יצירת מחלקה</button></div></form>
+        <p role="status" id="deptResult"></p>
+        <table><thead><tr><th>מחלקה</th><th>מוצרים</th><th>עמוד באתר</th></tr></thead><tbody id="deptRows"></tbody></table>
+      </div>
+    </section>
     <section id="products">
       <div class="card">
         <h3 id="pFormTitle">מוצר חדש</h3>
         <input type="hidden" id="pId">
         <div class="row">
           <div><label>שם המוצר *</label><input id="pName"></div>
-          <div><label>מחלקה</label><select id="pSection"><option value="cards">🃏 קלפים ומשחקים</option><option value="epoxy">✨ מזוזות ואפוקסי</option></select></div>
+          <div><label>מחלקה</label><select id="pSection" required><option value="">טוען מחלקות…</option></select></div>
           <div><label>קטגוריה (בתוך המחלקה)</label><input id="pCategory" list="catList" placeholder="למשל: משחקי קופסה / מזוזות, מזוזות לחדר ילדים"><datalist id="catList"></datalist></div>
         </div>
         <label>תיאור</label><textarea id="pDesc" rows="3"></textarea>
@@ -553,17 +564,34 @@ async function loadStats() {
 }
 
 // ── מוצרים ──
+let departmentsList=[];
+$('deptForm').onsubmit=async e=>{
+  e.preventDefault();
+  const button=e.currentTarget.querySelector('button'),out=$('deptResult');
+  button.disabled=true;
+  try{
+    const item=await api('/api/admin/sections',{method:'POST',body:{name:$('deptName').value}});
+    $('deptName').value='';
+    out.className='ok';out.textContent='נוצרה המחלקה '+item.name;
+    await loadProducts();
+  }catch(error){out.className='error';out.textContent=error.message}
+  finally{button.disabled=false}
+};
 let productsCache = [];
 let pSec = '';
 async function loadProducts() {
-  productsCache = await api('/api/admin/products');
+  [departmentsList,productsCache]=await Promise.all([api('/api/admin/sections'),api('/api/admin/products')]);
+  const chosenDept=pSection.value||'cards';
+  pSection.replaceChildren(...departmentsList.map(d=>new Option(d.name,d.id)));
+  pSection.value=chosenDept;
   catList.innerHTML = [...new Set(productsCache.map(p => p.category).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('');
   const n = sec => productsCache.filter(p => !sec || p.section === sec).length;
-  pFilter.innerHTML = [['', 'הכול'], ['cards', '🃏 קלפים ומשחקים'], ['epoxy', '✨ מזוזות ואפוקסי']]
+  $('deptRows').innerHTML=departmentsList.map(d=>`<tr><td>${esc(d.name)}</td><td>${n(d.id)}</td><td><a href="${esc(d.page)}" target="_blank" rel="noopener">פתיחת העמוד ↗</a></td></tr>`).join('');
+  pFilter.innerHTML = [['', 'הכול'], ...departmentsList.map(d=>[d.id,esc(d.name)])]
     .map(([k, l]) => `<button class="${pSec === k ? '' : 'secondary'}" onclick="pSec='${k}';loadProducts()">${l} (${n(k)})</button>`).join(' ');
   pList.innerHTML = productsCache.filter(p => !pSec || p.section === pSec).map(p => `<tr>
     <td>${p.image ? `<img src="${esc(p.image)}" alt="">` : ''}${(p.images || []).length > 1 ? `<div class="muted">${p.images.length} תמונות</div>` : ''}</td>
-    <td>${esc(p.name)}</td><td>${p.section === 'epoxy' ? '✨ מזוזות' : '🃏 קלפים'}${p.category ? '<div class="muted">' + esc(p.category) + '</div>' : ''}</td>
+    <td>${esc(p.name)}</td><td>${esc(departmentsList.find(d=>d.id===p.section)?.name||'משחקי קלפים')}${p.category ? '<div class="muted">' + esc(p.category) + '</div>' : ''}</td>
     <td>${!p.price ? '<b>חינם</b><div class="muted">▶ לשחק עכשיו</div>' : p.onSale ? `<span class="sale">${money(p.sale_price)}</span><span class="old">${money(p.price)}</span>` : money(p.price)}
         ${p.sale_price != null && !p.onSale ? '<div class="muted">המבצע הסתיים</div>' : ''}</td>
     <td>${p.stock <= 2 ? `<b class="error">${p.stock}</b>` : p.stock}</td>
@@ -571,7 +599,7 @@ async function loadProducts() {
     <td><button class="secondary" onclick="editProduct('${p.id}')">עריכה</button> <button class="secondary" onclick="delProduct('${p.id}')">מחיקה</button>${p.active ? ` <a href="${p.url}" target="_blank" rel="noopener">לעמוד ↗</a>` : ''}</td>
   </tr>`).join('') || '<tr><td colspan="7">עוד אין מוצרים</td></tr>';
 }
-const howLabel = () => { pHowLbl.textContent = (pSection.value === 'epoxy' ? 'איך מתקינים' : 'איך משחקים') + ' (לא חובה)'; };
+const howLabel = () => { pHowLbl.textContent = (pSection.value === 'epoxy' ? 'איך מתקינים' : pSection.value==='cards'?'איך משחקים':'פרטים נוספים') + ' (לא חובה)'; };
 pSection.addEventListener('change', howLabel);
 function editProduct(id) {
   const p = productsCache.find(x => x.id === id);
@@ -627,6 +655,7 @@ async function uploadImages() {
 async function saveProduct() {
   try {
     if (pImage.value.trim()) addImageUrl();
+    if(!pSection.value)throw new Error('יש לבחור מחלקה');
     const body = { name: pName.value, section: pSection.value, category: pCategory.value, description: pDesc.value, howTo: pHow.value, video: pVideo.value, price: pPrice.value, salePrice: pSale.value,
       saleEndsAt: fromLocalInput(pSaleEnds.value), stock: +pStock.value, playUrl: pPlay.value, image: mainImg, images: gallery, active: pActive.checked };
     await api(pId.value ? '/api/admin/products/' + pId.value : '/api/admin/products', { method: pId.value ? 'PUT' : 'POST', body });

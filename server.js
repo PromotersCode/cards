@@ -5,7 +5,7 @@ const multer = require('multer');
 
 const store = require('./lib/store');
 const images = require('./lib/images');
-const { SECTIONS, MAIN, sectionOf, validSection } = require('./lib/sections');
+const { listSections, addSection, MAIN, sectionOf, validSection } = require('./lib/sections');
 const { quote, publicProduct, toAgorot, isOnSale, userError } = require('./lib/pricing');
 const shippingSettings = require('./lib/shipping');
 const analytics = require('./lib/analytics');
@@ -50,7 +50,13 @@ app.get('/ga.js', async (req, res) => res.type('js').set('Cache-Control', 'publi
 app.get('/robots.txt', (req, res) => res.type('text/plain').set('Cache-Control', 'public, max-age=3600').send(seo.robots()));
 app.get('/sitemap.xml', async (req, res) => {
   const products = (await store.listProducts({ activeOnly: true })).map(productPage.pathOf);
-  res.type('application/xml').set('Cache-Control', 'public, max-age=3600').send(seo.sitemap(products));
+  res.type('application/xml').set('Cache-Control', 'public, max-age=3600').send(seo.sitemap([...products,...(await listSections()).filter(s=>s.page.startsWith("/category/")).map(x=>x.page)]));
+});
+app.get('/category/:id', async (req,res)=>{
+  const list=await listSections(), item=list.find(x=>x.id===req.params.id);
+  if(!item)return res.status(404).send('המחלקה לא נמצאה');
+  if(!item.page.startsWith('/category/'))return res.redirect(item.page);
+  res.type('html').send(require('./lib/category-page')(item,list));
 });
 // עמוד לכל מוצר
 app.get('/product/:id{/:slug}', async (req, res) => {
@@ -58,7 +64,7 @@ app.get('/product/:id{/:slug}', async (req, res) => {
   if (!p || !p.active) return res.status(404).type('html').send(productPage.missing());
   const right = productPage.pathOf(p), q = req.originalUrl.indexOf('?');
   if (req.path !== right) return res.redirect(301, right + (q < 0 ? '' : req.originalUrl.slice(q)));
-  res.type('html').set('Cache-Control', 'public, max-age=0').send(productPage.render(p, await store.listProducts({ activeOnly: true })));
+  res.type('html').set('Cache-Control', 'public, max-age=0').send(productPage.render(p, await store.listProducts({ activeOnly: true }), await listSections()));
 });
 // עמוד הבית: עם קוד האימות של Search Console, אם הוזן בניהול
 app.get(['/', '/index.html'], async (req, res, next) => {
@@ -290,7 +296,7 @@ for (const action of ['start', 'play', 'discard', 'skip', 'rematch']) {
 app.get('/api/config', async (req, res) => {
   res.json({
     paymentMethods: await payments.enabledMethods(), mode: (await payments.isMock()) ? 'mock' : await payments.provider(), storeName: process.env.STORE_NAME || 'מנאטינג',
-    sections: SECTIONS.map(({ id, name, short, page }) => ({ id, name, short, page })),
+    sections: (await listSections()).map(({ id, name, short, page }) => ({ id, name, short, page })),
     ...(await shippingSettings.get().then(sh => ({ shipping: { fee: sh.fee, freeOver: sh.freeOver }, pickup: sh.pickupEnabled ? { location: sh.pickupLocation } : null }))),
     contact: { phone: process.env.CONTACT_PHONE || '', email: process.env.CONTACT_EMAIL || '', whatsapp: (process.env.CONTACT_WHATSAPP || '').replace(/\D/g, '') },
   });
@@ -549,7 +555,10 @@ app.get('/api/admin/me', (req, res) => res.json({ loggedIn: auth.isAdmin(req) })
 app.use('/api/admin', auth.requireAdmin);
 
 // ── מוצרים ──
-function productFromBody(b) {
+app.get('/api/admin/sections',async(req,res)=>res.set('Cache-Control','no-store').json(await listSections()));
+app.post('/api/admin/sections',async(req,res)=>res.status(201).json(await addSection(req.body.name)));
+async function productFromBody(b) {
+  if(b.section && !validSection(b.section,await listSections())) throw userError('מחלקה לא קיימת');
   const name = String(b.name || '').trim().slice(0, 200);
   if (!name) throw userError('שם המוצר חובה');
   const price = toAgorot(b.price);
@@ -582,7 +591,7 @@ function productFromBody(b) {
     name, price, sale_price: price ? salePrice : null, stock, image, images: gallery, play_url: playUrl,
     description: String(b.description || '').slice(0, 5000),
     category: String(b.category || '').trim().slice(0, 80),
-    section: validSection(b.section) ? b.section : MAIN,
+    section: b.section || MAIN,
     sale_ends_at: b.saleEndsAt ? new Date(b.saleEndsAt).toISOString() : null,
     active: !(b.active === false || b.active === 0),
   };
@@ -591,10 +600,10 @@ const adminProduct = p => ({ ...p, url: productPage.pathOf(p), section: sectionO
 
 app.get('/api/admin/products', async (req, res) => res.json((await store.listProducts()).map(adminProduct)));
 
-app.post('/api/admin/products', async (req, res) => res.json(adminProduct(await store.createProduct(productFromBody(req.body)))));
+app.post('/api/admin/products', async (req, res) => res.json(adminProduct(await store.createProduct(await productFromBody(req.body)))));
 
 app.put('/api/admin/products/:id', async (req, res) => {
-  const p = await store.updateProduct(req.params.id, productFromBody(req.body));
+  const p = await store.updateProduct(req.params.id, await productFromBody(req.body));
   if (!p) return res.status(404).json({ error: 'לא נמצא' });
   res.json(adminProduct(p));
 });

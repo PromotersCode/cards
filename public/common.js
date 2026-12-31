@@ -188,3 +188,21 @@ const GIFT_SVG = () => `<svg viewBox="0 0 240 240" role="img" aria-label="מתנ
   };
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', run) : run();
 })();
+
+
+// Keep game links alongside the departments configured in the shop.
+document.addEventListener('DOMContentLoaded',async()=>{
+  const nav=document.querySelector('.topbar .sec-switch');
+  if(!nav)return;
+  const {sections}=await storeConfig();
+  if(!sections?.length)return;
+  const path=location.pathname, current=document.body.dataset.shopSection;
+  const extra=[...nav.querySelectorAll('a')].filter(a=>a.pathname!=='/'&&!sections.some(d=>d.page===a.pathname));
+  const links=[{id:'all',page:'/#shop',name:'כל המוצרים'},...sections].map(d=>{
+    const a=document.createElement('a');
+    a.href=d.page;a.textContent=d.name;
+    if(current?current===d.id:d.id==='all'?['/','/index.html'].includes(path):path===d.page)a.setAttribute('aria-current','page');
+    return a;
+  });
+  nav.replaceChildren(...links,...extra);
+});

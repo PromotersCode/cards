@@ -79,7 +79,13 @@ let t; document.getElementById('q').oninput = () => { clearTimeout(t); t = setTi
   if (c.email) links.push(`<div class="item"><span class="ico">✉️</span><a href="mailto:${esc(c.email)}">${esc(c.email)}</a></div>`);
   links.push('<div class="item"><span class="ico">🚚</span><span>משלוחים לכל הארץ</span></div>');
   const cl = document.getElementById('contactLinks'); if (cl) cl.innerHTML = links.join('');
-  try { all = await api('/api/products?section=' + encodeURIComponent(SHOP.section)); } catch { all = []; }
+  try { all = await api(SHOP.section ? '/api/products?section=' + encodeURIComponent(SHOP.section) : '/api/products'); } catch { all = []; }
+  if(SHOP.mix) {
+    for(let i=all.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [all[i],all[j]]=[all[j],all[i]];
+    }
+  }
   renderCats(); render(); spotlights();
   document.querySelectorAll('.spotlight .reveal').forEach(e => e.classList.add('in'));
   // קישורים ישנים למוצר: /#p=<מזהה>
