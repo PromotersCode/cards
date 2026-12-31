@@ -93,6 +93,7 @@
           <input type="search" id="packSearch" placeholder="חיפוש מוצר לפי שם" aria-label="חיפוש מוצר לבאנדל">
           <div id="packOptions" style="max-height:270px;overflow:auto;margin:10px 0"></div>
           <strong id="packSummary" aria-live="polite"></strong>
+          <div id="packIssues" class="error" role="status" style="white-space:pre-line"></div>
           <p class="muted">המלאי מחושב אוטומטית. הסתרת אחד המוצרים תעצור את מכירת הבאנדל.</p>
         </div>
         <div class="row">
@@ -627,8 +628,19 @@ let productsCache = [];
 function selectedParts(){
   return Array.from($('packOptions').querySelectorAll('input:checked'),el=>({id:el.value,qty:Number(el.closest('div').querySelector('input[type=number]').value)}));
 }
+function packIssues(parts){
+  const reasons=[];
+  for(const {id,qty} of parts){
+    const item=productsCache.find(x=>x.id===id);
+    if(!item){reasons.push('מוצר לא נמצא');continue;}
+    const have=item.stock||0;
+    if(!item.active||have<qty)reasons.push(item.name+' · נדרש '+qty+' · במלאי '+have+(have<qty?' · חסר '+(qty-have):'')+(!item.active?' · מוסתר מהחנות':''));
+  }
+  return reasons;
+}
 function packSummary(){
   const parts=selectedParts();
+  $('packIssues').textContent='';
   let available=Infinity, total=0;
   for(const part of parts){
     const item=productsCache.find(p=>p.id===part.id);
@@ -639,6 +651,7 @@ function packSummary(){
     total+=(item.onSale?item.sale_price:item.price)*part.qty;
   }
   const stock=parts.length>=2?available:0;
+  $('packIssues').textContent=parts.length<2?'בחרו לפחות שני מוצרים שונים':packIssues(parts).join('\n');
   $('packSummary').textContent=parts.length+' מוצרים שונים · בקנייה נפרדת '+money(total)+' · מלאי '+stock+' מארזים';
 }
 function showPack(parts=[]){
@@ -682,7 +695,7 @@ async function loadProducts() {
     <td>${esc(p.name)}${p.bundle?.length?`<div class="muted">באנדל · ${p.bundle.map(i=>i.qty+' × '+esc(i.name)).join(' · ')}</div>`:''}</td><td>${esc(departmentsList.find(d=>d.id===p.section)?.name||'משחקי קלפים')}${p.category ? '<div class="muted">' + esc(p.category) + '</div>' : ''}</td>
     <td>${!p.price ? '<b>חינם</b><div class="muted">▶ לשחק עכשיו</div>' : p.onSale ? `<span class="sale">${money(p.sale_price)}</span><span class="old">${money(p.price)}</span>` : money(p.price)}
         ${p.sale_price != null && !p.onSale ? '<div class="muted">המבצע הסתיים</div>' : ''}</td>
-    <td>${p.stock <= 2 ? `<b class="error">${p.stock}</b>` : p.stock}</td>
+    <td>${p.stock <= 2 ? `<b class="error">${p.stock}</b>` : p.stock}${p.bundle?.length?packIssues(p.bundle).map(s=>'<div class="error">'+esc(s)+'</div>').join(''):''}</td>
     <td>${p.active ? 'מוצג' : '<span class="muted">מוסתר</span>'}</td>
     <td><button class="secondary" onclick="editProduct('${p.id}')">עריכה</button> <button class="secondary" onclick="delProduct('${p.id}')">מחיקה</button>${p.active ? ` <a href="${p.url}" target="_blank" rel="noopener">לעמוד ↗</a>` : ''}</td>
   </tr>`).join('') || '<tr><td colspan="7">עוד אין מוצרים</td></tr>';

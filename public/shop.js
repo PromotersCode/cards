@@ -22,6 +22,7 @@ function card(p) {
         ${p.instructions?`<a href="${esc(p.instructions)}" style="position:relative;z-index:2;text-decoration:underline" download>↓ הורדת דף הוראות (PDF)</a>`:''}
       </div>`:''}
       ${p.bundle?.length ? `<div class="cat">באנדל · ${p.bundle.map(i=>i.qty+' × '+esc(i.name)).join(' · ')}</div>` : ''}
+      ${p.stockReason ? `<small class="error">${esc(p.stockReason)}</small>` : ''}
       <p class="desc">${esc(p.description).slice(0, 110)}${p.description?.length > 110 ? '…' : ''}</p>
       <div class="foot">
         <span class="price">${priceHtml(p)}</span>

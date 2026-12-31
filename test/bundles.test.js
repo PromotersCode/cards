@@ -36,3 +36,19 @@ test('bundles share component stock and keep the purchased composition',async()=
  assert.equal((await store.getProduct(b.id)).stock,4);
  assert.equal((await store.getProduct(pack.id)).stock,0);
 });
+
+test('bundle availability lists insufficient items and hides unpublished names',async()=>{
+ const {publicProduct}=require('../lib/pricing');
+ const a=await store.createProduct({name:'Game One',price:1000,active:true,stock:1});
+ const b=await store.createProduct({name:'Private Game',price:2000,active:false,stock:3});
+ const pack=await store.createProduct({name:'Pair',active:true,price:4000,bundle:[{id:a.id,qty:2},{id:b.id,qty:1}]});
+ assert.equal(pack.stock,0);
+ assert.match(pack.stockReason,/Game One/);
+ assert(!JSON.stringify(publicProduct(pack)).includes('Private Game'));
+ await assert.rejects(quote([{productId:pack.id,qty:1}]),/Game One/);
+ await store.updateProduct(a.id,{stock:6});
+ await store.updateProduct(b.id,{active:true});
+ const ready=await store.getProduct(pack.id);
+ assert.equal(ready.stock,3);
+ assert.equal(ready.stockReason,'');
+});
